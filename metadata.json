@@ -1,0 +1,8 @@
+
+{
+  "name": "Echoknot",
+  "description": "A capture-first vocabulary companion for language learners. Quickly log words heard in the wild and tie them into knots of context and stories using AI.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
