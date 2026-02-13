@@ -14,9 +14,17 @@ export const InfoHint: React.FC<{ label: string; text: string }> = ({ label, tex
         <InformationCircleIcon className="w-4 h-4" />
       </button>
       {open && (
-        <span className="absolute z-20 top-7 left-0 md:left-auto md:right-0 w-[min(18rem,calc(100vw-2rem))] text-xs leading-6 p-3 rounded-2xl bg-white/90 backdrop-blur border border-gray-200 text-gray-600 shadow-sm">
-          {text}
-        </span>
+        <>
+          <button
+            type="button"
+            className="fixed inset-0 z-20 md:hidden cursor-default"
+            onClick={() => setOpen(false)}
+            aria-label={label}
+          />
+          <span className="fixed z-30 left-4 right-4 bottom-24 md:absolute md:z-20 md:bottom-auto md:top-7 md:left-0 md:right-auto md:w-[18rem] text-xs leading-6 p-3 rounded-2xl bg-white/95 backdrop-blur border border-gray-200 text-gray-600 shadow-sm">
+            {text}
+          </span>
+        </>
       )}
     </span>
   );

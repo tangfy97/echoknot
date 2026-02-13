@@ -48,7 +48,6 @@ export const SettingsView: React.FC<{
             <option value="en">{t(locale, 'lang_english')}</option>
             <option value="zh-CN">{t(locale, 'lang_zh_cn')}</option>
             <option value="zh-TW">{t(locale, 'lang_zh_tw')}</option>
-            <option value="nb-NO">{t(locale, 'lang_norwegian')}</option>
           </select>
         </section>
 

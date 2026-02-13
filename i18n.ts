@@ -1,4 +1,4 @@
-export type Locale = "en" | "zh-CN" | "zh-TW" | "nb-NO";
+export type Locale = "en" | "zh-CN" | "zh-TW";
 export type LanguagePreference = "system" | Locale;
 
 const messages = {
@@ -377,15 +377,11 @@ export const detectSystemLocale = (): Locale => {
     }
     return "zh-CN";
   }
-  if (lang.includes("nb") || lang.includes("no") || lang.includes("nn")) {
-    return "nb-NO";
-  }
   return "en";
 };
 
 export const resolveLocale = (pref: LanguagePreference): Locale => {
   if (pref === "system") return detectSystemLocale();
-  if (pref === "nb-NO") return "en";
   return pref;
 };
 

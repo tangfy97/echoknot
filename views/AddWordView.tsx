@@ -97,7 +97,7 @@ export const AddWordView: React.FC<{
             <input
               data-tour="add-word-input"
               autoFocus
-              className="w-full bg-white/80 border border-white/80 rounded-2xl px-5 py-4 text-2xl font-semibold text-gray-900 focus:border-orange-400 outline-none transition-colors pr-16"
+              className="w-full bg-white/80 border border-white/80 rounded-2xl px-5 py-4 text-xl md:text-2xl font-semibold text-gray-900 placeholder:text-sm md:placeholder:text-base placeholder:font-medium placeholder:text-gray-500 focus:border-orange-400 outline-none transition-colors pr-16"
               placeholder={t(locale, 'add_word_hint', { language: learningLanguageLabel(targetLanguage, locale) })}
               value={word}
               onChange={(e) => setWord(e.target.value)}

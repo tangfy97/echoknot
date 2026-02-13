@@ -6,7 +6,7 @@ export interface AppSettings {
   showRecentPreview: boolean;
   onboardingSeen: boolean;
   showStoryCard: boolean;
-  appLanguage: "system" | "en" | "zh-CN" | "zh-TW" | "nb-NO";
+  appLanguage: "system" | "en" | "zh-CN" | "zh-TW";
 }
 
 export interface PersistedState {
@@ -138,7 +138,6 @@ const normalizeState = (state: PersistedState | null): PersistedState => {
         state.settings?.appLanguage === "en" ||
         state.settings?.appLanguage === "zh-CN" ||
         state.settings?.appLanguage === "zh-TW" ||
-        state.settings?.appLanguage === "nb-NO" ||
         state.settings?.appLanguage === "system"
           ? state.settings.appLanguage
           : defaultState.settings.appLanguage,

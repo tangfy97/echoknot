@@ -14,8 +14,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 const resolveRuntimeLocale = (appLanguage: AppSettings['appLanguage']): Locale => {
-  if (appLanguage === 'nb-NO') return 'en';
-  return resolveLocale(appLanguage as 'system' | 'en' | 'zh-CN' | 'zh-TW');
+  return resolveLocale(appLanguage);
 };
 
 export const useAppController = () => {
@@ -89,4 +88,3 @@ export const useAppController = () => {
     replayWalkthrough,
   };
 };
-

@@ -56,7 +56,7 @@ export const WalkthroughModal: React.FC<{
   }, [current.route, location.pathname, navigate]);
 
   return (
-    <div className="fixed inset-0 z-[60] bg-gray-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] bg-gray-900/20 backdrop-blur-[1px] flex items-center justify-center p-4">
       <div className={`${glassCard} w-full max-w-xl p-5 md:p-7`}>
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
