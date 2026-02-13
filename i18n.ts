@@ -1,4 +1,4 @@
-export type Locale = "en" | "zh-CN" | "zh-TW";
+export type Locale = "en" | "zh-CN" | "zh-TW" | "nb-NO";
 export type LanguagePreference = "system" | Locale;
 
 const messages = {
@@ -7,30 +7,34 @@ const messages = {
     nav_echo: "Echo",
     nav_settings: "Set",
 
-    walkthrough_badge: "Quick walk-through",
+    walkthrough_badge: "Getting started",
     walkthrough_step_label: "Step {{current}} / {{total}}",
     walkthrough_next: "Next",
     walkthrough_back: "Back",
     walkthrough_start: "Start using {{brand}}",
-    walkthrough_title_1: "Capture moments quickly",
+    walkthrough_pick_language: "Pick the language you are learning. You can change it any time in Settings.",
+    walkthrough_title_0: "Choose your learning language",
+    walkthrough_body_0:
+      "This helps Echoknot suggest better examples from your first knot. Start simple, adjust later.",
+    walkthrough_title_1: "Capture your first knot",
     walkthrough_body_1:
-      "When you hear a new word in real life, tap +, save the word, then use AI to fill translation and natural usage.",
-    walkthrough_title_2: "Anchor it to a moment",
+      "Tap the + button at the bottom center to add a word from your day. Settings are always on the bottom right.",
+    walkthrough_title_2: "Add meaning and usage",
     walkthrough_body_2:
-      "Add a memory anchor like where you heard it. {{brand}} keeps language tied to your daily life, not isolated flashcards.",
-    walkthrough_title_3: "Review with echo",
+      "Type the word first. Then fill meaning and sentence yourself, or use AI auto-fill and edit before saving.",
+    walkthrough_title_3: "Anchor it in real life",
     walkthrough_body_3:
-      "Pick specific knots (recent, yesterday, random, or by anchor) and weave a short story to practice context and recall.",
-    walkthrough_title_4: "Why we built this",
+      "Add a short memory anchor: where you heard it, with who, and in what moment. This makes recall much easier.",
+    walkthrough_title_4: "Review with echo",
     walkthrough_body_4:
-      "As expats learning new languages, we kept forgetting random words from random moments. We wanted a place that is not flashcards, not a dictionary, not a vocabulary book, but a collection of your life moments in another language.",
+      "Open Echo chamber and pick a small set of knots. Generate a short story to review naturally. Made with ❤️ from Norway.",
 
     header_home_title: "Welcome back",
     header_home_subtitle: "You have {{count}} knots ready to revisit today.",
 
     story_title: "Our story",
     story_body:
-      "We built {{brand}} as expats learning new languages. We struggled to keep random words from random moments. {{brand}} is not flashcards, not a dictionary, not a vocabulary book. It is your daily life moments captured in the language you want to express.",
+      "We built {{brand}} at TangSpark while living abroad and learning new languages. We needed one calm place for words from real moments. {{brand}} is not flashcards, not a dictionary, not a vocabulary book. It is your daily life, captured in another language. Made with ❤️ from Norway.",
     story_replay: "Replay walk-through",
 
     empty_knots: "No knots yet. Capture your first word to begin.",
@@ -111,6 +115,7 @@ const messages = {
     lang_english: "English",
     lang_zh_cn: "简体中文",
     lang_zh_tw: "繁體中文（台灣）",
+    lang_norwegian: "Norwegian (Bokmal)",
 
     confirm_delete: "Untie this knot forever?",
 
@@ -122,7 +127,7 @@ const messages = {
       "Anchors are real moments where you heard or used the word. They improve recall more than isolated memorization.",
     hint_quick_select:
       "Use shortcuts to avoid sending your entire vocabulary. This keeps costs predictable and output focused.",
-    footer_copyright: "© Tang Spark. Built with love from Norway.",
+    footer_copyright: "© TangSpark. Made with ❤️ from Norway.",
     footer_website: "Website: {{url}}",
   },
   "zh-CN": {
@@ -130,25 +135,28 @@ const messages = {
     nav_echo: "回声",
     nav_settings: "设置",
 
-    walkthrough_badge: "快速引导",
+    walkthrough_badge: "开始使用",
     walkthrough_step_label: "第 {{current}} / {{total}} 步",
     walkthrough_next: "下一步",
     walkthrough_back: "上一步",
     walkthrough_start: "开始使用{{brand}}",
-    walkthrough_title_1: "快速记录生活中的词",
-    walkthrough_body_1: "当你在真实场景里听到新词时，点 + 保存词语，再用 AI 自动补全释义和自然例句。",
-    walkthrough_title_2: "把词和瞬间绑定",
-    walkthrough_body_2: "写下你当时听到这个词的场景。{{brand}}让语言和生活连接，而不是孤立背词。",
-    walkthrough_title_3: "用回声复习",
-    walkthrough_body_3: "选择指定词结（最近、昨天、随机或按场景），生成短故事来练习语境记忆。",
-    walkthrough_title_4: "我们为什么做它",
-    walkthrough_body_4: "我们作为海外生活的学习者，经常忘记在随机时刻学到的词。我们想做的不是闪卡、不是词典、也不是单词本，而是你在另一种语言里的生活瞬间集合。",
+    walkthrough_pick_language: "先选择你要学习的语言。以后可随时在“设置”里修改。",
+    walkthrough_title_0: "先选择学习语言",
+    walkthrough_body_0: "先从这里开始，让示例一开始就更贴近你的学习目标。",
+    walkthrough_title_1: "记录你的第一个词结",
+    walkthrough_body_1: "点底部中间的 + 来新增词结。右下角是“设置”，随时可调整。",
+    walkthrough_title_2: "补全词义和例句",
+    walkthrough_body_2: "先输入词语。你可以手动填写，也可以点 AI 自动补全后再修改。",
+    walkthrough_title_3: "绑定真实场景",
+    walkthrough_body_3: "加上“记忆场景”：你在哪、和谁、发生了什么。这样会更容易记住。",
+    walkthrough_title_4: "用回声自然复习",
+    walkthrough_body_4: "进入“回声舱”，选一小组词结生成短故事，轻松复习。来自挪威，用❤️打造。",
 
     header_home_title: "欢迎回来",
     header_home_subtitle: "你今天有 {{count}} 个词结可以复习。",
 
     story_title: "我们的故事",
-    story_body: "我们在海外学语言时，总是记不住在随机时刻学到的词。{{brand}}不是闪卡，不是词典，也不是单词本。它记录的是你用另一种语言经历的日常瞬间。",
+    story_body: "我们在 TangSpark 做{{brand}}，因为在海外学语言时，总是记不住日常瞬间学到的词。{{brand}}不是闪卡，不是词典，也不是单词本。它记录的是你在另一种语言里的生活片段。来自挪威，用❤️打造。",
     story_replay: "重新播放引导",
 
     empty_knots: "还没有词结。先记录你的第一个词吧。",
@@ -227,6 +235,7 @@ const messages = {
     lang_english: "English",
     lang_zh_cn: "简体中文",
     lang_zh_tw: "繁體中文（台灣）",
+    lang_norwegian: "书面挪威语",
 
     confirm_delete: "要永久解开这个词结吗？",
 
@@ -235,7 +244,7 @@ const messages = {
     hint_word: "先输入你在目标语言里实际听到的词。",
     hint_memory_anchor: "场景来自真实瞬间。比孤立背词更容易长期记住。",
     hint_quick_select: "用快捷方式避免发送整个词库，能更好控制成本并提高生成质量。",
-    footer_copyright: "© Tang Spark。来自挪威，用心打造。",
+    footer_copyright: "© TangSpark。来自挪威，用❤️打造。",
     footer_website: "官网：{{url}}",
   },
   "zh-TW": {
@@ -243,25 +252,28 @@ const messages = {
     nav_echo: "回聲",
     nav_settings: "設定",
 
-    walkthrough_badge: "快速導覽",
+    walkthrough_badge: "開始使用",
     walkthrough_step_label: "第 {{current}} / {{total}} 步",
     walkthrough_next: "下一步",
     walkthrough_back: "上一步",
     walkthrough_start: "開始使用{{brand}}",
-    walkthrough_title_1: "快速記錄生活中的詞",
-    walkthrough_body_1: "當你在真實場景裡聽到新詞時，點 + 儲存詞語，再用 AI 自動補全釋義與自然例句。",
-    walkthrough_title_2: "把詞和瞬間綁定",
-    walkthrough_body_2: "寫下你當時聽到這個詞的情境。{{brand}}讓語言和生活連在一起，而不是孤立背詞。",
-    walkthrough_title_3: "用回聲複習",
-    walkthrough_body_3: "選擇指定詞結（最近、昨天、隨機或按情境），生成短故事來練習語境記憶。",
-    walkthrough_title_4: "我們為什麼做它",
-    walkthrough_body_4: "我們在海外學語言時，常常忘記在隨機時刻學到的詞。我們想做的不是閃卡、不是字典、也不是單字本，而是你在另一種語言裡的生活瞬間集合。",
+    walkthrough_pick_language: "先選擇你要學習的語言，之後可隨時在「設定」中修改。",
+    walkthrough_title_0: "先選擇學習語言",
+    walkthrough_body_0: "先從這裡開始，讓示例一開始就更貼近你的學習目標。",
+    walkthrough_title_1: "記錄你的第一個詞結",
+    walkthrough_body_1: "點底部中間的 + 來新增詞結。右下角是「設定」，隨時都能調整。",
+    walkthrough_title_2: "補上詞義和例句",
+    walkthrough_body_2: "先輸入詞語。你可以手動填寫，也可以按 AI 自動補全後再編修。",
+    walkthrough_title_3: "綁定真實情境",
+    walkthrough_body_3: "加上「記憶情境」：你在哪裡、和誰、發生了什麼。這樣會更容易記住。",
+    walkthrough_title_4: "用回聲自然複習",
+    walkthrough_body_4: "進入「回聲艙」，選一小組詞結生成短故事，輕鬆複習。來自挪威，用❤️打造。",
 
     header_home_title: "歡迎回來",
     header_home_subtitle: "你今天有 {{count}} 個詞結可以複習。",
 
     story_title: "我們的故事",
-    story_body: "我們在海外學語言時，總是記不住在隨機時刻學到的詞。{{brand}}不是閃卡，不是字典，也不是單字本。它記錄的是你用另一種語言經歷的日常瞬間。",
+    story_body: "我們在 TangSpark 做{{brand}}，因為在海外學語言時，常記不住日常瞬間學到的詞。{{brand}}不是閃卡，不是字典，也不是單字本。它記錄的是你在另一種語言中的生活片段。來自挪威，用❤️打造。",
     story_replay: "重新播放導覽",
 
     empty_knots: "還沒有詞結。先記錄你的第一個詞吧。",
@@ -340,6 +352,7 @@ const messages = {
     lang_english: "English",
     lang_zh_cn: "简体中文",
     lang_zh_tw: "繁體中文（台灣）",
+    lang_norwegian: "挪威語（Bokmål）",
 
     confirm_delete: "要永久解開這個詞結嗎？",
 
@@ -348,7 +361,7 @@ const messages = {
     hint_word: "先輸入你在目標語言裡實際聽到的詞。",
     hint_memory_anchor: "情境來自真實瞬間，比孤立背詞更容易長期記住。",
     hint_quick_select: "用快捷方式避免送出整個詞庫，能更好控制成本與生成品質。",
-    footer_copyright: "© Tang Spark。來自挪威，用心打造。",
+    footer_copyright: "© TangSpark。來自挪威，用❤️打造。",
     footer_website: "官網：{{url}}",
   },
 } as const;
@@ -364,11 +377,15 @@ export const detectSystemLocale = (): Locale => {
     }
     return "zh-CN";
   }
+  if (lang.includes("nb") || lang.includes("no") || lang.includes("nn")) {
+    return "nb-NO";
+  }
   return "en";
 };
 
 export const resolveLocale = (pref: LanguagePreference): Locale => {
   if (pref === "system") return detectSystemLocale();
+  if (pref === "nb-NO") return "en";
   return pref;
 };
 
