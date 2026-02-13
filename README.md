@@ -2,19 +2,46 @@
 
 Echoknot is a capture-first vocabulary pocket app for language learners.
 
-## Product Focus
-- Capture words quickly with context from real life.
-- Use AI auto-fill for natural sample sentences and translations.
-- Revisit words through short AI-generated stories.
-- Keep your vocabulary list stored locally in browser storage.
+## Product Story
+We built Echoknot as expats learning new languages. We struggled to keep random words from random moments. Echoknot is not flashcards, not a dictionary, not a vocabulary book. It is your daily life moments captured in the language you want to express.
 
-## UI Direction
-The interface follows a calm Nordic-inspired visual system:
-- Main palette: dark gray text on light gray backgrounds.
-- Emphasis palette: muted orange for CTA and active controls.
-- Cards: rounded corners, `border-gray-200`, and `shadow-sm`.
-- Typography: strong H1 hierarchy, softer secondary text in gray (`text-gray-500`), readable line-height.
-- Layout: generous paddings and breathing space so content never touches edges.
+## What It Does
+- Capture words quickly with meaning, usage, and a memory anchor.
+- Auto-fill natural examples with Gemini.
+- Organize knots in compact grouped lists (by date or by anchor).
+- Open any knot in a detail modal for full context.
+- Build Echo stories from selected knots to control AI cost.
+
+## UX Features
+- First-time walk-through with short workflow demo.
+- Info hint buttons beside key actions for context-aware help.
+- Home "Our Story" section with replayable onboarding.
+- Optional "Recent Knots" preview toggle in Settings.
+- Multilingual UI: English, Simplified Chinese, and Traditional Chinese (Taiwan).
+- Language mode supports `System default` for future iOS/Android system-language flow.
+
+## Visual Direction
+Nordic-inspired glassmorphism interface:
+- Frosted windowpane cards (`backdrop-blur`, translucent surfaces).
+- Soft layered backgrounds with subtle glow blobs.
+- Main tone: dark gray text on light gray/ice backgrounds.
+- CTA tone: muted orange (not high-saturation).
+- Rounded cards, thin borders, soft shadows, generous spacing.
+
+## Echo Cost Controls
+- Manual knot selection before generating stories.
+- Quick shortcuts:
+  - Recent 5
+  - From Yesterday
+  - Random 5
+  - By top anchor
+- Story generation uses max 8 selected knots for cost control.
+
+## Reliability Architecture
+- Storage uses IndexedDB as primary store with localStorage fallback.
+- App state persists as a single snapshot (`vocab + settings`).
+- Writes are serialized to avoid race conditions during concurrent updates.
+- Quota failures disable AI actions until quota resets.
 
 ## Run Locally
 Prerequisite: Node.js
@@ -30,7 +57,6 @@ Prerequisite: Node.js
 - Auto-fill and story generation call Gemini API.
 - Free-tier quota can be exhausted.
 - Depending on your Google AI account billing settings, paid usage may apply.
-- If quota is exhausted, Echoknot disables AI buttons to prevent repeated failing calls.
 
 ## Build
 `npm run build`
