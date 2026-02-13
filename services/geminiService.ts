@@ -13,59 +13,76 @@ export class AIServiceError extends Error {
 }
 
 const getApiKey = () => {
-  const apiKey = import.meta.env.VITE_GEMINI_API_KEY?.trim();
+  const apiKey = import.meta.env.VITE_GROQ_API_KEY?.trim();
   if (!apiKey) {
     throw new AIServiceError(
       "MISCONFIGURED",
-      "Missing VITE_GEMINI_API_KEY. AI features are unavailable until it is configured."
+      "Missing VITE_GROQ_API_KEY. AI features are unavailable until it is configured."
     );
   }
   return apiKey;
 };
 
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GROQ_MODEL = import.meta.env.VITE_GROQ_MODEL?.trim() || "llama-3.1-8b-instant";
 
-const callGemini = async (prompt: string, responseMimeType?: "application/json") => {
+const extractJsonObject = (text: string): string => {
+  const trimmed = text.trim();
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+    return trimmed;
+  }
+
+  const start = trimmed.indexOf("{");
+  const end = trimmed.lastIndexOf("}");
+  if (start >= 0 && end > start) {
+    return trimmed.slice(start, end + 1);
+  }
+
+  throw new Error("Model did not return valid JSON.");
+};
+
+const callGroq = async (
+  prompt: string,
+  options?: { jsonMode?: boolean; temperature?: number }
+): Promise<string> => {
   const apiKey = getApiKey();
-  const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent` +
-    `?key=${encodeURIComponent(apiKey)}`;
 
   try {
-    const response = await fetch(url, {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: responseMimeType ? { responseMimeType } : undefined,
+        model: GROQ_MODEL,
+        messages: [{ role: "user", content: prompt }],
+        temperature: options?.temperature ?? 0.4,
+        response_format: options?.jsonMode ? { type: "json_object" } : undefined,
       }),
     });
 
     const data = (await response.json()) as {
-      error?: { code?: number; status?: string; message?: string };
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
+      error?: { message?: string; type?: string; code?: string | number };
+      choices?: Array<{ message?: { content?: string } }>;
     };
 
     if (!response.ok || data.error) {
-      const status = data.error?.status || "";
-      const code = data.error?.code || response.status;
-      const message = data.error?.message || `Gemini request failed (${code})`;
-      throw new Error(`${status} ${message}`.trim());
+      const message = data.error?.message || `Groq request failed (${response.status})`;
+      const type = data.error?.type ? `${data.error.type} ` : "";
+      throw new Error(`${type}${message}`.trim());
     }
 
-    const text =
-      data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim() || "";
+    const text = data.choices?.[0]?.message?.content?.trim() || "";
     if (!text) {
-      throw new Error("Gemini returned an empty response.");
+      throw new Error("Groq returned an empty response.");
     }
+
     return text;
   } catch (error) {
     if (error instanceof TypeError && error.message.toLowerCase().includes("failed to fetch")) {
       throw new AIServiceError(
         "UPSTREAM",
-        "Network request blocked. Check internet access, ad-blockers, and API key referrer restrictions."
+        "Network request blocked. Check internet access, blockers, and whether browser-to-Groq requests are allowed in your environment."
       );
     }
     throw error;
@@ -78,13 +95,14 @@ const toAIServiceError = (error: unknown): AIServiceError => {
   const normalized = message.toLowerCase();
 
   if (
-    normalized.includes("resource_exhausted") ||
+    normalized.includes("rate limit") ||
     normalized.includes("quota") ||
+    normalized.includes("too many requests") ||
     normalized.includes("429")
   ) {
     return new AIServiceError(
       "QUOTA_EXCEEDED",
-      "Gemini quota reached. AI actions are temporarily disabled. Add billing or wait for quota reset."
+      "Groq rate/quota limit reached. AI actions are temporarily disabled. Wait for reset or adjust your plan."
     );
   }
 
@@ -105,7 +123,7 @@ export interface AutoFillResult {
 
 export const autoFillWord = async (word: string, targetLanguage: string): Promise<AutoFillResult> => {
   try {
-    const text = await callGemini(
+    const text = await callGroq(
       `The learner studies ${targetLanguage}. Return valid JSON only.\n` +
         `Word: "${word}"\n` +
         "Tasks:\n" +
@@ -115,10 +133,10 @@ export const autoFillWord = async (word: string, targetLanguage: string): Promis
         "4) Give concise etymology (or 'Unknown').\n" +
         "5) Give up to 6 close synonyms in the target language.\n" +
         'Output shape: {"translation":"","sampleUsage":"","sampleUsageTranslation":"","etymology":"","synonyms":[]}',
-      "application/json"
+      { jsonMode: true }
     );
 
-    return JSON.parse(text);
+    return JSON.parse(extractJsonObject(text));
   } catch (error) {
     throw toAIServiceError(error);
   }
@@ -130,12 +148,12 @@ export const expandWord = async (word: string, language: string): Promise<{
   synonyms: string[];
 }> => {
   try {
-    const text = await callGemini(
+    const text = await callGroq(
       `Provide linguistic context for "${word}" in ${language}. Return JSON only with keys: ` +
         "exampleSentence, etymology, synonyms.",
-      "application/json"
+      { jsonMode: true }
     );
-    return JSON.parse(text);
+    return JSON.parse(extractJsonObject(text));
   } catch (error) {
     throw toAIServiceError(error);
   }
@@ -144,9 +162,10 @@ export const expandWord = async (word: string, language: string): Promise<{
 export const generateEchoStory = async (words: WordEntry[], targetLanguage: string): Promise<string> => {
   try {
     const wordList = words.map((w) => w.word).join(", ");
-    return await callGemini(
+    return await callGroq(
       `Write a short, natural story in ${targetLanguage} (max 150 words) using these words naturally: ${wordList}. ` +
-        "After the story, add an English translation under a heading 'English:'."
+        "After the story, add an English translation under a heading 'English:'.",
+      { temperature: 0.6 }
     );
   } catch (error) {
     throw toAIServiceError(error);

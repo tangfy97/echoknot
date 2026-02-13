@@ -8,7 +8,7 @@ Echoknot 是一个基于 Vite + React + TypeScript 的语言学习应用，核�
 - TypeScript
 - Vite
 - Tailwind 工具类（通过 `index.html` CDN）
-- Gemini REST API（AI 功能）
+- Groq REST API（AI 功能）
 - IndexedDB（主存储）+ localStorage（兜底）
 
 ## 项目结构
@@ -22,7 +22,8 @@ Echoknot 是一个基于 Vite + React + TypeScript 的语言学习应用，核�
 1. 安装依赖：
    `npm install`
 2. 新建 `.env.local`：
-   `VITE_GEMINI_API_KEY=your_key_here`
+   `VITE_GROQ_API_KEY=your_key_here`
+   `VITE_GROQ_MODEL=llama-3.1-8b-instant`（可选）
 3. 启动开发环境：
    `npm run dev`
 4. 生产构建：
@@ -47,9 +48,15 @@ Echoknot 是一个基于 Vite + React + TypeScript 的语言学习应用，核�
 - 通过写入队列串行落盘，减少并发写入冲突
 
 ## AI 行为
-- 自动补全与回声故事调用 Gemini API
+- 自动补全与回声故事调用 Groq API
 - 额度错误会被识别并映射为禁用状态
 - 额度耗尽后界面会阻止重复请求
+
+## 如何获取 Groq Key
+1. 登录 [console.groq.com](https://console.groq.com/)。
+2. 打开 API Keys，创建新 key。
+3. 复制到 `.env.local` 的 `VITE_GROQ_API_KEY`。
+4. （可选）选择可用模型并设置 `VITE_GROQ_MODEL`。
 
 ## 品牌信息要求
 应用与文档统一包含：

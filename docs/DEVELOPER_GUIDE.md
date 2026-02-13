@@ -8,7 +8,7 @@ Echoknot is a Vite + React + TypeScript app for capture-first language learning.
 - TypeScript
 - Vite
 - Tailwind utility classes (via CDN in `index.html`)
-- Gemini REST API for AI features
+- Groq REST API for AI features
 - IndexedDB (primary) + localStorage (fallback)
 
 ## Project Structure
@@ -22,7 +22,8 @@ Echoknot is a Vite + React + TypeScript app for capture-first language learning.
 1. Install dependencies:
    `npm install`
 2. Add `.env.local`:
-   `VITE_GEMINI_API_KEY=your_key_here`
+   `VITE_GROQ_API_KEY=your_key_here`
+   `VITE_GROQ_MODEL=llama-3.1-8b-instant` (optional override)
 3. Start dev server:
    `npm run dev`
 4. Production build:
@@ -47,9 +48,15 @@ Add new language by:
 - Writes are serialized through a write queue to avoid race conditions.
 
 ## AI Behavior
-- Auto-fill + echo generation call Gemini API.
+- Auto-fill + echo generation call Groq API.
 - Quota errors are detected and mapped to a disabled state.
 - UI prevents repeated requests once quota is exhausted.
+
+## Getting Groq Keys
+1. Sign in to [console.groq.com](https://console.groq.com/).
+2. Open API Keys and create a new key.
+3. Copy the key into `.env.local` as `VITE_GROQ_API_KEY`.
+4. (Optional) choose a model from your account and set `VITE_GROQ_MODEL`.
 
 ## Branding Requirements
 The app and docs include:

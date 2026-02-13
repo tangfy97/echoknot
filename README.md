@@ -23,7 +23,7 @@ Echoknot helps you capture words from real-life moments, not from isolated drill
 - Transparent AI usage and quota behavior
 
 ## AI and Cost
-Some features use Gemini API (auto-fill and echo story generation).
+Some features use Groq API (auto-fill and echo story generation).
 - Free-tier quota may run out.
 - Paid usage depends on your account billing settings.
 - When quota is exhausted, AI actions are disabled to prevent repeated failed requests.
