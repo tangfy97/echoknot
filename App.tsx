@@ -149,6 +149,26 @@ const InfoHint: React.FC<{ label: string; text: string }> = ({ label, text }) =>
   );
 };
 
+const AppFooter: React.FC<{ locale: Locale }> = ({ locale }) => {
+  return (
+    <footer className="px-6 md:px-8 pb-24 pt-6">
+      <div className="max-w-4xl mx-auto text-center text-xs text-gray-500 leading-6">
+        <p>{t(locale, 'footer_copyright')}</p>
+        <p>
+          <a
+            href="https://tang-spark.no"
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-gray-300 hover:decoration-orange-400 hover:text-gray-700 transition-colors"
+          >
+            {t(locale, 'footer_website', { url: 'tang-spark.no' })}
+          </a>
+        </p>
+      </div>
+    </footer>
+  );
+};
+
 const WalkthroughModal: React.FC<{ onClose: () => void; locale: Locale }> = ({ onClose, locale }) => {
   const [step, setStep] = useState(0);
 
@@ -1055,6 +1075,7 @@ export default function App() {
             }
           />
         </Routes>
+        <AppFooter locale={locale} />
         <Navigation locale={locale} />
 
         {showWalkthrough && <WalkthroughModal onClose={closeWalkthrough} locale={locale} />}

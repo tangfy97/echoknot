@@ -122,6 +122,8 @@ const messages = {
       "Anchors are real moments where you heard or used the word. They improve recall more than isolated memorization.",
     hint_quick_select:
       "Use shortcuts to avoid sending your entire vocabulary. This keeps costs predictable and output focused.",
+    footer_copyright: "© Tang Spark. Built with love from Norway.",
+    footer_website: "Website: {{url}}",
   },
   "zh-CN": {
     nav_knots: "词结",
@@ -233,6 +235,8 @@ const messages = {
     hint_word: "先输入你在目标语言里实际听到的词。",
     hint_memory_anchor: "场景来自真实瞬间。比孤立背词更容易长期记住。",
     hint_quick_select: "用快捷方式避免发送整个词库，能更好控制成本并提高生成质量。",
+    footer_copyright: "© Tang Spark。来自挪威，用心打造。",
+    footer_website: "官网：{{url}}",
   },
   "zh-TW": {
     nav_knots: "詞結",
@@ -344,6 +348,8 @@ const messages = {
     hint_word: "先輸入你在目標語言裡實際聽到的詞。",
     hint_memory_anchor: "情境來自真實瞬間，比孤立背詞更容易長期記住。",
     hint_quick_select: "用快捷方式避免送出整個詞庫，能更好控制成本與生成品質。",
+    footer_copyright: "© Tang Spark。來自挪威，用心打造。",
+    footer_website: "官網：{{url}}",
   },
 } as const;
 

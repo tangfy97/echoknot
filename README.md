@@ -1,62 +1,39 @@
 # Echoknot
 
-Echoknot is a capture-first vocabulary pocket app for language learners.
+A warm, everyday vocabulary companion for language learners.
 
-## Product Story
-We built Echoknot as expats learning new languages. We struggled to keep random words from random moments. Echoknot is not flashcards, not a dictionary, not a vocabulary book. It is your daily life moments captured in the language you want to express.
+Echoknot helps you capture words from real-life moments, not from isolated drills. It is not a flashcard app, not a dictionary, and not a vocabulary book. It is your daily life story, in another language.
 
-## What It Does
-- Capture words quickly with meaning, usage, and a memory anchor.
-- Auto-fill natural examples with Gemini.
-- Organize knots in compact grouped lists (by date or by anchor).
-- Open any knot in a detail modal for full context.
-- Build Echo stories from selected knots to control AI cost.
+## Languages / 語言 / 語言
+- English (this file)
+- [简体中文](README.zh-CN.md)
+- [繁體中文（台灣）](README.zh-TW.md)
 
-## UX Features
-- First-time walk-through with short workflow demo.
-- Info hint buttons beside key actions for context-aware help.
-- Home "Our Story" section with replayable onboarding.
-- Optional "Recent Knots" preview toggle in Settings.
-- Multilingual UI: English, Simplified Chinese, and Traditional Chinese (Taiwan).
-- Language mode supports `System default` for future iOS/Android system-language flow.
+## What You Can Do
+- Capture words quickly with meaning, usage, and memory anchors.
+- Group and browse your knots by date or life anchor.
+- Generate echo stories from selected knots (cost-aware flow).
+- Use built-in onboarding and contextual tips.
+- Switch app language: English, Simplified Chinese, Traditional Chinese (Taiwan), or System default.
 
-## Visual Direction
-Nordic-inspired glassmorphism interface:
-- Frosted windowpane cards (`backdrop-blur`, translucent surfaces).
-- Soft layered backgrounds with subtle glow blobs.
-- Main tone: dark gray text on light gray/ice backgrounds.
-- CTA tone: muted orange (not high-saturation).
-- Rounded cards, thin borders, soft shadows, generous spacing.
+## Product Principles
+- Life-first language learning
+- Calm, readable interface
+- Reliable local-first storage
+- Transparent AI usage and quota behavior
 
-## Echo Cost Controls
-- Manual knot selection before generating stories.
-- Quick shortcuts:
-  - Recent 5
-  - From Yesterday
-  - Random 5
-  - By top anchor
-- Story generation uses max 8 selected knots for cost control.
+## AI and Cost
+Some features use Gemini API (auto-fill and echo story generation).
+- Free-tier quota may run out.
+- Paid usage depends on your account billing settings.
+- When quota is exhausted, AI actions are disabled to prevent repeated failed requests.
 
-## Reliability Architecture
-- Storage uses IndexedDB as primary store with localStorage fallback.
-- App state persists as a single snapshot (`vocab + settings`).
-- Writes are serialized to avoid race conditions during concurrent updates.
-- Quota failures disable AI actions until quota resets.
+## Developer Guide
+For setup, architecture, environment variables, and implementation details:
+- [Developer guide (English)](docs/DEVELOPER_GUIDE.md)
+- [开发者指南（简体中文）](docs/DEVELOPER_GUIDE.zh-CN.md)
+- [開發者指南（繁體中文・台灣）](docs/DEVELOPER_GUIDE.zh-TW.md)
 
-## Run Locally
-Prerequisite: Node.js
-
-1. Install dependencies:
-   `npm install`
-2. Create `.env.local` with your Gemini key:
-   `VITE_GEMINI_API_KEY=your_key_here`
-3. Start development server:
-   `npm run dev`
-
-## AI Usage and Cost Notice
-- Auto-fill and story generation call Gemini API.
-- Free-tier quota can be exhausted.
-- Depending on your Google AI account billing settings, paid usage may apply.
-
-## Build
-`npm run build`
+## Copyright
+© Tang Spark. Built with love from Norway.
+Website: [tang-spark.no](https://tang-spark.no)
