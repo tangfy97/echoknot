@@ -1,0 +1,286 @@
+import SwiftUI
+
+struct EchoView: View {
+    let vocab: [WordEntry]
+    let aiQuotaExceeded: Bool
+    let targetLanguage: String
+    let locale: AppLocale
+    let onQuotaExceeded: () -> Void
+
+    @State private var story: String?
+    @State private var loading = false
+    @State private var selected: Set<String> = []
+
+    private var sorted: [WordEntry] {
+        vocab.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    private var selectedWords: [WordEntry] {
+        sorted.filter { selected.contains($0.id) }
+    }
+
+    private var selectedTerms: [String] {
+        selectedWords.map(\.word)
+    }
+
+    private var parsedStory: (source: String, english: String)? {
+        guard let story else { return nil }
+        return UIHelpers.splitEchoStory(story)
+    }
+
+    private var topAnchors: [String] {
+        let counts = sorted.reduce(into: [String: Int]()) { partial, entry in
+            let anchor = UIHelpers.getAnchor(entry)
+            if anchor == "No anchor" { return }
+            partial[anchor, default: 0] += 1
+        }
+
+        return counts
+            .sorted { $0.value > $1.value }
+            .prefix(3)
+            .map(\.key)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(I18n.t(locale, "echo_title"))
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                    Text(I18n.t(locale, "echo_subtitle"))
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 6) {
+                        Text(I18n.t(locale, "echo_quick_select"))
+                            .font(.headline)
+                        InfoHintView(label: I18n.t(locale, "echo_quick_select"), text: I18n.t(locale, "hint_quick_select"))
+                    }
+
+                    FlowButtonLayout {
+                        quickButton(I18n.t(locale, "echo_recent5"), action: selectRecent)
+                        quickButton(I18n.t(locale, "echo_yesterday"), action: selectYesterday)
+                        quickButton(I18n.t(locale, "echo_random5"), action: selectRandom)
+                        quickButton(I18n.t(locale, "echo_clear")) { selected = [] }
+                        ForEach(topAnchors, id: \.self) { anchor in
+                            quickButton(I18n.t(locale, "echo_anchor_prefix", ["anchor": anchor])) {
+                                selectByAnchor(anchor)
+                            }
+                        }
+                    }
+                }
+                .flatCard()
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(I18n.t(locale, "echo_choose_knots"))
+                            .font(.headline)
+                        Spacer()
+                        Text(I18n.t(locale, "echo_selected_count", ["count": selectedWords.count]))
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+
+                    VStack(spacing: 8) {
+                        ForEach(sorted) { entry in
+                            let checked = selected.contains(entry.id)
+                            Button {
+                                toggleSelection(entry.id)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("\(entry.word) · \(entry.translation)")
+                                        .font(.subheadline.weight(.semibold))
+                                    let anchor = UIHelpers.getAnchor(entry)
+                                    let anchorLabel = anchor == "No anchor" ? I18n.t(locale, "no_memory_anchor") : anchor
+                                    Text("\(UIHelpers.formatDate(entry.createdAt, locale: locale)) · \(anchorLabel)")
+                                        .font(.caption)
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(10)
+                                .background(AppTheme.cardBackground)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .stroke(checked ? AppTheme.orange : AppTheme.cardBorder, lineWidth: 1)
+                                )
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .flatCard()
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Button {
+                        Task { await generate() }
+                    } label: {
+                        Text(loading ? I18n.t(locale, "echo_weaving") : I18n.t(locale, "echo_generate"))
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background((aiQuotaExceeded || loading || selectedWords.count < 3) ? AppTheme.cardBorder : AppTheme.orange)
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(aiQuotaExceeded || loading || selectedWords.count < 3)
+
+                    Text(I18n.t(locale, "echo_min_rule"))
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+
+                    if let parsedStory {
+                        VStack(alignment: .leading, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(I18n.t(locale, "echo_story_heading").uppercased())
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(AppTheme.textSecondary)
+                                StoryContentView(story: parsedStory.source, highlightedWords: selectedTerms)
+                            }
+                            .flatCard()
+
+                            if !parsedStory.english.isEmpty {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(I18n.t(locale, "echo_english_heading").uppercased())
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                    StoryContentView(story: parsedStory.english)
+                                }
+                                .flatCard()
+                            }
+                        }
+                    }
+                }
+                .flatCard()
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 96)
+        }
+    }
+
+    private func toggleSelection(_ id: String) {
+        if selected.contains(id) {
+            selected.remove(id)
+        } else {
+            selected.insert(id)
+        }
+    }
+
+    private func selectRecent() {
+        selected = Set(sorted.prefix(5).map(\.id))
+    }
+
+    private func selectYesterday() {
+        let now = Date()
+        let calendar = Calendar.current
+        let startToday = calendar.startOfDay(for: now)
+        let startYesterday = calendar.date(byAdding: .day, value: -1, to: startToday) ?? startToday
+        let yStart = Int64(startYesterday.timeIntervalSince1970 * 1000)
+        let yEnd = Int64(startToday.timeIntervalSince1970 * 1000)
+        selected = Set(sorted.filter { $0.createdAt >= yStart && $0.createdAt < yEnd }.map(\.id))
+    }
+
+    private func selectRandom() {
+        var pool = sorted
+        var picked: [String] = []
+
+        while !pool.isEmpty && picked.count < 5 {
+            let idx = Int.random(in: 0..<pool.count)
+            picked.append(pool[idx].id)
+            pool.remove(at: idx)
+        }
+        selected = Set(picked)
+    }
+
+    private func selectByAnchor(_ anchor: String) {
+        selected = Set(sorted.filter { UIHelpers.getAnchor($0) == anchor }.prefix(8).map(\.id))
+    }
+
+    @MainActor
+    private func generate() async {
+        guard !aiQuotaExceeded, selectedWords.count >= 3 else { return }
+        loading = true
+        defer { loading = false }
+
+        do {
+            let words = Array(selectedWords.prefix(8))
+            story = try await AIService.generateEchoStory(words: words, targetLanguage: targetLanguage)
+        } catch {
+            if AIService.isQuotaExceededError(error) {
+                onQuotaExceeded()
+                story = I18n.t(locale, "echo_story_paused")
+            } else {
+                story = I18n.t(locale, "echo_story_failed")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func quickButton(_ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(AppTheme.cardBackground)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(AppTheme.cardBorder, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct FlowButtonLayout<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(minimum: 110, maximum: 220), alignment: .leading)], alignment: .leading, spacing: 8) {
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct StoryContentView: View {
+    let story: String
+    let highlightedWords: [String]
+
+    init(story: String, highlightedWords: [String] = []) {
+        self.story = story
+        self.highlightedWords = highlightedWords
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(story.split(separator: "\n", omittingEmptySubsequences: false).enumerated()), id: \.offset) { _, rawLine in
+                let line = String(rawLine)
+                let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+
+                if trimmed.isEmpty {
+                    Spacer().frame(height: 6)
+                } else if trimmed.range(of: "^#{1,6}\\s+", options: .regularExpression) != nil {
+                    Text(UIHelpers.normalizedMarkdownLine(trimmed))
+                        .font(.headline)
+                } else if let bullet = trimmed.range(of: "^[-*]\\s+(.+)$", options: .regularExpression) {
+                    let content = trimmed[bullet].replacingOccurrences(of: "^[-*]\\s+", with: "", options: .regularExpression)
+                    HStack(alignment: .top, spacing: 8) {
+                        Text("•")
+                            .foregroundStyle(AppTheme.textSecondary)
+                        Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(content), terms: highlightedWords))
+                    }
+                } else {
+                    Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(trimmed), terms: highlightedWords))
+                }
+            }
+        }
+    }
+}

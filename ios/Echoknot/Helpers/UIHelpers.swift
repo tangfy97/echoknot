@@ -1,0 +1,129 @@
+import Foundation
+import SwiftUI
+
+enum UIHelpers {
+    static let learningLanguageOptions: [String] = [
+        "Dutch", "Spanish", "French", "German", "Japanese",
+        "Korean", "Italian", "Portuguese", "Chinese", "Norwegian"
+    ]
+
+    static func formatDate(_ timestamp: Int64, locale: AppLocale) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: locale.rawValue)
+        formatter.dateFormat = DateFormatter.dateFormat(fromTemplate: "MMM d, yyyy", options: 0, locale: formatter.locale)
+        return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000))
+    }
+
+    static func formatTime(_ timestamp: Int64, locale: AppLocale) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: locale.rawValue)
+        formatter.timeStyle = .short
+        return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000))
+    }
+
+    static func getAnchor(_ entry: WordEntry) -> String {
+        guard let context = entry.context?.trimmingCharacters(in: .whitespacesAndNewlines), !context.isEmpty else {
+            return "No anchor"
+        }
+        let head = context.split(whereSeparator: { $0 == "," || $0 == "." }).first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return head.isEmpty ? "No anchor" : head
+    }
+
+    static func learningLanguageLabel(_ language: String, locale: AppLocale) -> String {
+        let dict: [String: (en: String, zhCN: String, zhTW: String)] = [
+            "Dutch": ("Dutch", "荷兰语", "荷蘭語"),
+            "Spanish": ("Spanish", "西班牙语", "西班牙語"),
+            "French": ("French", "法语", "法語"),
+            "German": ("German", "德语", "德語"),
+            "Japanese": ("Japanese", "日语", "日語"),
+            "Korean": ("Korean", "韩语", "韓語"),
+            "Italian": ("Italian", "意大利语", "義大利語"),
+            "Portuguese": ("Portuguese", "葡萄牙语", "葡萄牙語"),
+            "Chinese": ("Chinese", "中文", "中文"),
+            "Norwegian": ("Norwegian", "挪威语", "挪威語")
+        ]
+
+        guard let label = dict[language] else { return language }
+        switch locale {
+        case .en: return label.en
+        case .zhCN: return label.zhCN
+        case .zhTW: return label.zhTW
+        }
+    }
+
+    static func contextHints(for locale: AppLocale) -> [String] {
+        switch locale {
+        case .zhCN:
+            return ["在地铁通勤时", "在咖啡店排队时", "在工作会议中", "在 YouTube 视频里", "在播客里", "和朋友聊天时"]
+        case .zhTW:
+            return ["在捷運通勤時", "在咖啡店排隊時", "在工作會議中", "在 YouTube 影片裡", "在 Podcast 裡", "和朋友聊天時"]
+        case .en:
+            return ["On the train commute", "In a cafe queue", "During a work meeting", "From a YouTube video", "From a podcast episode", "While texting a friend"]
+        }
+    }
+
+    static func renderBrandAwareText(_ text: String) -> Text {
+        let chunks = text.components(separatedBy: "Echoknot")
+        guard chunks.count > 1 else {
+            return Text(text)
+        }
+
+        var result = Text("")
+        for idx in chunks.indices {
+            result = result + Text(chunks[idx])
+            if idx != chunks.count - 1 {
+                result = result + Text("Echo").fontWeight(.semibold) + Text("knot").fontWeight(.semibold).foregroundStyle(AppTheme.orange)
+            }
+        }
+        return result
+    }
+
+    static func splitEchoStory(_ story: String) -> (source: String, english: String) {
+        let pattern = "\\n\\s*#{0,6}\\s*English\\s*:?\\s*\\n"
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+            return (story.trimmingCharacters(in: .whitespacesAndNewlines), "")
+        }
+
+        let fullRange = NSRange(story.startIndex..., in: story)
+        guard let match = regex.firstMatch(in: story, options: [], range: fullRange),
+              let matchRange = Range(match.range, in: story) else {
+            return (story.trimmingCharacters(in: .whitespacesAndNewlines), "")
+        }
+
+        let source = String(story[..<matchRange.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let english = String(story[matchRange.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        return (source, english)
+    }
+
+    static func normalizedMarkdownLine(_ line: String) -> String {
+        var result = line.replacingOccurrences(of: "^#{1,6}\\s*", with: "", options: .regularExpression)
+        result = result.replacingOccurrences(of: "\\*\\*(.*?)\\*\\*", with: "$1", options: .regularExpression)
+        result = result.replacingOccurrences(of: "__(.*?)__", with: "$1", options: .regularExpression)
+        result = result.replacingOccurrences(of: "`([^`]+)`", with: "$1", options: .regularExpression)
+        return result.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func highlightedString(_ text: String, terms: [String]) -> AttributedString {
+        var attributed = AttributedString(text)
+        let uniqueTerms = Array(Set(terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }))
+            .sorted { $0.count > $1.count }
+
+        for term in uniqueTerms {
+            let pattern = NSRegularExpression.escapedPattern(for: term)
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
+            let nsRange = NSRange(text.startIndex..., in: text)
+
+            regex.matches(in: text, options: [], range: nsRange).forEach { match in
+                guard let swiftRange = Range(match.range, in: text),
+                      let lower = AttributedString.Index(swiftRange.lowerBound, within: attributed),
+                      let upper = AttributedString.Index(swiftRange.upperBound, within: attributed) else {
+                    return
+                }
+                attributed[lower..<upper].backgroundColor = AppTheme.orange
+                attributed[lower..<upper].foregroundColor = .primary
+            }
+        }
+
+        return attributed
+    }
+}
