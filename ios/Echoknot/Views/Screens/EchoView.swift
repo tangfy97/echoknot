@@ -10,6 +10,7 @@ struct EchoView: View {
     @State private var story: String?
     @State private var loading = false
     @State private var selected: Set<String> = []
+    @State private var showCostPopover = false
 
     private var sorted: [WordEntry] {
         vocab.sorted { $0.createdAt > $1.createdAt }
@@ -26,6 +27,10 @@ struct EchoView: View {
     private var parsedStory: (source: String, english: String)? {
         guard let story else { return nil }
         return UIHelpers.splitEchoStory(story)
+    }
+
+    private var canGenerate: Bool {
+        !(aiQuotaExceeded || loading || selectedWords.count < 3)
     }
 
     private var topAnchors: [String] {
@@ -65,7 +70,7 @@ struct EchoView: View {
                         quickButton(I18n.t(locale, "echo_random5"), action: selectRandom)
                         quickButton(I18n.t(locale, "echo_clear")) { selected = [] }
                         ForEach(topAnchors, id: \.self) { anchor in
-                            quickButton(I18n.t(locale, "echo_anchor_prefix", ["anchor": anchor])) {
+                            quickButton(I18n.t(locale, "echo_anchor_prefix", ["anchor": anchor]), isAnchor: true) {
                                 selectByAnchor(anchor)
                             }
                         }
@@ -99,13 +104,12 @@ struct EchoView: View {
                                         .foregroundStyle(AppTheme.textSecondary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(10)
-                                .background(AppTheme.cardBackground)
+                                .padding(11)
+                                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 10)
-                                        .stroke(checked ? AppTheme.orange : AppTheme.cardBorder, lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(checked ? AppTheme.orange : AppTheme.cardBorder, lineWidth: checked ? 1.4 : 1)
                                 )
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
                             }
                             .buttonStyle(.plain)
                         }
@@ -114,21 +118,54 @@ struct EchoView: View {
                 .flatCard()
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Button {
-                        Task { await generate() }
-                    } label: {
-                        Text(loading ? I18n.t(locale, "echo_weaving") : I18n.t(locale, "echo_generate"))
-                            .font(.subheadline.weight(.semibold))
+                    HStack(spacing: 10) {
+                        Button {
+                            Task { await generate() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "wand.and.stars")
+                                    .font(.system(size: 15, weight: .bold))
+                                Text(loading ? I18n.t(locale, "echo_weaving") : I18n.t(locale, "echo_generate"))
+                                    .font(.headline.weight(.bold))
+                                    .multilineTextAlignment(.center)
+                            }
+                            .shadow(color: Color.black.opacity(0.18), radius: 0, x: 0, y: 1)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background((aiQuotaExceeded || loading || selectedWords.count < 3) ? AppTheme.cardBorder : AppTheme.orange)
+                            .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(Color.white.opacity(0.65), lineWidth: 1)
+                            )
                             .foregroundStyle(.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                        .buttonStyle(.plain)
+                        .allowsHitTesting(canGenerate)
+
+                        Button {
+                            showCostPopover.toggle()
+                        } label: {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 17, weight: .semibold))
+                                .frame(width: 44, height: 44)
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .liquidPill(cornerRadius: 12)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(I18n.t(locale, "settings_cost_title"))
+                        .echoknotInfoPopover(
+                            isPresented: $showCostPopover,
+                            title: I18n.t(locale, "settings_cost_title"),
+                            text: I18n.t(locale, "settings_cost_body"),
+                            emphasis: aiQuotaExceeded ? I18n.t(locale, "settings_cost_quota") : nil
+                        )
                     }
-                    .buttonStyle(.plain)
-                    .disabled(aiQuotaExceeded || loading || selectedWords.count < 3)
 
                     Text(I18n.t(locale, "echo_min_rule"))
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+
+                    Text(I18n.t(locale, "echo_generate_hint"))
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
 
@@ -138,7 +175,7 @@ struct EchoView: View {
                                 Text(I18n.t(locale, "echo_story_heading").uppercased())
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(AppTheme.textSecondary)
-                                StoryContentView(story: parsedStory.source, highlightedWords: selectedTerms)
+                                StoryContentView(story: parsedStory.source, highlightedWords: selectedTerms, locale: locale)
                             }
                             .flatCard()
 
@@ -147,7 +184,7 @@ struct EchoView: View {
                                     Text(I18n.t(locale, "echo_english_heading").uppercased())
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(AppTheme.textSecondary)
-                                    StoryContentView(story: parsedStory.english)
+                                    StoryContentView(story: parsedStory.english, locale: locale)
                                 }
                                 .flatCard()
                             }
@@ -202,7 +239,7 @@ struct EchoView: View {
 
     @MainActor
     private func generate() async {
-        guard !aiQuotaExceeded, selectedWords.count >= 3 else { return }
+        guard !loading, !aiQuotaExceeded, selectedWords.count >= 3 else { return }
         loading = true
         defer { loading = false }
 
@@ -220,20 +257,19 @@ struct EchoView: View {
     }
 
     @ViewBuilder
-    private func quickButton(_ label: String, action: @escaping () -> Void) -> some View {
+    private func quickButton(_ label: String, isAnchor: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textPrimary)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(isAnchor ? AppTheme.orangeStrong : AppTheme.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(AppTheme.cardBackground)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 9)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(AppTheme.cardBorder, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(isAnchor ? AppTheme.orange.opacity(0.7) : AppTheme.cardBorder, lineWidth: 1)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
     }
@@ -243,7 +279,7 @@ private struct FlowButtonLayout<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(minimum: 110, maximum: 220), alignment: .leading)], alignment: .leading, spacing: 8) {
+        LazyVGrid(columns: [GridItem(.flexible(minimum: 120, maximum: 240), alignment: .leading)], alignment: .leading, spacing: 8) {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -253,10 +289,12 @@ private struct FlowButtonLayout<Content: View>: View {
 private struct StoryContentView: View {
     let story: String
     let highlightedWords: [String]
+    let locale: AppLocale
 
-    init(story: String, highlightedWords: [String] = []) {
+    init(story: String, highlightedWords: [String] = [], locale: AppLocale) {
         self.story = story
         self.highlightedWords = highlightedWords
+        self.locale = locale
     }
 
     var body: some View {
@@ -275,10 +313,10 @@ private struct StoryContentView: View {
                     HStack(alignment: .top, spacing: 8) {
                         Text("•")
                             .foregroundStyle(AppTheme.textSecondary)
-                        Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(content), terms: highlightedWords))
+                        Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(content), terms: highlightedWords + UIHelpers.terminologyTerms(for: locale)))
                     }
                 } else {
-                    Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(trimmed), terms: highlightedWords))
+                    Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(trimmed), terms: highlightedWords + UIHelpers.terminologyTerms(for: locale)))
                 }
             }
         }

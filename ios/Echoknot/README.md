@@ -7,6 +7,8 @@ This folder contains a native SwiftUI implementation that mirrors the web app's 
 - Settings for learning language, app language, dashboard toggles, reliability/cost notes, walkthrough replay
 - First-run walkthrough overlay with the same step ordering and route transitions
 - Persisted state snapshot (`vocab + settings`) with primary file storage and UserDefaults fallback
+- iOS-first visual refresh using Liquid Glass style cards/pills/material layers
+- On-screen app logo badge in the root container for consistent brand presence
 
 ## Setup
 
@@ -21,3 +23,5 @@ This folder contains a native SwiftUI implementation that mirrors the web app's 
 
 - AI quota detection mirrors the web logic (`rate limit`, `quota`, `429`, etc.).
 - Locale behavior matches web: `system`, `en`, `zh-CN`, `zh-TW`.
+- Reliability notes are shown once, then hidden after dismissal (`reliabilityNotesSeen` in settings).
+- AI cost warning can be opened from the sparkle icon next to Echo story generation.

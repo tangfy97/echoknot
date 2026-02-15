@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		029C6E05BFB6DDC0103FA28D /* EchoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE7BDB7579EA85D70CB322C /* EchoView.swift */; };
+		04C8FF680849AD5A4AAE0790 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 75B31846BD8917C12736EAE9 /* Assets.xcassets */; };
 		15869C1B5FF67CBBF4D2FF91 /* EchoknotIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED53D1908B4D1474D253DDE0 /* EchoknotIOSApp.swift */; };
 		426FDA5CAAC287F54BEBCAE4 /* WordEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7282BB285502F8C1297C0F44 /* WordEntry.swift */; };
 		4B77840160DC4543E17B0BF3 /* AppController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A669935C32733308AA77A91 /* AppController.swift */; };
@@ -37,6 +38,7 @@
 		4FC44E936A53F27074F29FE8 /* AppNavigationBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigationBar.swift; sourceTree = "<group>"; };
 		5E4B75ADE0C415367B1D2B51 /* AddWordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddWordView.swift; sourceTree = "<group>"; };
 		7282BB285502F8C1297C0F44 /* WordEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordEntry.swift; sourceTree = "<group>"; };
+		75B31846BD8917C12736EAE9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		76DFBF678C4B552AD2DAF871 /* AIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIService.swift; sourceTree = "<group>"; };
 		7A669935C32733308AA77A91 /* AppController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppController.swift; sourceTree = "<group>"; };
 		87C8AE09ABD9AFBF8899AF6A /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
@@ -144,6 +146,7 @@
 		B2B9B2DCB1C5B98614F037BD /* Echoknot */ = {
 			isa = PBXGroup;
 			children = (
+				75B31846BD8917C12736EAE9 /* Assets.xcassets */,
 				00062B0C32AE4550BB9A24AD /* Info.plist */,
 				B8AB2153858895C3398D8A15 /* App */,
 				AC91E327788D2038BBEF11CF /* Config */,
@@ -206,6 +209,7 @@
 			buildConfigurationList = EAB508163EBC25CB4E39B714 /* Build configuration list for PBXNativeTarget "EchoknotIOS" */;
 			buildPhases = (
 				3364211F0C2DADD906366BB4 /* Sources */,
+				353B80C124A24832285F279A /* Resources */,
 			);
 			buildRules = (
 			);
@@ -250,6 +254,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		353B80C124A24832285F279A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				04C8FF680849AD5A4AAE0790 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		3364211F0C2DADD906366BB4 /* Sources */ = {

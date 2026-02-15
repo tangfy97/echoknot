@@ -51,6 +51,22 @@ enum UIHelpers {
         }
     }
 
+    static func learningLanguageFlag(_ language: String) -> String {
+        let flags: [String: String] = [
+            "Dutch": "🇳🇱",
+            "Spanish": "🇪🇸",
+            "French": "🇫🇷",
+            "German": "🇩🇪",
+            "Japanese": "🇯🇵",
+            "Korean": "🇰🇷",
+            "Italian": "🇮🇹",
+            "Portuguese": "🇵🇹",
+            "Chinese": "🇨🇳",
+            "Norwegian": "🇳🇴"
+        ]
+        return flags[language] ?? "🌍"
+    }
+
     static func contextHints(for locale: AppLocale) -> [String] {
         switch locale {
         case .zhCN:
@@ -72,7 +88,9 @@ enum UIHelpers {
         for idx in chunks.indices {
             result = result + Text(chunks[idx])
             if idx != chunks.count - 1 {
-                result = result + Text("Echo").fontWeight(.semibold) + Text("knot").fontWeight(.semibold).foregroundStyle(AppTheme.orange)
+                result = result
+                    + Text("Echo").fontWeight(.bold)
+                    + Text("knot").fontWeight(.bold).foregroundStyle(AppTheme.orange)
             }
         }
         return result
@@ -103,6 +121,21 @@ enum UIHelpers {
         return result.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    static func terminologyTerms(for locale: AppLocale) -> [String] {
+        switch locale {
+        case .en:
+            return ["Echo chamber", "knot", "knots", "memory anchor", "anchor"]
+        case .zhCN:
+            return ["回声舱", "词结", "记忆场景"]
+        case .zhTW:
+            return ["回聲艙", "詞結", "記憶情境"]
+        }
+    }
+
+    static func highlightedTerminology(_ text: String, locale: AppLocale) -> AttributedString {
+        highlightedString(text, terms: terminologyTerms(for: locale))
+    }
+
     static func highlightedString(_ text: String, terms: [String]) -> AttributedString {
         var attributed = AttributedString(text)
         let uniqueTerms = Array(Set(terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }))
@@ -119,8 +152,9 @@ enum UIHelpers {
                       let upper = AttributedString.Index(swiftRange.upperBound, within: attributed) else {
                     return
                 }
-                attributed[lower..<upper].backgroundColor = AppTheme.orange
-                attributed[lower..<upper].foregroundColor = .primary
+                attributed[lower..<upper].backgroundColor = AppTheme.orange.opacity(0.25)
+                attributed[lower..<upper].foregroundColor = AppTheme.textPrimary
+                attributed[lower..<upper].font = .system(size: 15, weight: .semibold, design: .rounded)
             }
         }
 

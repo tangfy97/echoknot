@@ -13,6 +13,7 @@ struct AppSettings: Codable, Equatable {
     var showRecentPreview: Bool
     var onboardingSeen: Bool
     var showStoryCard: Bool
+    var reliabilityNotesSeen: Bool
     var appLanguage: AppLanguagePreference
 
     static let `default` = AppSettings(
@@ -21,6 +22,7 @@ struct AppSettings: Codable, Equatable {
         showRecentPreview: true,
         onboardingSeen: false,
         showStoryCard: true,
+        reliabilityNotesSeen: false,
         appLanguage: .system
     )
 }

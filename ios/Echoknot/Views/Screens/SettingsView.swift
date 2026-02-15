@@ -4,11 +4,13 @@ struct SettingsView: View {
     let settings: AppSettings
     let locale: AppLocale
     let showStoryCard: Bool
+    let showReliabilityNote: Bool
     let onSaveLanguage: (String) -> Void
     let onToggleRecentPreview: (Bool) -> Void
     let onToggleStoryCard: (Bool) -> Void
     let onReplayWalkthrough: () -> Void
     let onHideStoryCard: () -> Void
+    let onDismissReliabilityNote: () -> Void
     let onSaveAppLanguage: (AppLanguagePreference) -> Void
 
     var body: some View {
@@ -54,18 +56,20 @@ struct SettingsView: View {
                         isOn: Binding(get: { settings.showStoryCard }, set: onToggleStoryCard)
                     )
 
-                    Button(I18n.t(locale, "settings_replay_walkthrough")) {
+                    Button {
                         onReplayWalkthrough()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "play.circle.fill")
+                                .font(.system(size: 14, weight: .semibold))
+                            Text(I18n.t(locale, "settings_replay_walkthrough"))
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .liquidPill(cornerRadius: 12)
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(AppTheme.cardBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(AppTheme.orange, lineWidth: 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
                     .buttonStyle(.plain)
                 }
                 .flatCard()
@@ -76,9 +80,21 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(I18n.t(locale, "story_title"))
                                     .font(.headline)
-                                UIHelpers.renderBrandAwareText(I18n.t(locale, "story_body", ["brand": "Echoknot"]))
-                                    .font(.subheadline)
-                                    .foregroundStyle(AppTheme.textPrimary)
+
+                                let lines = I18n.t(locale, "story_body", ["brand": "Echoknot"]).split(separator: "\n")
+                                VStack(alignment: .leading, spacing: 6) {
+                                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                                        UIHelpers.renderBrandAwareText(String(line))
+                                            .font(.subheadline)
+                                            .foregroundStyle(AppTheme.textPrimary)
+                                            .lineSpacing(3)
+                                    }
+                                }
+
+                                UIHelpers.renderBrandAwareText(I18n.t(locale, "story_koselig_note"))
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .padding(.top, 2)
                             }
                             Spacer()
                             Button {
@@ -88,11 +104,7 @@ struct SettingsView: View {
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(AppTheme.textSecondary)
                                     .padding(8)
-                                    .background(AppTheme.cardBackground)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .stroke(AppTheme.cardBorder, lineWidth: 1)
-                                    )
+                                    .liquidPill(cornerRadius: 8)
                             }
                             .buttonStyle(.plain)
                         }
@@ -100,29 +112,26 @@ struct SettingsView: View {
                     .flatCard()
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(I18n.t(locale, "settings_reliability_title"))
-                        .font(.headline)
-                    Text(I18n.t(locale, "settings_reliability_body"))
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                .flatCard()
+                if showReliabilityNote {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text(I18n.t(locale, "settings_reliability_title"))
+                                .font(.headline)
+                            Spacer()
+                            Button(I18n.t(locale, "modal_close")) {
+                                onDismissReliabilityNote()
+                            }
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .buttonStyle(.plain)
+                        }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(I18n.t(locale, "settings_cost_title"))
-                        .font(.headline)
-                        .foregroundStyle(AppTheme.orange)
-                    Text(I18n.t(locale, "settings_cost_body"))
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textPrimary)
-                    if settings.aiQuotaExceeded {
-                        Text(I18n.t(locale, "settings_cost_quota"))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.orange)
+                        Text(I18n.t(locale, "settings_reliability_body"))
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textSecondary)
                     }
+                    .flatCard()
                 }
-                .flatCard()
 
                 AppFooterView(locale: locale)
                     .frame(maxWidth: .infinity)
@@ -145,19 +154,15 @@ struct SettingsView: View {
             } label: {
                 HStack(spacing: 6) {
                     Text(selectedText)
-                        .font(.subheadline)
+                        .font(.footnote)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                     Image(systemName: "chevron.down")
                         .font(.caption.weight(.semibold))
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(AppTheme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(AppTheme.cardBorder, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .liquidPill(cornerRadius: 10)
             }
             .foregroundStyle(AppTheme.textPrimary)
         }
@@ -179,13 +184,8 @@ struct SettingsView: View {
                 .labelsHidden()
                 .tint(AppTheme.orange)
         }
-        .padding(10)
-        .background(AppTheme.cardBackground)
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(AppTheme.cardBorder, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(11)
+        .liquidPill(cornerRadius: 12)
     }
 
     private var learningLanguageTitle: String {
@@ -202,11 +202,11 @@ struct SettingsView: View {
     private var storyCardSubtitle: String {
         switch locale {
         case .en:
-            return "Show the Echoknot story card in this page."
+            return "Show the story card in this page."
         case .zhCN:
-            return "在本页显示 Echoknot 故事卡片。"
+            return "在本页显示故事卡片。"
         case .zhTW:
-            return "在本頁顯示 Echoknot 故事卡片。"
+            return "在本頁顯示故事卡片。"
         }
     }
 

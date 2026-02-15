@@ -90,6 +90,7 @@ actor AppStorage {
                 showRecentPreview: state.settings.showRecentPreview,
                 onboardingSeen: state.settings.onboardingSeen,
                 showStoryCard: state.settings.showStoryCard,
+                reliabilityNotesSeen: state.settings.reliabilityNotesSeen,
                 appLanguage: state.settings.appLanguage
             )
         )

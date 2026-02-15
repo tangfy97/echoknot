@@ -23,14 +23,22 @@ struct RootContainerView: View {
                     Button {
                         controller.setScreen(.add)
                     } label: {
-                        Circle()
-                            .fill(AppTheme.orange)
-                            .frame(width: 56, height: 56)
-                            .overlay {
-                                Image(systemName: "plus")
-                                    .font(.system(size: 24, weight: .bold))
-                                    .foregroundStyle(.white)
-                            }
+                        ZStack {
+                            Circle()
+                                .fill(.ultraThinMaterial)
+                                .frame(width: 62, height: 62)
+                            Circle()
+                                .fill(AppTheme.orange)
+                                .frame(width: 52, height: 52)
+                            Image(systemName: "plus")
+                                .font(.system(size: 22, weight: .bold))
+                                .foregroundStyle(.white)
+                        }
+                        .overlay(
+                            Circle()
+                                .stroke(Color.white.opacity(0.65), lineWidth: 1)
+                        )
+                        .shadow(color: AppTheme.orange.opacity(0.35), radius: 12, x: 0, y: 5)
                     }
                     .buttonStyle(.plain)
                     .padding(.trailing, 18)
@@ -92,6 +100,7 @@ struct RootContainerView: View {
                 settings: controller.settings,
                 locale: controller.locale,
                 showStoryCard: controller.settings.showStoryCard,
+                showReliabilityNote: !controller.settings.reliabilityNotesSeen,
                 onSaveLanguage: { lang in
                     controller.updateSettings { $0.targetLanguage = lang }
                 },
@@ -105,6 +114,9 @@ struct RootContainerView: View {
                 onHideStoryCard: {
                     controller.updateSettings { $0.showStoryCard = false }
                 },
+                onDismissReliabilityNote: {
+                    controller.updateSettings { $0.reliabilityNotesSeen = true }
+                },
                 onSaveAppLanguage: { lang in
                     controller.updateSettings { $0.appLanguage = lang }
                 }
@@ -113,7 +125,25 @@ struct RootContainerView: View {
     }
 
     private var background: some View {
-        AppTheme.pageBackground
+        ZStack {
+            LinearGradient(
+                colors: [AppTheme.pageTop, AppTheme.pageBottom],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
             .ignoresSafeArea()
+
+            Circle()
+                .fill(Color.white.opacity(0.35))
+                .frame(width: 340, height: 340)
+                .blur(radius: 40)
+                .offset(x: -130, y: -240)
+
+            Circle()
+                .fill(AppTheme.orange.opacity(0.14))
+                .frame(width: 300, height: 300)
+                .blur(radius: 36)
+                .offset(x: 150, y: 250)
+        }
     }
 }

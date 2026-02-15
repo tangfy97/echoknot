@@ -15,9 +15,14 @@ struct AddWordView: View {
     @State private var context = ""
     @State private var isAutoFilling = false
     @State private var errorMessage: String?
+    @State private var showAICostPopover = false
 
     private var contextHints: [String] {
         UIHelpers.contextHints(for: locale)
+    }
+
+    private var canCapture: Bool {
+        !word.isEmpty && !(translation.isEmpty && !isAutoFilling)
     }
 
     var body: some View {
@@ -29,11 +34,7 @@ struct AddWordView: View {
                             .font(.title3.weight(.medium))
                             .foregroundStyle(AppTheme.textSecondary)
                             .padding(8)
-                            .background(AppTheme.cardBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .stroke(AppTheme.cardBorder, lineWidth: 1)
-                            )
+                            .liquidPill(cornerRadius: 10)
                     }
                     .buttonStyle(.plain)
                     Text(I18n.t(locale, "add_title"))
@@ -49,8 +50,15 @@ struct AddWordView: View {
                     }
 
                     HStack(spacing: 8) {
-                        TextField(I18n.t(locale, "add_word_hint", ["language": UIHelpers.learningLanguageLabel(targetLanguage, locale: locale)]), text: $word)
-                            .font(.system(size: 24, weight: .semibold, design: .rounded))
+                        TextField(
+                            "",
+                            text: $word,
+                            prompt: Text(I18n.t(locale, "add_word_hint", ["language": UIHelpers.learningLanguageLabel(targetLanguage, locale: locale)]))
+                                .foregroundStyle(AppTheme.textSecondary)
+                        )
+                            .font(.subheadline.weight(.semibold))
+                            .textFieldStyle(.plain)
+                            .frame(minHeight: 22, alignment: .center)
 
                         if !word.isEmpty {
                             Button {
@@ -59,24 +67,39 @@ struct AddWordView: View {
                                 Image(systemName: "bolt.fill")
                                     .foregroundStyle(.white)
                                     .padding(10)
-                                    .background((isAutoFilling || aiQuotaExceeded) ? AppTheme.cardBorder : AppTheme.orange)
-                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    .background((isAutoFilling || aiQuotaExceeded) ? AppTheme.cardBorder : AppTheme.orange, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .stroke(Color.white.opacity(0.62), lineWidth: 1)
+                                    )
                             }
                             .buttonStyle(.plain)
                             .disabled(isAutoFilling || aiQuotaExceeded)
                         }
+
+                        Button {
+                            showAICostPopover.toggle()
+                        } label: {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .frame(width: 36, height: 36)
+                                .liquidPill(cornerRadius: 12)
+                        }
+                        .buttonStyle(.plain)
+                        .echoknotInfoPopover(
+                            isPresented: $showAICostPopover,
+                            title: I18n.t(locale, "settings_cost_title"),
+                            text: I18n.t(locale, "settings_cost_body"),
+                            emphasis: aiQuotaExceeded ? I18n.t(locale, "settings_cost_quota") : nil
+                        )
                     }
                     .padding(12)
-                    .background(AppTheme.cardBackground)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(AppTheme.cardBorder, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(Color.white.opacity(0.62), lineWidth: 1)
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-
-                    Text(I18n.t(locale, "add_autofill_info"))
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
 
                     if aiQuotaExceeded {
                         Text(I18n.t(locale, "add_quota_paused"))
@@ -92,7 +115,7 @@ struct AddWordView: View {
 
                     fieldLabel(I18n.t(locale, "add_sample_sentence"))
                     textEditorBox(text: $sampleUsage, placeholder: I18n.t(locale, "add_sample_sentence_placeholder"), minHeight: 90)
-                    textEditorBox(text: $sampleUsageTranslation, placeholder: I18n.t(locale, "add_sample_translation_placeholder"), minHeight: 76)
+                    textInput(I18n.t(locale, "add_sample_translation_placeholder"), text: $sampleUsageTranslation)
                 }
                 .flatCard()
 
@@ -111,14 +134,10 @@ struct AddWordView: View {
                             applyHint(hint)
                         }
                         .font(.caption)
+                        .foregroundStyle(AppTheme.textPrimary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 7)
-                        .background(AppTheme.cardBackground)
-                        .overlay(
-                            Capsule()
-                                .stroke(AppTheme.cardBorder, lineWidth: 1)
-                        )
-                        .clipShape(Capsule())
+                        .liquidPill(cornerRadius: 999)
                         .buttonStyle(.plain)
                     }
 
@@ -131,16 +150,24 @@ struct AddWordView: View {
                 Button {
                     submit()
                 } label: {
-                    Text(I18n.t(locale, "add_capture"))
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background((word.isEmpty || (translation.isEmpty && !isAutoFilling)) ? AppTheme.cardBorder : AppTheme.orange)
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    HStack(spacing: 8) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 15, weight: .bold))
+                        Text(I18n.t(locale, "add_capture"))
+                            .font(.headline.weight(.bold))
+                    }
+                    .shadow(color: Color.black.opacity(0.18), radius: 0, x: 0, y: 1)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Color.white.opacity(0.65), lineWidth: 1)
+                    )
+                    .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
-                .disabled(word.isEmpty || (translation.isEmpty && !isAutoFilling))
+                .allowsHitTesting(canCapture)
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
@@ -211,34 +238,34 @@ struct AddWordView: View {
 
     @ViewBuilder
     private func textInput(_ placeholder: String, text: Binding<String>) -> some View {
-        TextField(placeholder, text: text)
+        TextField(
+            "",
+            text: text,
+            prompt: Text(placeholder)
+                .foregroundStyle(AppTheme.textSecondary)
+        )
+            .font(.subheadline)
             .textFieldStyle(.plain)
             .padding(12)
-            .background(AppTheme.cardBackground)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(AppTheme.cardBorder, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .liquidPill(cornerRadius: 14)
     }
 
     @ViewBuilder
     private func textEditorBox(text: Binding<String>, placeholder: String, minHeight: CGFloat) -> some View {
         TextEditor(text: text)
+            .font(.subheadline)
             .frame(minHeight: minHeight)
-            .padding(8)
-            .background(AppTheme.cardBackground)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(AppTheme.cardBorder, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
+            .liquidPill(cornerRadius: 14)
             .overlay(alignment: .topLeading) {
                 if text.wrappedValue.isEmpty {
                     Text(placeholder)
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.textSecondary)
-                        .padding(.top, 16)
+                        .padding(.top, 14)
                         .padding(.leading, 14)
                 }
             }

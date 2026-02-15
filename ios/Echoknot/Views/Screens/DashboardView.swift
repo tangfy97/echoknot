@@ -129,12 +129,11 @@ struct DashboardView: View {
                     }
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(AppTheme.cardBackground)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(AppTheme.cardBorder, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(Color.white.opacity(0.62), lineWidth: 1)
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)
             }
@@ -203,12 +202,11 @@ struct DashboardView: View {
                     }
                 }
                 .padding(10)
-                .background(AppTheme.cardBackground)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(AppTheme.cardBorder, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Color.white.opacity(0.62), lineWidth: 1)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 10))
             }
         }
     }
@@ -219,12 +217,7 @@ struct DashboardView: View {
             Image(systemName: systemName)
                 .foregroundStyle(AppTheme.textSecondary)
                 .padding(7)
-                .background(AppTheme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(AppTheme.cardBorder, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .liquidPill(cornerRadius: 8)
         }
         .buttonStyle(.plain)
     }

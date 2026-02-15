@@ -71,9 +71,13 @@ struct WalkthroughOverlayView: View {
         steps[step]
     }
 
+    private var isLast: Bool {
+        step == steps.count - 1
+    }
+
     var body: some View {
         ZStack {
-            Color.black.opacity(0.25)
+            Color.black.opacity(0.26)
                 .ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 14) {
@@ -91,12 +95,8 @@ struct WalkthroughOverlayView: View {
                     } label: {
                         Image(systemName: "xmark")
                             .foregroundStyle(AppTheme.textSecondary)
-                            .padding(8)
-                            .background(AppTheme.cardBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(AppTheme.cardBorder, lineWidth: 1)
-                            )
+                            .padding(9)
+                            .liquidPill(cornerRadius: 10)
                     }
                     .buttonStyle(.plain)
                 }
@@ -104,28 +104,46 @@ struct WalkthroughOverlayView: View {
                 UIHelpers.renderBrandAwareText(current.body)
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.textPrimary)
+                    .lineSpacing(4)
 
                 if current.isLanguageStep {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 12) {
                         Text(I18n.t(locale, "walkthrough_pick_language"))
                             .font(.subheadline)
                             .foregroundStyle(AppTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
 
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], spacing: 8) {
+                        LazyVGrid(
+                            columns: [
+                                GridItem(.flexible(minimum: 0, maximum: .infinity), spacing: 10),
+                                GridItem(.flexible(minimum: 0, maximum: .infinity), spacing: 10)
+                            ],
+                            spacing: 10
+                        ) {
                             ForEach(UIHelpers.learningLanguageOptions, id: \.self) { language in
-                                Button(UIHelpers.learningLanguageLabel(language, locale: locale)) {
+                                Button {
                                     selectedLearningLanguage = language
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Text(UIHelpers.learningLanguageFlag(language))
+                                            .font(.title3)
+                                        Text(UIHelpers.learningLanguageLabel(language, locale: locale))
+                                            .font(.footnote.weight(.medium))
+                                            .foregroundStyle(AppTheme.textPrimary)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.85)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 10)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .stroke(selectedLearningLanguage == language ? AppTheme.orange : AppTheme.cardBorder, lineWidth: selectedLearningLanguage == language ? 1.4 : 1)
+                                    )
                                 }
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .padding(.vertical, 8)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .background(AppTheme.cardBackground)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10)
-                                        .stroke(selectedLearningLanguage == language ? AppTheme.orange : AppTheme.cardBorder, lineWidth: 1)
-                                )
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -137,50 +155,56 @@ struct WalkthroughOverlayView: View {
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.textSecondary)
                     Spacer()
+
                     if step > 0 {
                         Button(I18n.t(locale, "walkthrough_back")) {
                             step -= 1
                         }
                         .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(AppTheme.cardBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(AppTheme.cardBorder, lineWidth: 1)
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .liquidPill(cornerRadius: 10)
                         .buttonStyle(.plain)
                     }
 
-                    Button(step == steps.count - 1 ? "Echoknot now" : I18n.t(locale, "walkthrough_next")) {
+                    Button {
                         if current.isLanguageStep {
                             onSetTargetLanguage(selectedLearningLanguage)
                         }
-                        if step == steps.count - 1 {
+                        if isLast {
                             onClose(true)
                         } else {
                             step += 1
                         }
+                    } label: {
+                        if isLast {
+                            UIHelpers.renderBrandAwareText(I18n.t(locale, "walkthrough_start", ["brand": "Echoknot"]))
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 9)
+                                .liquidPill(cornerRadius: 10)
+                                .foregroundStyle(AppTheme.textPrimary)
+                        } else {
+                            Text(I18n.t(locale, "walkthrough_next"))
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 9)
+                                .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .foregroundStyle(.white)
+                        }
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(AppTheme.orange)
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
                     .buttonStyle(.plain)
                     .lineLimit(1)
                 }
             }
             .padding(16)
             .frame(maxWidth: 560, alignment: .leading)
-            .background(AppTheme.cardBackground)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(AppTheme.cardBorder, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(Color.white.opacity(0.6), lineWidth: 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .shadow(color: Color.black.opacity(0.12), radius: 20, x: 0, y: 10)
             .padding(20)
         }
         .onAppear {

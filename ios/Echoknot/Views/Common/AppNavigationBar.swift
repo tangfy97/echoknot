@@ -5,25 +5,22 @@ struct AppNavigationBar: View {
     let locale: AppLocale
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             navButton(icon: "link", title: I18n.t(locale, "nav_knots"), target: .dashboard)
             navButton(icon: "sparkles", title: I18n.t(locale, "nav_echo"), target: .echo)
-            navButton(icon: "gearshape", title: settingsTitle, target: .settings)
+            navButton(icon: "gearshape", title: I18n.t(locale, "nav_settings"), target: .settings)
         }
         .padding(.horizontal, 10)
         .padding(.top, 6)
-        .padding(.bottom, 8)
+        .padding(.bottom, 10)
         .frame(maxWidth: .infinity)
-        .background(AppTheme.cardBackground)
+        .background(.ultraThinMaterial)
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(AppTheme.cardBorder)
+                .fill(Color.white.opacity(0.55))
                 .frame(height: 1)
         }
-    }
-
-    private var settingsTitle: String {
-        locale == .en ? "Setting" : I18n.t(locale, "nav_settings")
+        .shadow(color: Color.black.opacity(0.06), radius: 8, x: 0, y: -2)
     }
 
     @ViewBuilder
@@ -39,9 +36,17 @@ struct AppNavigationBar: View {
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                     .tracking(0.7)
             }
-            .foregroundStyle(isActive ? AppTheme.orange : AppTheme.textSecondary)
+            .foregroundStyle(isActive ? AppTheme.orangeStrong : AppTheme.textSecondary)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(isActive ? Color.white.opacity(0.36) : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(isActive ? Color.white.opacity(0.65) : Color.clear, lineWidth: 1)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -26,12 +26,7 @@ struct KnotDetailSheet: View {
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(AppTheme.cardBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(AppTheme.cardBorder, lineWidth: 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .liquidPill(cornerRadius: 10)
                     .buttonStyle(.plain)
                 }
 
@@ -65,14 +60,10 @@ struct KnotDetailSheet: View {
                             FlowLayout(items: expansion.synonyms) { synonym in
                                 Text(synonym)
                                     .font(.caption)
+                                    .foregroundStyle(AppTheme.textPrimary)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
-                                    .background(AppTheme.cardBackground)
-                                    .overlay(
-                                        Capsule()
-                                            .stroke(AppTheme.cardBorder, lineWidth: 1)
-                                    )
-                                    .clipShape(Capsule())
+                                    .liquidPill(cornerRadius: 999)
                             }
                         }
                     }
@@ -85,9 +76,12 @@ struct KnotDetailSheet: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(AppTheme.orange)
+                        .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(Color.white.opacity(0.62), lineWidth: 1)
+                        )
                 }
                 .buttonStyle(.plain)
             }
