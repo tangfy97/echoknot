@@ -22,7 +22,7 @@ struct AddWordView: View {
     }
 
     private var canCapture: Bool {
-        !word.isEmpty && !(translation.isEmpty && !isAutoFilling)
+        AddWordDraftEngine.canCapture(word: word, translation: translation, isAutoFilling: isAutoFilling)
     }
 
     var body: some View {
@@ -198,17 +198,15 @@ struct AddWordView: View {
     }
 
     private func submit() {
-        guard !word.isEmpty, !(translation.isEmpty && !isAutoFilling) else { return }
-
-        let draft = WordDraft(
+        guard let draft = AddWordDraftEngine.buildDraft(
             word: word,
-            translation: translation.isEmpty ? "..." : translation,
+            translation: translation,
+            isAutoFilling: isAutoFilling,
             sampleUsage: sampleUsage,
             sampleUsageTranslation: sampleUsageTranslation,
             context: context,
-            language: targetLanguage,
-            tags: []
-        )
+            language: targetLanguage
+        ) else { return }
 
         onAdd(draft)
 
@@ -220,13 +218,7 @@ struct AddWordView: View {
     }
 
     private func applyHint(_ hint: String) {
-        if context.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            context = hint
-            return
-        }
-
-        if context.contains(hint) { return }
-        context += " · \(hint)"
+        context = AddWordDraftEngine.applyHint(hint, to: context)
     }
 
     @ViewBuilder

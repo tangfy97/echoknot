@@ -1,0 +1,273 @@
+import XCTest
+@testable import Echoknot
+
+final class AppControllerTests: XCTestCase {
+    actor MockStateStore: AppStateStore {
+        struct SaveRecord: Sendable {
+            let state: PersistedState
+            let sequence: UInt64
+        }
+
+        var loadStateResult: PersistedState
+        var loadDelayNs: UInt64
+        private(set) var saves: [SaveRecord] = []
+
+        init(loadStateResult: PersistedState, loadDelayNs: UInt64 = 0) {
+            self.loadStateResult = loadStateResult
+            self.loadDelayNs = loadDelayNs
+        }
+
+        func loadAppState() async -> PersistedState {
+            if loadDelayNs > 0 {
+                try? await Task.sleep(nanoseconds: loadDelayNs)
+            }
+            return loadStateResult
+        }
+
+        func saveAppState(_ state: PersistedState, sequence: UInt64) async {
+            saves.append(SaveRecord(state: state, sequence: sequence))
+        }
+
+        func recordedSaves() -> [SaveRecord] {
+            saves
+        }
+    }
+
+    private func waitUntil(
+        timeout: TimeInterval = 1,
+        pollEveryNs: UInt64 = 20_000_000,
+        condition: @escaping () async -> Bool
+    ) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if await condition() { return }
+            try? await Task.sleep(nanoseconds: pollEveryNs)
+        }
+        XCTFail("Condition was not met within \(timeout)s")
+    }
+
+    private func makeAIClient(
+        expandWord: @escaping @Sendable (_ word: String, _ language: String) async throws -> WordEntry.AIExpansion = { _, _ in
+            WordEntry.AIExpansion(exampleSentence: "Example", etymology: "Root", synonyms: ["alt"])
+        },
+        isQuotaExceededError: @escaping @Sendable (_ error: Error) -> Bool = { error in
+            (error as? AIServiceError)?.code == .quotaExceeded
+        }
+    ) -> AIClient {
+        AIClient(expandWord: expandWord, isQuotaExceededError: isQuotaExceededError)
+    }
+
+    @MainActor
+    func testStartLoadsStateAndSortsByCreatedAtDescending() async {
+        let old = TestFixtures.word(word: "old", createdAt: 100)
+        let new = TestFixtures.word(word: "new", createdAt: 200)
+        let loadedState = TestFixtures.state(vocab: [old, new])
+        let store = MockStateStore(loadStateResult: loadedState)
+
+        let controller = AppController(stateStore: store)
+        controller.start()
+
+        await waitUntil {
+            await store.recordedSaves().isEmpty && controller.vocab.count == 2
+        }
+
+        XCTAssertEqual(controller.vocab.map(\.word), ["new", "old"])
+    }
+
+    @MainActor
+    func testUpdateSettingsPersistsSnapshotWhenInitialized() async {
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(stateStore: store, initialState: .default)
+
+        controller.updateSettings { $0.targetLanguage = "French" }
+
+        await waitUntil {
+            await store.recordedSaves().count == 1
+        }
+
+        let save = await store.recordedSaves().first
+        XCTAssertEqual(save?.state.settings.targetLanguage, "French")
+        XCTAssertEqual(save?.sequence, 1)
+    }
+
+    @MainActor
+    func testWarmStateIsVisibleBeforeHydration() {
+        let warm = TestFixtures.state(vocab: [TestFixtures.word(word: "warm", createdAt: 100)])
+        let store = MockStateStore(loadStateResult: .default, loadDelayNs: 300_000_000)
+
+        let controller = AppController(stateStore: store, initialState: warm)
+
+        XCTAssertEqual(controller.vocab.map(\.word), ["warm"])
+    }
+
+    @MainActor
+    func testMutationBeforeHydrationIsNotOverwrittenByDelayedLoad() async {
+        let warm = TestFixtures.state(vocab: [TestFixtures.word(word: "warm", createdAt: 100)])
+        let loaded = TestFixtures.state(vocab: [TestFixtures.word(word: "loaded", createdAt: 200)])
+        let store = MockStateStore(loadStateResult: loaded, loadDelayNs: 300_000_000)
+        let controller = AppController(stateStore: store, initialState: warm)
+
+        controller.start()
+        controller.updateSettings { $0.showRecentPreview = false }
+
+        try? await Task.sleep(nanoseconds: 500_000_000)
+
+        XCTAssertEqual(controller.vocab.map(\.word), ["warm"])
+        XCTAssertEqual(controller.settings.showRecentPreview, false)
+    }
+
+    @MainActor
+    func testDeleteWordRemovesAndPersists() async {
+        let entry = TestFixtures.word(id: "1", word: "delete-me", createdAt: 100)
+        let initial = TestFixtures.state(vocab: [entry])
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(stateStore: store, initialState: initial)
+
+        controller.deleteWord("1")
+
+        await waitUntil {
+            await store.recordedSaves().count == 1
+        }
+
+        XCTAssertTrue(controller.vocab.isEmpty)
+        let save = await store.recordedSaves().first
+        XCTAssertEqual(save?.state.vocab.count, 0)
+    }
+
+    @MainActor
+    func testAddWordAddsEntryThenPersistsAIExpansion() async {
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(
+            stateStore: store,
+            aiClient: makeAIClient(),
+            initialState: .default
+        )
+
+        let draft = WordDraft(
+            word: "koselig",
+            translation: "cozy",
+            sampleUsage: "Det er koselig her.",
+            sampleUsageTranslation: "It is cozy here.",
+            context: "Home",
+            language: "Norwegian",
+            tags: []
+        )
+        controller.addWord(draft)
+
+        await waitUntil(timeout: 2) {
+            await store.recordedSaves().count >= 2
+        }
+
+        XCTAssertEqual(controller.vocab.first?.word, "koselig")
+        XCTAssertEqual(controller.vocab.first?.aiExpansion?.synonyms, ["alt"])
+    }
+
+    @MainActor
+    func testAddWordQuotaErrorMarksQuotaExceeded() async {
+        struct QuotaFailure: Error {}
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(
+            stateStore: store,
+            aiClient: makeAIClient(
+                expandWord: { _, _ in throw QuotaFailure() },
+                isQuotaExceededError: { _ in true }
+            ),
+            initialState: .default
+        )
+
+        let draft = WordDraft(
+            word: "gezellig",
+            translation: "cozy",
+            sampleUsage: "",
+            sampleUsageTranslation: "",
+            context: "",
+            language: "Dutch",
+            tags: []
+        )
+        controller.addWord(draft)
+
+        await waitUntil(timeout: 2) {
+            controller.settings.aiQuotaExceeded
+        }
+
+        XCTAssertTrue(controller.settings.aiQuotaExceeded)
+    }
+
+    @MainActor
+    func testWalkthroughActionsUpdateStateAndPersist() async {
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: .default)
+
+        controller.replayWalkthrough()
+        XCTAssertTrue(controller.showWalkthrough)
+
+        controller.closeWalkthrough(goToAdd: true)
+
+        XCTAssertFalse(controller.showWalkthrough)
+        XCTAssertTrue(controller.settings.onboardingSeen)
+        XCTAssertEqual(controller.currentScreen, .add)
+
+        await waitUntil {
+            await store.recordedSaves().count == 1
+        }
+    }
+
+    @MainActor
+    func testMarkAIQuotaExceededPersists() async {
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: .default)
+
+        controller.markAIQuotaExceeded()
+
+        await waitUntil {
+            await store.recordedSaves().count == 1
+        }
+        XCTAssertTrue(controller.settings.aiQuotaExceeded)
+    }
+
+    @MainActor
+    func testExportAllKnotsProducesStructuredJSONFile() async throws {
+        let store = MockStateStore(loadStateResult: .default)
+        let state = TestFixtures.state(
+            vocab: [
+                TestFixtures.word(id: "n1", word: "koselig", translation: "cozy", context: "Home", language: "Norwegian", createdAt: 100),
+                TestFixtures.word(id: "d1", word: "gezellig", translation: "cozy", context: "Cafe", language: "Dutch", createdAt: 200)
+            ],
+            settings: .default
+        )
+
+        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: state)
+        guard let url = controller.exportAllKnots() else {
+            XCTFail("Expected export URL")
+            return
+        }
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let data = try Data(contentsOf: url)
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let format = json?["format"] as? String
+        let summary = json?["summary"] as? [String: Any]
+        let totalKnots = summary?["totalKnots"] as? Int
+        let knots = json?["knots"] as? [[String: Any]]
+
+        XCTAssertEqual(format, "echoknot.export.v1")
+        XCTAssertEqual(totalKnots, 2)
+        XCTAssertEqual(knots?.count, 2)
+    }
+
+    @MainActor
+    func testFlushPersistenceSavesSynchronously() async {
+        let entry = TestFixtures.word(id: "1", word: "flush", createdAt: 1)
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(
+            stateStore: store,
+            aiClient: makeAIClient(),
+            initialState: TestFixtures.state(vocab: [entry])
+        )
+
+        await controller.flushPersistence()
+        let saves = await store.recordedSaves()
+        XCTAssertEqual(saves.count, 1)
+        XCTAssertEqual(saves.first?.state.vocab.first?.word, "flush")
+    }
+}

@@ -22,40 +22,54 @@ actor AppStorage: AppStateStore {
         let state: PersistedState
     }
 
-    private let schemaVersion = 2
-    private let storageFolderName = "echoknot"
-    private let primaryFileName = "state.json"
-    private let backupFileName = "state.backup.json"
-    private let defaultsKey = "echoknot_state_v2"
-    private let legacyDefaultsKey = "echoknot_state"
-    private let encoder = JSONEncoder()
-    private let decoder = JSONDecoder()
+    static let schemaVersion = 2
+    static let storageFolderName = "echoknot"
+    static let primaryFileName = "state.json"
+    static let backupFileName = "state.backup.json"
+    static let defaultsKey = "echoknot_state_v2"
+    static let legacyDefaultsKey = "echoknot_state"
+
+    private let fileManager: FileManager
+    private let userDefaults: UserDefaults
+    private let encoder: JSONEncoder
+    private let decoder: JSONDecoder
+    private let primaryFileURL: URL?
+    private let backupFileURL: URL?
 
     private var latestSavedSequence: UInt64 = 0
 
-    private var storageFolderURL: URL? {
-        do {
-            let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            let folder = base.appendingPathComponent(storageFolderName, isDirectory: true)
-            if !FileManager.default.fileExists(atPath: folder.path) {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            }
-            try? FileManager.default.setAttributes(
-                [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
-                ofItemAtPath: folder.path
-            )
-            return folder
-        } catch {
-            return nil
+    init(
+        fileManager: FileManager = .default,
+        userDefaults: UserDefaults = .standard,
+        baseDirectoryURL: URL? = nil
+    ) {
+        self.fileManager = fileManager
+        self.userDefaults = userDefaults
+        self.encoder = JSONEncoder()
+        self.decoder = JSONDecoder()
+
+        let urls = Self.resolveStorageURLs(
+            fileManager: fileManager,
+            baseDirectoryURL: baseDirectoryURL
+        )
+        self.primaryFileURL = urls.primary
+        self.backupFileURL = urls.backup
+    }
+
+    nonisolated static func warmStartState(userDefaults: UserDefaults = .standard) -> PersistedState? {
+        let decoder = JSONDecoder()
+
+        if let data = userDefaults.data(forKey: defaultsKey),
+           let state = decodePersistedState(from: data, decoder: decoder) {
+            return state
         }
-    }
 
-    private var primaryFileURL: URL? {
-        storageFolderURL?.appendingPathComponent(primaryFileName)
-    }
+        if let data = userDefaults.data(forKey: legacyDefaultsKey),
+           let state = decodePersistedState(from: data, decoder: decoder) {
+            return state
+        }
 
-    private var backupFileURL: URL? {
-        storageFolderURL?.appendingPathComponent(backupFileName)
+        return nil
     }
 
     func loadAppState() async -> PersistedState {
@@ -76,7 +90,41 @@ actor AppStorage: AppStateStore {
         if !wrotePrimary {
             _ = writeToFile(snapshot, at: backupFileURL)
         }
+
         writeToDefaults(snapshot)
+    }
+
+    private static func resolveStorageURLs(
+        fileManager: FileManager,
+        baseDirectoryURL: URL?
+    ) -> (primary: URL?, backup: URL?) {
+        let resolvedBase = baseDirectoryURL ?? (try? fileManager.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        ))
+
+        guard let resolvedBase else {
+            return (nil, nil)
+        }
+
+        let folder = resolvedBase.appendingPathComponent(storageFolderName, isDirectory: true)
+        do {
+            if !fileManager.fileExists(atPath: folder.path) {
+                try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            }
+            try? fileManager.setAttributes(
+                [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                ofItemAtPath: folder.path
+            )
+
+            let primary = folder.appendingPathComponent(primaryFileName)
+            let backup = folder.appendingPathComponent(backupFileName)
+            return (primary, backup)
+        } catch {
+            return (nil, nil)
+        }
     }
 
     private func loadBestAvailableState() -> (PersistedState, StorageSource) {
@@ -88,11 +136,11 @@ actor AppStorage: AppStateStore {
             return (state, .backupFile)
         }
 
-        if let state = readFromDefaults(key: defaultsKey) {
+        if let state = readFromDefaults(key: Self.defaultsKey) {
             return (state, .defaults)
         }
 
-        if let state = readFromDefaults(key: legacyDefaultsKey) {
+        if let state = readFromDefaults(key: Self.legacyDefaultsKey) {
             return (state, .legacyDefaults)
         }
 
@@ -136,34 +184,38 @@ actor AppStorage: AppStateStore {
 
     private func backupPrimarySnapshotIfPossible() {
         guard let primaryFileURL, let backupFileURL else { return }
-        guard FileManager.default.fileExists(atPath: primaryFileURL.path) else { return }
+        guard fileManager.fileExists(atPath: primaryFileURL.path) else { return }
 
         do {
-            if FileManager.default.fileExists(atPath: backupFileURL.path) {
-                try FileManager.default.removeItem(at: backupFileURL)
+            if fileManager.fileExists(atPath: backupFileURL.path) {
+                try fileManager.removeItem(at: backupFileURL)
             }
-            try FileManager.default.copyItem(at: primaryFileURL, to: backupFileURL)
+            try fileManager.copyItem(at: primaryFileURL, to: backupFileURL)
         } catch {
             // Best-effort backup copy. Primary save and defaults fallback still proceed.
         }
     }
 
     private func readFromDefaults(key: String) -> PersistedState? {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+        guard let data = userDefaults.data(forKey: key) else { return nil }
         return decodeState(from: data)
     }
 
     private func writeToDefaults(_ state: PersistedState) {
         guard let envelopeData = try? encodeEnvelope(for: state) else { return }
-        UserDefaults.standard.set(envelopeData, forKey: defaultsKey)
+        userDefaults.set(envelopeData, forKey: Self.defaultsKey)
 
         // Keep legacy shape for one-version rollback compatibility.
         if let legacyData = try? encoder.encode(state) {
-            UserDefaults.standard.set(legacyData, forKey: legacyDefaultsKey)
+            userDefaults.set(legacyData, forKey: Self.legacyDefaultsKey)
         }
     }
 
     private func decodeState(from data: Data) -> PersistedState? {
+        Self.decodePersistedState(from: data, decoder: decoder)
+    }
+
+    private nonisolated static func decodePersistedState(from data: Data, decoder: JSONDecoder) -> PersistedState? {
         if let envelope = try? decoder.decode(PersistedEnvelope.self, from: data) {
             return envelope.state
         }
@@ -172,7 +224,7 @@ actor AppStorage: AppStateStore {
 
     private func encodeEnvelope(for state: PersistedState) throws -> Data {
         let envelope = PersistedEnvelope(
-            schemaVersion: schemaVersion,
+            schemaVersion: Self.schemaVersion,
             savedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
             state: state
         )

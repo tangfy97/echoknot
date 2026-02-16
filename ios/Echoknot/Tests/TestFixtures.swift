@@ -1,0 +1,49 @@
+import Foundation
+@testable import Echoknot
+
+enum TestFixtures {
+    static func word(
+        id: String = UUID().uuidString,
+        word: String,
+        translation: String = "translation",
+        sample: String? = nil,
+        sampleTranslation: String? = nil,
+        context: String? = nil,
+        language: String = "Dutch",
+        createdAt: Int64,
+        tags: [String] = []
+    ) -> WordEntry {
+        WordEntry(
+            id: id,
+            word: word,
+            translation: translation,
+            sampleUsage: sample,
+            sampleUsageTranslation: sampleTranslation,
+            context: context,
+            language: language,
+            createdAt: createdAt,
+            tags: tags,
+            aiExpansion: nil
+        )
+    }
+
+    static func state(vocab: [WordEntry], settings: AppSettings = .default) -> PersistedState {
+        PersistedState(vocab: vocab, settings: settings)
+    }
+}
+
+func isolatedUserDefaults() -> UserDefaults {
+    let suiteName = "echoknot.tests.\(UUID().uuidString)"
+    guard let defaults = UserDefaults(suiteName: suiteName) else {
+        fatalError("Failed to create isolated UserDefaults suite")
+    }
+    defaults.removePersistentDomain(forName: suiteName)
+    return defaults
+}
+
+func withTemporaryDirectory(_ body: (URL) throws -> Void) throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("echoknot-tests-\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: url) }
+    try body(url)
+}

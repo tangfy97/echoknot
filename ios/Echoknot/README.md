@@ -1,34 +1,66 @@
 # Echoknot iOS (SwiftUI)
 
-This folder contains a native SwiftUI implementation that mirrors the web app's feature set and user flow:
-- Dashboard with recent preview, grouped knot list (date/anchor), story card toggle, details sheet, delete confirmation
-- Add flow with AI auto-fill, memory anchor quick picks, and post-save AI expansion
-- Echo flow with quick selectors (recent/yesterday/random/top anchors), min-3/max-8 rule, highlighted generated story
-- Settings for learning language, app language, dashboard toggles, reliability/cost notes, walkthrough replay
-- First-run walkthrough overlay with the same step ordering and route transitions
-- Persisted state snapshot (`vocab + settings`) with versioned Application Support JSON, ordered writes, `state.backup.json` recovery copy, and UserDefaults fallback
-- iOS-first visual refresh using Liquid Glass style cards/pills/material layers
-- On-screen app logo badge in the root container for consistent brand presence
+This folder contains the native iOS app for Echoknot.
 
-## Setup
+## Current architecture
 
-1. Create an iOS App target in Xcode (SwiftUI lifecycle).
-2. Add all Swift files from this folder to the target.
-3. Add Info.plist keys:
-   - `GROQ_API_KEY` (String)
-   - `GROQ_MODEL` (String, optional, defaults to `llama-3.1-8b-instant`)
-4. Build and run on iOS 17+.
+- App state controller: `Controllers/AppController.swift`
+- Local persistence: `Services/AppStorage.swift`
+- UI: SwiftUI screens under `Views/`
+- Localization: `Helpers/I18n.swift` (`en`, `zh-CN`, `zh-TW`)
 
-## Notes
+### Local-first storage reliability
 
-- AI quota detection mirrors the web logic (`rate limit`, `quota`, `429`, etc.).
-- Locale behavior matches web: `system`, `en`, `zh-CN`, `zh-TW`.
-- Reliability notes are shown once, then hidden after dismissal (`reliabilityNotesSeen` in settings).
-- AI cost warning can be opened from the sparkle icon next to Echo story generation.
+`AppStorage` uses a layered strategy:
 
-## Beta Release Docs
+1. Primary snapshot file: `Application Support/echoknot/state.json`
+2. Recovery backup file: `Application Support/echoknot/state.backup.json`
+3. UserDefaults fallback (`echoknot_state_v2`, legacy key `echoknot_state`)
 
-- `BETA_RELEASE_CHECKLIST.md`: preflight and App Store Connect submission checklist
-- `APP_REVIEW_NOTES.md`: copy-ready reviewer notes and test guidance
-- `PRIVACY_POLICY.md`: local-first privacy policy text for hosting/App Store disclosure
-- `APP_STORE_CONNECT_SUBMISSION_TEMPLATE.md`: metadata/review fields to fill before upload
+Writes are sequence-ordered (`sequence` guard) so stale async saves cannot overwrite newer snapshots.
+
+### Startup and responsiveness notes
+
+Recent performance updates:
+
+- Warm-start from `UserDefaults` to avoid blank startup while full hydration runs.
+- First-load hydration starts from `RootContainerView.task`, not app init, to prioritize first frame.
+- Dashboard grouping is cached in state and recomputed only when `vocab` or group mode changes.
+- Echo selection/list metadata is cached and recomputed only when `vocab` changes.
+- Date/time formatters and language labels are cached to avoid per-row object churn.
+- Selection and draft rules are extracted into testable engines:
+  - `Helpers/EchoSelectionEngine.swift`
+  - `Helpers/AddWordDraftEngine.swift`
+
+## Build
+
+Generate project:
+
+```sh
+xcodegen generate --spec ios/Echoknot/project.yml
+```
+
+Build (unsigned debug):
+
+```sh
+xcodebuild -project ios/Echoknot/EchoknotIOS.xcodeproj \
+  -scheme EchoknotIOS \
+  -configuration Debug \
+  -destination generic/platform=iOS \
+  -derivedDataPath /tmp/echoknot-derived \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+## Testing
+
+See `TESTING.md` for full test strategy, commands, and coverage workflow.
+
+Latest local XCTest run (February 16, 2026): `51` tests passing, app coverage `92.11%`.
+
+## Beta release docs
+
+- `BETA_RELEASE_CHECKLIST.md`
+- `APP_REVIEW_NOTES.md`
+- `PRIVACY_POLICY.md`
+- `APP_STORE_CONNECT_SUBMISSION_TEMPLATE.md`
+- `TESTING.md`

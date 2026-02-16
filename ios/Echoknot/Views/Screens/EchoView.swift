@@ -11,13 +11,42 @@ struct EchoView: View {
     @State private var loading = false
     @State private var selected: Set<String> = []
     @State private var showCostPopover = false
+    @State private var orderedEntries: [WordEntry] = []
+    @State private var entriesByID: [String: WordEntry] = [:]
+    @State private var topAnchors: [String] = []
 
-    private var sorted: [WordEntry] {
-        vocab.sorted { $0.createdAt > $1.createdAt }
+    init(
+        vocab: [WordEntry],
+        aiQuotaExceeded: Bool,
+        targetLanguage: String,
+        locale: AppLocale,
+        onQuotaExceeded: @escaping () -> Void,
+        initialStory: String? = nil,
+        initialSelected: Set<String> = []
+    ) {
+        self.vocab = vocab
+        self.aiQuotaExceeded = aiQuotaExceeded
+        self.targetLanguage = targetLanguage
+        self.locale = locale
+        self.onQuotaExceeded = onQuotaExceeded
+        _story = State(initialValue: initialStory)
+        _selected = State(initialValue: initialSelected)
     }
 
     private var selectedWords: [WordEntry] {
-        sorted.filter { selected.contains($0.id) }
+        EchoSelectionEngine.selectedWords(from: selected, orderedEntries: orderedEntries)
+    }
+
+    private var selectedLanguages: Set<String> {
+        EchoSelectionEngine.selectedLanguages(from: selectedWords)
+    }
+
+    private var activeSelectionLanguage: String? {
+        EchoSelectionEngine.activeSelectionLanguage(from: selectedWords)
+    }
+
+    private var hasMixedLanguageSelection: Bool {
+        EchoSelectionEngine.hasMixedLanguageSelection(from: selectedWords)
     }
 
     private var selectedTerms: [String] {
@@ -30,20 +59,7 @@ struct EchoView: View {
     }
 
     private var canGenerate: Bool {
-        !(aiQuotaExceeded || loading || selectedWords.count < 3)
-    }
-
-    private var topAnchors: [String] {
-        let counts = sorted.reduce(into: [String: Int]()) { partial, entry in
-            let anchor = UIHelpers.getAnchor(entry)
-            if anchor == "No anchor" { return }
-            partial[anchor, default: 0] += 1
-        }
-
-        return counts
-            .sorted { $0.value > $1.value }
-            .prefix(3)
-            .map(\.key)
+        !(aiQuotaExceeded || loading || selectedWords.count < 3 || hasMixedLanguageSelection)
     }
 
     var body: some View {
@@ -87,9 +103,10 @@ struct EchoView: View {
                             .foregroundStyle(AppTheme.textSecondary)
                     }
 
-                    VStack(spacing: 8) {
-                        ForEach(sorted) { entry in
+                    LazyVStack(spacing: 8) {
+                        ForEach(orderedEntries) { entry in
                             let checked = selected.contains(entry.id)
+                            let lockedOut = activeSelectionLanguage != nil && entry.language != activeSelectionLanguage
                             Button {
                                 toggleSelection(entry.id)
                             } label: {
@@ -120,6 +137,8 @@ struct EchoView: View {
                                 )
                             }
                             .buttonStyle(.plain)
+                            .disabled(lockedOut)
+                            .opacity(lockedOut ? 0.45 : 1)
                         }
                     }
                 }
@@ -205,18 +224,30 @@ struct EchoView: View {
             .padding(.top, 14)
             .padding(.bottom, 96)
         }
-    }
-
-    private func toggleSelection(_ id: String) {
-        if selected.contains(id) {
-            selected.remove(id)
-        } else {
-            selected.insert(id)
+        .onAppear {
+            rebuildCaches()
+        }
+        .onChange(of: vocab) { _, _ in
+            rebuildCaches()
         }
     }
 
+    private func toggleSelection(_ id: String) {
+        selected = EchoSelectionEngine.toggleSelection(
+            id: id,
+            selected: selected,
+            entriesByID: entriesByID,
+            activeLanguage: activeSelectionLanguage,
+            hasMixedLanguageSelection: hasMixedLanguageSelection
+        )
+    }
+
     private func selectRecent() {
-        selected = Set(sorted.prefix(5).map(\.id))
+        selected = singleLanguageSelection(
+            from: orderedEntries,
+            limit: 5,
+            preferredLanguage: activeSelectionLanguage ?? targetLanguage
+        )
     }
 
     private func selectYesterday() {
@@ -226,34 +257,53 @@ struct EchoView: View {
         let startYesterday = calendar.date(byAdding: .day, value: -1, to: startToday) ?? startToday
         let yStart = Int64(startYesterday.timeIntervalSince1970 * 1000)
         let yEnd = Int64(startToday.timeIntervalSince1970 * 1000)
-        selected = Set(sorted.filter { $0.createdAt >= yStart && $0.createdAt < yEnd }.map(\.id))
+        let candidates = orderedEntries.filter { $0.createdAt >= yStart && $0.createdAt < yEnd }
+        selected = singleLanguageSelection(
+            from: candidates,
+            limit: 5,
+            preferredLanguage: activeSelectionLanguage ?? targetLanguage
+        )
     }
 
     private func selectRandom() {
-        var pool = sorted
-        var picked: [String] = []
-
-        while !pool.isEmpty && picked.count < 5 {
-            let idx = Int.random(in: 0..<pool.count)
-            picked.append(pool[idx].id)
-            pool.remove(at: idx)
-        }
-        selected = Set(picked)
+        let shuffled = orderedEntries.shuffled()
+        selected = singleLanguageSelection(
+            from: shuffled,
+            limit: 5,
+            preferredLanguage: activeSelectionLanguage ?? targetLanguage
+        )
     }
 
     private func selectByAnchor(_ anchor: String) {
-        selected = Set(sorted.filter { UIHelpers.getAnchor($0) == anchor }.prefix(8).map(\.id))
+        let candidates = orderedEntries.filter { UIHelpers.getAnchor($0) == anchor }
+        selected = singleLanguageSelection(
+            from: candidates,
+            limit: 8,
+            preferredLanguage: activeSelectionLanguage ?? targetLanguage
+        )
+    }
+
+    private func rebuildCaches() {
+        orderedEntries = vocab
+        entriesByID = EchoSelectionEngine.entriesByID(vocab)
+        selected = selected.intersection(Set(vocab.map(\.id)))
+        topAnchors = EchoSelectionEngine.topAnchors(from: vocab)
+    }
+
+    private func singleLanguageSelection(from candidates: [WordEntry], limit: Int, preferredLanguage: String? = nil) -> Set<String> {
+        EchoSelectionEngine.singleLanguageSelection(from: candidates, limit: limit, preferredLanguage: preferredLanguage)
     }
 
     @MainActor
     private func generate() async {
-        guard !loading, !aiQuotaExceeded, selectedWords.count >= 3 else { return }
+        guard !loading, !aiQuotaExceeded, selectedWords.count >= 3, !hasMixedLanguageSelection else { return }
         loading = true
         defer { loading = false }
 
         do {
             let words = Array(selectedWords.prefix(8))
-            story = try await AIService.generateEchoStory(words: words, targetLanguage: targetLanguage)
+            let language = activeSelectionLanguage ?? targetLanguage
+            story = try await AIService.generateEchoStory(words: words, targetLanguage: language)
         } catch {
             if AIService.isQuotaExceededError(error) {
                 onQuotaExceeded()

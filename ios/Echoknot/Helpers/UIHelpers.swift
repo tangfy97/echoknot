@@ -7,18 +7,72 @@ enum UIHelpers {
         "Korean", "Italian", "Portuguese", "Chinese", "Norwegian"
     ]
 
+    private static let formatterQueue = DispatchQueue(label: "echoknot.uihelpers.formatters")
+    private static var dateFormatterCache: [String: DateFormatter] = [:]
+    private static var timeFormatterCache: [String: DateFormatter] = [:]
+    private static let learningLanguageLabels: [String: (en: String, zhCN: String, zhTW: String)] = [
+        "Dutch": ("Dutch", "荷兰语", "荷蘭語"),
+        "Spanish": ("Spanish", "西班牙语", "西班牙語"),
+        "French": ("French", "法语", "法語"),
+        "German": ("German", "德语", "德語"),
+        "Japanese": ("Japanese", "日语", "日語"),
+        "Korean": ("Korean", "韩语", "韓語"),
+        "Italian": ("Italian", "意大利语", "義大利語"),
+        "Portuguese": ("Portuguese", "葡萄牙语", "葡萄牙語"),
+        "Chinese": ("Chinese", "中文", "中文"),
+        "Norwegian": ("Norwegian", "挪威语", "挪威語")
+    ]
+    private static let learningLanguageFlags: [String: String] = [
+        "Dutch": "🇳🇱",
+        "Spanish": "🇪🇸",
+        "French": "🇫🇷",
+        "German": "🇩🇪",
+        "Japanese": "🇯🇵",
+        "Korean": "🇰🇷",
+        "Italian": "🇮🇹",
+        "Portuguese": "🇵🇹",
+        "Chinese": "🇨🇳",
+        "Norwegian": "🇳🇴"
+    ]
+
     static func formatDate(_ timestamp: Int64, locale: AppLocale) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: locale.rawValue)
-        formatter.dateFormat = DateFormatter.dateFormat(fromTemplate: "MMM d, yyyy", options: 0, locale: formatter.locale)
-        return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000))
+        let date = Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
+        return formatterQueue.sync {
+            let localeKey = locale.rawValue
+            let formatter: DateFormatter
+
+            if let cached = dateFormatterCache[localeKey] {
+                formatter = cached
+            } else {
+                let fresh = DateFormatter()
+                fresh.locale = Locale(identifier: localeKey)
+                fresh.dateFormat = DateFormatter.dateFormat(fromTemplate: "MMM d, yyyy", options: 0, locale: fresh.locale)
+                dateFormatterCache[localeKey] = fresh
+                formatter = fresh
+            }
+
+            return formatter.string(from: date)
+        }
     }
 
     static func formatTime(_ timestamp: Int64, locale: AppLocale) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: locale.rawValue)
-        formatter.timeStyle = .short
-        return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000))
+        let date = Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
+        return formatterQueue.sync {
+            let localeKey = locale.rawValue
+            let formatter: DateFormatter
+
+            if let cached = timeFormatterCache[localeKey] {
+                formatter = cached
+            } else {
+                let fresh = DateFormatter()
+                fresh.locale = Locale(identifier: localeKey)
+                fresh.timeStyle = .short
+                timeFormatterCache[localeKey] = fresh
+                formatter = fresh
+            }
+
+            return formatter.string(from: date)
+        }
     }
 
     static func getAnchor(_ entry: WordEntry) -> String {
@@ -30,20 +84,7 @@ enum UIHelpers {
     }
 
     static func learningLanguageLabel(_ language: String, locale: AppLocale) -> String {
-        let dict: [String: (en: String, zhCN: String, zhTW: String)] = [
-            "Dutch": ("Dutch", "荷兰语", "荷蘭語"),
-            "Spanish": ("Spanish", "西班牙语", "西班牙語"),
-            "French": ("French", "法语", "法語"),
-            "German": ("German", "德语", "德語"),
-            "Japanese": ("Japanese", "日语", "日語"),
-            "Korean": ("Korean", "韩语", "韓語"),
-            "Italian": ("Italian", "意大利语", "義大利語"),
-            "Portuguese": ("Portuguese", "葡萄牙语", "葡萄牙語"),
-            "Chinese": ("Chinese", "中文", "中文"),
-            "Norwegian": ("Norwegian", "挪威语", "挪威語")
-        ]
-
-        guard let label = dict[language] else { return language }
+        guard let label = learningLanguageLabels[language] else { return language }
         switch locale {
         case .en: return label.en
         case .zhCN: return label.zhCN
@@ -52,19 +93,7 @@ enum UIHelpers {
     }
 
     static func learningLanguageFlag(_ language: String) -> String {
-        let flags: [String: String] = [
-            "Dutch": "🇳🇱",
-            "Spanish": "🇪🇸",
-            "French": "🇫🇷",
-            "German": "🇩🇪",
-            "Japanese": "🇯🇵",
-            "Korean": "🇰🇷",
-            "Italian": "🇮🇹",
-            "Portuguese": "🇵🇹",
-            "Chinese": "🇨🇳",
-            "Norwegian": "🇳🇴"
-        ]
-        return flags[language] ?? "🌍"
+        learningLanguageFlags[language] ?? "🌍"
     }
 
     static func contextHints(for locale: AppLocale) -> [String] {

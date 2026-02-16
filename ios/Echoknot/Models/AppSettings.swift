@@ -27,7 +27,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     )
 }
 
-struct PersistedState: Codable, Sendable {
+struct PersistedState: Codable, Equatable, Sendable {
     var vocab: [WordEntry]
     var settings: AppSettings
 

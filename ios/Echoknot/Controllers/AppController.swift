@@ -16,15 +16,34 @@ final class AppController: ObservableObject {
     @Published var currentScreen: Screen = .dashboard
 
     private let stateStore: any AppStateStore
+    private let aiClient: AIClient
     private var initialized = false
+    private var hasStartedLoading = false
+    private var didMutateBeforeHydration = false
     private var persistSequence: UInt64 = 0
 
     var locale: AppLocale {
         I18n.resolveLocale(settings.appLanguage)
     }
 
-    init(stateStore: any AppStateStore = AppStorage.shared) {
+    init(
+        stateStore: any AppStateStore = AppStorage.shared,
+        aiClient: AIClient = .live,
+        initialState: PersistedState? = nil
+    ) {
         self.stateStore = stateStore
+        self.aiClient = aiClient
+        if let initialState {
+            self.vocab = initialState.vocab.sorted { $0.createdAt > $1.createdAt }
+            self.settings = initialState.settings
+            self.showWalkthrough = !initialState.settings.onboardingSeen
+            self.initialized = true
+        }
+    }
+
+    func start() {
+        guard !hasStartedLoading else { return }
+        hasStartedLoading = true
         Task { await loadState() }
     }
 
@@ -33,16 +52,19 @@ final class AppController: ObservableObject {
     }
 
     func updateSettings(_ mutate: (inout AppSettings) -> Void) {
+        markStateMutation()
         mutate(&settings)
         persist()
     }
 
     func markAIQuotaExceeded() {
+        markStateMutation()
         settings.aiQuotaExceeded = true
         persist()
     }
 
     func closeWalkthrough(goToAdd: Bool) {
+        markStateMutation()
         showWalkthrough = false
         settings.onboardingSeen = true
         currentScreen = goToAdd ? .add : .dashboard
@@ -54,6 +76,7 @@ final class AppController: ObservableObject {
     }
 
     func addWord(_ draft: WordDraft) {
+        markStateMutation()
         let entry = WordEntry(
             id: UUID().uuidString,
             word: draft.word,
@@ -72,13 +95,13 @@ final class AppController: ObservableObject {
 
         Task {
             do {
-                let expansion = try await AIService.expandWord(word: entry.word, language: entry.language)
+                let expansion = try await aiClient.expandWord(entry.word, entry.language)
                 if let idx = vocab.firstIndex(where: { $0.id == entry.id }) {
                     vocab[idx].aiExpansion = expansion
                     persist()
                 }
             } catch {
-                if AIService.isQuotaExceededError(error) {
+                if aiClient.isQuotaExceededError(error) {
                     markAIQuotaExceeded()
                 }
             }
@@ -86,6 +109,7 @@ final class AppController: ObservableObject {
     }
 
     func deleteWord(_ id: String) {
+        markStateMutation()
         vocab.removeAll { $0.id == id }
         persist()
     }
@@ -93,7 +117,7 @@ final class AppController: ObservableObject {
     func exportAllKnots() -> URL? {
         let isoFormatter = ISO8601DateFormatter()
         let now = Date()
-        let sortedVocab = vocab.sorted { $0.createdAt > $1.createdAt }
+        let sortedVocab = vocab
         let languageCounts = Dictionary(grouping: sortedVocab, by: \.language)
             .map { KnotExportSnapshot.LanguageSummary(language: $0.key, count: $0.value.count) }
             .sorted { lhs, rhs in
@@ -167,12 +191,19 @@ final class AppController: ObservableObject {
 
     private func loadState() async {
         let state = await stateStore.loadAppState()
-        vocab = state.vocab
-        settings = state.settings
+        if !didMutateBeforeHydration {
+            vocab = state.vocab.sorted { $0.createdAt > $1.createdAt }
+            settings = state.settings
+            if !state.settings.onboardingSeen {
+                showWalkthrough = true
+            }
+        }
         initialized = true
+    }
 
-        if !state.settings.onboardingSeen {
-            showWalkthrough = true
+    private func markStateMutation() {
+        if initialized {
+            didMutateBeforeHydration = true
         }
     }
 }

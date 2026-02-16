@@ -3,7 +3,12 @@ import SwiftUI
 @main
 struct EchoknotIOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var controller = AppController()
+    @StateObject private var controller: AppController
+
+    init() {
+        let warmState = AppStorage.warmStartState()
+        _controller = StateObject(wrappedValue: AppController(initialState: warmState))
+    }
 
     var body: some Scene {
         WindowGroup {

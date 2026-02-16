@@ -12,30 +12,10 @@ struct DashboardView: View {
     let onDelete: (String) -> Void
 
     @State private var groupBy: GroupBy = .date
+    @State private var groupedRows: [(String, [WordEntry])] = []
     @State private var selectedEntry: WordEntry?
     @State private var deleteCandidateID: String?
     @State private var showDeleteDialog = false
-
-    private var sorted: [WordEntry] {
-        vocab.sorted { $0.createdAt > $1.createdAt }
-    }
-
-    private var grouped: [(String, [WordEntry])] {
-        var map: [String: [WordEntry]] = [:]
-        var order: [String] = []
-
-        for entry in sorted {
-            let rawAnchor = UIHelpers.getAnchor(entry)
-            let key: String = groupBy == .date
-                ? UIHelpers.formatDate(entry.createdAt, locale: locale)
-                : (rawAnchor == "No anchor" ? I18n.t(locale, "no_memory_anchor") : rawAnchor)
-
-            if map[key] == nil { order.append(key) }
-            map[key, default: []].append(entry)
-        }
-
-        return order.map { ($0, map[$0] ?? []) }
-    }
 
     var body: some View {
         ScrollView {
@@ -85,6 +65,15 @@ struct DashboardView: View {
                 deleteCandidateID = nil
             }
         }
+        .onAppear {
+            recomputeGroups()
+        }
+        .onChange(of: groupBy) { _, _ in
+            recomputeGroups()
+        }
+        .onChange(of: vocab) { _, _ in
+            recomputeGroups()
+        }
     }
 
     private var recentSection: some View {
@@ -101,7 +90,7 @@ struct DashboardView: View {
                 }
             }
 
-            ForEach(Array(sorted.prefix(3))) { entry in
+            ForEach(Array(vocab.prefix(3))) { entry in
                 Button {
                     selectedEntry = entry
                 } label: {
@@ -159,8 +148,8 @@ struct DashboardView: View {
                 .frame(maxWidth: 220)
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(grouped, id: \.0) { group, entries in
+            LazyVStack(alignment: .leading, spacing: 10) {
+                ForEach(groupedRows, id: \.0) { group, entries in
                     groupSection(group: group, entries: entries)
                 }
             }
@@ -169,7 +158,7 @@ struct DashboardView: View {
     }
 
     private func groupSection(group: String, entries: [WordEntry]) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        LazyVStack(alignment: .leading, spacing: 7) {
             Text(group.uppercased())
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textSecondary)
@@ -217,6 +206,23 @@ struct DashboardView: View {
                 )
             }
         }
+    }
+
+    private func recomputeGroups() {
+        var map: [String: [WordEntry]] = [:]
+        var order: [String] = []
+
+        for entry in vocab {
+            let rawAnchor = UIHelpers.getAnchor(entry)
+            let key: String = groupBy == .date
+                ? UIHelpers.formatDate(entry.createdAt, locale: locale)
+                : (rawAnchor == "No anchor" ? I18n.t(locale, "no_memory_anchor") : rawAnchor)
+
+            if map[key] == nil { order.append(key) }
+            map[key, default: []].append(entry)
+        }
+
+        groupedRows = order.map { ($0, map[$0] ?? []) }
     }
 
     @ViewBuilder

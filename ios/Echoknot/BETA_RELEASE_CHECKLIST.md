@@ -42,8 +42,17 @@ Last updated: February 16, 2026
 - [x] `APP_REVIEW_NOTES.md` added.
 - [x] `PRIVACY_POLICY.md` added.
 - [x] Beta checklist added.
+- [x] `TESTING.md` added with XCTest + coverage workflow.
 
-## 6. App Store Connect pre-submit actions
+## 6. Testing and quality gate
+
+- [x] XCTest target (`EchoknotIOSTests`) configured in `project.yml`.
+- [x] Unit test suite added for storage, controller, helpers, and smoke rendering.
+- [x] `build-for-testing` passes for test target compilation.
+- [x] Full `xcodebuild test` pass completed on iOS Simulator (`iPhone 17`, February 16, 2026).
+- [x] Coverage gate met (`92.11%` app line coverage from latest local xcresult).
+
+## 7. App Store Connect pre-submit actions
 
 - [ ] Add app description, keywords, support URL, marketing URL.
 - [ ] Add App Privacy questionnaire answers aligned with `PRIVACY_POLICY.md`.

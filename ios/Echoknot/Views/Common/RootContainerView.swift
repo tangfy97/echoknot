@@ -63,6 +63,9 @@ struct RootContainerView: View {
         .font(.system(.body, design: .rounded))
         .foregroundStyle(AppTheme.textPrimary)
         .animation(.easeInOut(duration: 0.2), value: controller.showWalkthrough)
+        .task {
+            controller.start()
+        }
     }
 
     @ViewBuilder

@@ -30,7 +30,8 @@ targets:
     info:
       path: Info.plist
       properties:
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UIUserInterfaceStyle: Light
         GROQ_API_KEY: "$(GROQ_API_KEY)"
         GROQ_MODEL: "$(GROQ_MODEL)"
@@ -45,12 +46,34 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+  EchoknotIOSTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Tests
+    dependencies:
+      - target: EchoknotIOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tangspark.echoknot.ios.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Echoknot.app/Echoknot"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   EchoknotIOS:
     build:
       targets:
         EchoknotIOS: all
+        EchoknotIOSTests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - EchoknotIOS
+      targets:
+        - EchoknotIOSTests
     archive:
       config: Release
