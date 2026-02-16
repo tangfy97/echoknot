@@ -16,8 +16,7 @@ struct SettingsView: View {
     let onSaveAppLanguage: (AppLanguagePreference) -> Void
     let onExportKnots: () -> URL?
 
-    @State private var exportURL: URL?
-    @State private var showExportSheet = false
+    @State private var exportShareItem: ExportShareItem?
     @State private var showExportError = false
 
     var body: some View {
@@ -198,12 +197,8 @@ struct SettingsView: View {
             .padding(.top, 14)
             .padding(.bottom, 96)
         }
-        .sheet(isPresented: $showExportSheet, onDismiss: {
-            exportURL = nil
-        }) {
-            if let exportURL {
-                ShareSheet(activityItems: [exportURL])
-            }
+        .sheet(item: $exportShareItem) { item in
+            ShareSheet(activityItems: [item.url])
         }
         .alert(
             I18n.t(locale, "settings_export_failed_title"),
@@ -301,8 +296,7 @@ struct SettingsView: View {
             showExportError = true
             return
         }
-        exportURL = fileURL
-        showExportSheet = true
+        exportShareItem = ExportShareItem(url: fileURL)
     }
 
     @ViewBuilder
@@ -318,6 +312,11 @@ struct SettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
+}
+
+private struct ExportShareItem: Identifiable {
+    let id = UUID()
+    let url: URL
 }
 
 private struct ShareSheet: UIViewControllerRepresentable {
