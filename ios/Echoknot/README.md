@@ -6,7 +6,7 @@ This folder contains a native SwiftUI implementation that mirrors the web app's 
 - Echo flow with quick selectors (recent/yesterday/random/top anchors), min-3/max-8 rule, highlighted generated story
 - Settings for learning language, app language, dashboard toggles, reliability/cost notes, walkthrough replay
 - First-run walkthrough overlay with the same step ordering and route transitions
-- Persisted state snapshot (`vocab + settings`) with primary file storage and UserDefaults fallback
+- Persisted state snapshot (`vocab + settings`) with versioned Application Support JSON, ordered writes, `state.backup.json` recovery copy, and UserDefaults fallback
 - iOS-first visual refresh using Liquid Glass style cards/pills/material layers
 - On-screen app logo badge in the root container for consistent brand presence
 
@@ -25,3 +25,10 @@ This folder contains a native SwiftUI implementation that mirrors the web app's 
 - Locale behavior matches web: `system`, `en`, `zh-CN`, `zh-TW`.
 - Reliability notes are shown once, then hidden after dismissal (`reliabilityNotesSeen` in settings).
 - AI cost warning can be opened from the sparkle icon next to Echo story generation.
+
+## Beta Release Docs
+
+- `BETA_RELEASE_CHECKLIST.md`: preflight and App Store Connect submission checklist
+- `APP_REVIEW_NOTES.md`: copy-ready reviewer notes and test guidance
+- `PRIVACY_POLICY.md`: local-first privacy policy text for hosting/App Store disclosure
+- `APP_STORE_CONNECT_SUBMISSION_TEMPLATE.md`: metadata/review fields to fill before upload

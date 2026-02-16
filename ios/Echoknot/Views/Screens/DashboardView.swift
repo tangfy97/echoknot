@@ -108,12 +108,15 @@ struct DashboardView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(entry.word)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(AppTheme.textPrimary)
+                                HStack(spacing: 8) {
+                                    Text(entry.word)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(AppTheme.orange)
+                                    languageBadge(for: entry)
+                                }
                                 Text(entry.translation)
                                     .font(.subheadline)
-                                    .foregroundStyle(AppTheme.orange)
+                                    .foregroundStyle(AppTheme.textPrimary)
                             }
                             Spacer()
                             Text(UIHelpers.formatDate(entry.createdAt, locale: locale))
@@ -121,9 +124,7 @@ struct DashboardView: View {
                                 .foregroundStyle(AppTheme.textSecondary)
                         }
                         if let usage = entry.sampleUsage, !usage.isEmpty {
-                            Text(usage)
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.textSecondary)
+                            Text(UIHelpers.highlightedSampleSentence(usage, knot: entry.word))
                                 .lineLimit(2)
                         }
                     }
@@ -179,7 +180,14 @@ struct DashboardView: View {
                         selectedEntry = entry
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("\(entry.word) · \(entry.translation)")
+                            HStack(spacing: 8) {
+                                Text(entry.word)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.orange)
+                                    .lineLimit(1)
+                                languageBadge(for: entry)
+                            }
+                            Text(entry.translation)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .lineLimit(1)
@@ -220,5 +228,16 @@ struct DashboardView: View {
                 .liquidPill(cornerRadius: 8)
         }
         .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func languageBadge(for entry: WordEntry) -> some View {
+        Text(UIHelpers.learningLanguageLabel(entry.language, locale: locale))
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(AppTheme.textSecondary)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .liquidPill(cornerRadius: 999)
     }
 }

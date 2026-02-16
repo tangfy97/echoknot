@@ -1,78 +1,182 @@
 import Foundation
 
-actor AppStorage {
+protocol AppStateStore: Sendable {
+    func loadAppState() async -> PersistedState
+    func saveAppState(_ state: PersistedState, sequence: UInt64) async
+}
+
+actor AppStorage: AppStateStore {
     static let shared = AppStorage()
 
-    private let fallbackKey = "echoknot_state"
+    private enum StorageSource {
+        case primaryFile
+        case backupFile
+        case defaults
+        case legacyDefaults
+        case none
+    }
 
-    private var stateFileURL: URL? {
+    private struct PersistedEnvelope: Codable {
+        let schemaVersion: Int
+        let savedAtMs: Int64
+        let state: PersistedState
+    }
+
+    private let schemaVersion = 2
+    private let storageFolderName = "echoknot"
+    private let primaryFileName = "state.json"
+    private let backupFileName = "state.backup.json"
+    private let defaultsKey = "echoknot_state_v2"
+    private let legacyDefaultsKey = "echoknot_state"
+    private let encoder = JSONEncoder()
+    private let decoder = JSONDecoder()
+
+    private var latestSavedSequence: UInt64 = 0
+
+    private var storageFolderURL: URL? {
         do {
             let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            let folder = base.appendingPathComponent("echoknot", isDirectory: true)
+            let folder = base.appendingPathComponent(storageFolderName, isDirectory: true)
             if !FileManager.default.fileExists(atPath: folder.path) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             }
-            return folder.appendingPathComponent("state.json")
+            try? FileManager.default.setAttributes(
+                [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                ofItemAtPath: folder.path
+            )
+            return folder
         } catch {
             return nil
         }
     }
 
-    func loadAppState() -> PersistedState {
-        let fileState = normalize(readFromFile())
-        if !fileState.vocab.isEmpty || fileState.settings.targetLanguage != AppSettings.default.targetLanguage {
-            return fileState
-        }
-
-        let defaultsState = normalize(readFromDefaults())
-        if !defaultsState.vocab.isEmpty || defaultsState.settings.targetLanguage != AppSettings.default.targetLanguage {
-            saveToFile(defaultsState)
-            return defaultsState
-        }
-
-        return .default
+    private var primaryFileURL: URL? {
+        storageFolderURL?.appendingPathComponent(primaryFileName)
     }
 
-    func saveAppState(_ state: PersistedState) {
+    private var backupFileURL: URL? {
+        storageFolderURL?.appendingPathComponent(backupFileName)
+    }
+
+    func loadAppState() async -> PersistedState {
+        let (state, source) = loadBestAvailableState()
+        let normalized = normalize(state)
+        healStorageIfNeeded(with: normalized, loadedFrom: source)
+        return normalized
+    }
+
+    func saveAppState(_ state: PersistedState, sequence: UInt64) async {
+        guard sequence >= latestSavedSequence else { return }
+        latestSavedSequence = sequence
+
         let snapshot = normalize(state)
-        let wroteFile = saveToFile(snapshot)
-        if !wroteFile {
-            saveToDefaults(snapshot)
-        } else {
-            saveToDefaults(snapshot)
+        backupPrimarySnapshotIfPossible()
+
+        let wrotePrimary = writeToFile(snapshot, at: primaryFileURL)
+        if !wrotePrimary {
+            _ = writeToFile(snapshot, at: backupFileURL)
+        }
+        writeToDefaults(snapshot)
+    }
+
+    private func loadBestAvailableState() -> (PersistedState, StorageSource) {
+        if let state = readFromFile(primaryFileURL) {
+            return (state, .primaryFile)
+        }
+
+        if let state = readFromFile(backupFileURL) {
+            return (state, .backupFile)
+        }
+
+        if let state = readFromDefaults(key: defaultsKey) {
+            return (state, .defaults)
+        }
+
+        if let state = readFromDefaults(key: legacyDefaultsKey) {
+            return (state, .legacyDefaults)
+        }
+
+        return (.default, .none)
+    }
+
+    private func healStorageIfNeeded(with state: PersistedState, loadedFrom source: StorageSource) {
+        switch source {
+        case .primaryFile:
+            writeToDefaults(state)
+        case .backupFile, .defaults, .legacyDefaults:
+            _ = writeToFile(state, at: primaryFileURL)
+            _ = writeToFile(state, at: backupFileURL)
+            writeToDefaults(state)
+        case .none:
+            break
         }
     }
 
-    private func readFromFile() -> PersistedState? {
-        guard let stateFileURL else { return nil }
+    private func readFromFile(_ url: URL?) -> PersistedState? {
+        guard let url else { return nil }
         do {
-            let data = try Data(contentsOf: stateFileURL)
-            return try JSONDecoder().decode(PersistedState.self, from: data)
+            let data = try Data(contentsOf: url)
+            return decodeState(from: data)
         } catch {
             return nil
         }
     }
 
     @discardableResult
-    private func saveToFile(_ state: PersistedState) -> Bool {
-        guard let stateFileURL else { return false }
+    private func writeToFile(_ state: PersistedState, at url: URL?) -> Bool {
+        guard let url else { return false }
         do {
-            let data = try JSONEncoder().encode(state)
-            try data.write(to: stateFileURL, options: .atomic)
+            let data = try encodeEnvelope(for: state)
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             return true
         } catch {
             return false
         }
     }
 
-    private func readFromDefaults() -> PersistedState? {
-        guard let data = UserDefaults.standard.data(forKey: fallbackKey) else { return nil }
-        return try? JSONDecoder().decode(PersistedState.self, from: data)
+    private func backupPrimarySnapshotIfPossible() {
+        guard let primaryFileURL, let backupFileURL else { return }
+        guard FileManager.default.fileExists(atPath: primaryFileURL.path) else { return }
+
+        do {
+            if FileManager.default.fileExists(atPath: backupFileURL.path) {
+                try FileManager.default.removeItem(at: backupFileURL)
+            }
+            try FileManager.default.copyItem(at: primaryFileURL, to: backupFileURL)
+        } catch {
+            // Best-effort backup copy. Primary save and defaults fallback still proceed.
+        }
     }
 
-    private func saveToDefaults(_ state: PersistedState) {
-        guard let data = try? JSONEncoder().encode(state) else { return }
-        UserDefaults.standard.set(data, forKey: fallbackKey)
+    private func readFromDefaults(key: String) -> PersistedState? {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+        return decodeState(from: data)
+    }
+
+    private func writeToDefaults(_ state: PersistedState) {
+        guard let envelopeData = try? encodeEnvelope(for: state) else { return }
+        UserDefaults.standard.set(envelopeData, forKey: defaultsKey)
+
+        // Keep legacy shape for one-version rollback compatibility.
+        if let legacyData = try? encoder.encode(state) {
+            UserDefaults.standard.set(legacyData, forKey: legacyDefaultsKey)
+        }
+    }
+
+    private func decodeState(from data: Data) -> PersistedState? {
+        if let envelope = try? decoder.decode(PersistedEnvelope.self, from: data) {
+            return envelope.state
+        }
+        return try? decoder.decode(PersistedState.self, from: data)
+    }
+
+    private func encodeEnvelope(for state: PersistedState) throws -> Data {
+        let envelope = PersistedEnvelope(
+            schemaVersion: schemaVersion,
+            savedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
+            state: state
+        )
+        return try encoder.encode(envelope)
     }
 
     private func normalize(_ state: PersistedState?) -> PersistedState {

@@ -80,13 +80,9 @@ enum UIHelpers {
 
     static func renderBrandAwareText(_ text: String) -> Text {
         let chunks = text.components(separatedBy: "Echoknot")
-        guard chunks.count > 1 else {
-            return Text(text)
-        }
-
         var result = Text("")
         for idx in chunks.indices {
-            result = result + Text(chunks[idx])
+            result = result + renderKoseligAwareText(chunks[idx])
             if idx != chunks.count - 1 {
                 result = result
                     + Text("Echo").fontWeight(.bold)
@@ -94,6 +90,36 @@ enum UIHelpers {
             }
         }
         return result
+    }
+
+    private static func renderKoseligAwareText(_ text: String) -> Text {
+        guard let regex = try? NSRegularExpression(pattern: "(?i)koselig") else {
+            return Text(text)
+        }
+
+        let nsRange = NSRange(text.startIndex..., in: text)
+        let matches = regex.matches(in: text, options: [], range: nsRange)
+        guard !matches.isEmpty else { return Text(text) }
+
+        var rendered = Text("")
+        var cursor = text.startIndex
+
+        for match in matches {
+            guard let range = Range(match.range, in: text) else { continue }
+
+            if cursor < range.lowerBound {
+                rendered = rendered + Text(String(text[cursor..<range.lowerBound]))
+            }
+
+            rendered = rendered + Text(String(text[range])).italic()
+            cursor = range.upperBound
+        }
+
+        if cursor < text.endIndex {
+            rendered = rendered + Text(String(text[cursor...]))
+        }
+
+        return rendered
     }
 
     static func splitEchoStory(_ story: String) -> (source: String, english: String) {
@@ -134,6 +160,35 @@ enum UIHelpers {
 
     static func highlightedTerminology(_ text: String, locale: AppLocale) -> AttributedString {
         highlightedString(text, terms: terminologyTerms(for: locale))
+    }
+
+    static func highlightedSampleSentence(_ sentence: String, knot: String) -> AttributedString {
+        let content = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
+        var attributed = AttributedString(content)
+        attributed.font = .system(size: 15, weight: .regular, design: .rounded).italic()
+        attributed.foregroundColor = AppTheme.textSecondary
+
+        let term = knot.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return attributed }
+
+        let pattern = NSRegularExpression.escapedPattern(for: term)
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+            return attributed
+        }
+
+        let nsRange = NSRange(content.startIndex..., in: content)
+        regex.matches(in: content, options: [], range: nsRange).forEach { match in
+            guard let swiftRange = Range(match.range, in: content),
+                  let lower = AttributedString.Index(swiftRange.lowerBound, within: attributed),
+                  let upper = AttributedString.Index(swiftRange.upperBound, within: attributed) else {
+                return
+            }
+            attributed[lower..<upper].backgroundColor = AppTheme.orange.opacity(0.28)
+            attributed[lower..<upper].foregroundColor = AppTheme.orangeStrong
+            attributed[lower..<upper].font = .system(size: 15, weight: .semibold, design: .rounded).italic()
+        }
+
+        return attributed
     }
 
     static func highlightedString(_ text: String, terms: [String]) -> AttributedString {

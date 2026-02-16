@@ -1,10 +1,12 @@
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     let settings: AppSettings
     let locale: AppLocale
     let showStoryCard: Bool
     let showReliabilityNote: Bool
+    let knotCount: Int
     let onSaveLanguage: (String) -> Void
     let onToggleRecentPreview: (Bool) -> Void
     let onToggleStoryCard: (Bool) -> Void
@@ -12,6 +14,11 @@ struct SettingsView: View {
     let onHideStoryCard: () -> Void
     let onDismissReliabilityNote: () -> Void
     let onSaveAppLanguage: (AppLanguagePreference) -> Void
+    let onExportKnots: () -> URL?
+
+    @State private var exportURL: URL?
+    @State private var showExportSheet = false
+    @State private var showExportError = false
 
     var body: some View {
         ScrollView {
@@ -133,6 +140,56 @@ struct SettingsView: View {
                     .flatCard()
                 }
 
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(I18n.t(locale, "settings_data_privacy_title"))
+                        .font(.headline)
+
+                    Text(I18n.t(locale, "settings_data_privacy_body"))
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        privacyBullet(I18n.t(locale, "settings_data_privacy_point_local"))
+                        privacyBullet(I18n.t(locale, "settings_data_privacy_point_ai"))
+                        privacyBullet(I18n.t(locale, "settings_data_privacy_point_export"))
+                        privacyBullet(I18n.t(locale, "settings_data_privacy_point_cloud"))
+                    }
+                }
+                .flatCard()
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(I18n.t(locale, "settings_export_title"))
+                        .font(.headline)
+
+                    Text(I18n.t(locale, "settings_export_body"))
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+
+                    Button {
+                        exportKnots()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.system(size: 14, weight: .semibold))
+                            Text(I18n.t(locale, "settings_export_button", ["count": knotCount]))
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .liquidPill(cornerRadius: 12)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(knotCount == 0)
+
+                    if knotCount == 0 {
+                        Text(I18n.t(locale, "settings_export_empty"))
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                }
+                .flatCard()
+
                 AppFooterView(locale: locale)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 4)
@@ -140,6 +197,21 @@ struct SettingsView: View {
             .padding(.horizontal, 16)
             .padding(.top, 14)
             .padding(.bottom, 96)
+        }
+        .sheet(isPresented: $showExportSheet, onDismiss: {
+            exportURL = nil
+        }) {
+            if let exportURL {
+                ShareSheet(activityItems: [exportURL])
+            }
+        }
+        .alert(
+            I18n.t(locale, "settings_export_failed_title"),
+            isPresented: $showExportError
+        ) {
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        } message: {
+            Text(I18n.t(locale, "settings_export_failed_body"))
         }
     }
 
@@ -222,4 +294,38 @@ struct SettingsView: View {
             return I18n.t(locale, "lang_zh_tw")
         }
     }
+
+    private func exportKnots() {
+        guard knotCount > 0 else { return }
+        guard let fileURL = onExportKnots() else {
+            showExportError = true
+            return
+        }
+        exportURL = fileURL
+        showExportSheet = true
+    }
+
+    @ViewBuilder
+    private func privacyBullet(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 7) {
+            Text("•")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(AppTheme.textSecondary)
+                .padding(.top, 1)
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+private struct ShareSheet: UIViewControllerRepresentable {
+    let activityItems: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

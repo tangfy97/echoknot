@@ -1,7 +1,7 @@
 import Foundation
 
-struct WordEntry: Identifiable, Codable, Equatable {
-    struct AIExpansion: Codable, Equatable {
+struct WordEntry: Identifiable, Codable, Equatable, Sendable {
+    struct AIExpansion: Codable, Equatable, Sendable {
         var exampleSentence: String
         var etymology: String?
         var synonyms: [String]
@@ -19,7 +19,7 @@ struct WordEntry: Identifiable, Codable, Equatable {
     var aiExpansion: AIExpansion?
 }
 
-struct WordDraft {
+struct WordDraft: Sendable {
     var word: String
     var translation: String
     var sampleUsage: String

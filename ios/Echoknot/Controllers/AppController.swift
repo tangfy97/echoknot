@@ -15,13 +15,16 @@ final class AppController: ObservableObject {
     @Published var showWalkthrough = false
     @Published var currentScreen: Screen = .dashboard
 
+    private let stateStore: any AppStateStore
     private var initialized = false
+    private var persistSequence: UInt64 = 0
 
     var locale: AppLocale {
         I18n.resolveLocale(settings.appLanguage)
     }
 
-    init() {
+    init(stateStore: any AppStateStore = AppStorage.shared) {
+        self.stateStore = stateStore
         Task { await loadState() }
     }
 
@@ -78,7 +81,6 @@ final class AppController: ObservableObject {
                 if AIService.isQuotaExceededError(error) {
                     markAIQuotaExceeded()
                 }
-                print("Linguistic expansion failed: \(error.localizedDescription)")
             }
         }
     }
@@ -88,16 +90,83 @@ final class AppController: ObservableObject {
         persist()
     }
 
-    private func persist() {
-        guard initialized else { return }
-        let snapshot = PersistedState(vocab: vocab, settings: settings)
-        Task {
-            await AppStorage.shared.saveAppState(snapshot)
+    func exportAllKnots() -> URL? {
+        let isoFormatter = ISO8601DateFormatter()
+        let now = Date()
+        let sortedVocab = vocab.sorted { $0.createdAt > $1.createdAt }
+        let languageCounts = Dictionary(grouping: sortedVocab, by: \.language)
+            .map { KnotExportSnapshot.LanguageSummary(language: $0.key, count: $0.value.count) }
+            .sorted { lhs, rhs in
+                if lhs.count == rhs.count {
+                    return lhs.language < rhs.language
+                }
+                return lhs.count > rhs.count
+            }
+
+        let snapshot = KnotExportSnapshot(
+            format: "echoknot.export.v1",
+            exportedAt: isoFormatter.string(from: now),
+            summary: KnotExportSnapshot.Summary(
+                totalKnots: sortedVocab.count,
+                languages: languageCounts
+            ),
+            settings: settings,
+            knots: sortedVocab.map { entry in
+                KnotExportSnapshot.ExportedKnot(
+                    id: entry.id,
+                    language: entry.language,
+                    word: entry.word,
+                    translation: entry.translation,
+                    sampleUsage: entry.sampleUsage,
+                    sampleUsageTranslation: entry.sampleUsageTranslation,
+                    context: entry.context,
+                    tags: entry.tags,
+                    capturedAtMs: entry.createdAt,
+                    capturedAtISO8601: isoFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(entry.createdAt) / 1000)),
+                    aiContext: entry.aiExpansion
+                )
+            }
+        )
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+
+        guard let data = try? encoder.encode(snapshot) else { return nil }
+        let timestamp = Int64(now.timeIntervalSince1970)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("echoknot-exports", isDirectory: true)
+        let fileURL = folder.appendingPathComponent("echoknot-export-\(timestamp).json")
+
+        do {
+            if !FileManager.default.fileExists(atPath: folder.path) {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            }
+            try data.write(to: fileURL, options: .atomic)
+            return fileURL
+        } catch {
+            return nil
         }
     }
 
+    private func persist() {
+        guard initialized else { return }
+        persistSequence += 1
+        let sequence = persistSequence
+        let snapshot = PersistedState(vocab: vocab, settings: settings)
+        Task { [stateStore] in
+            await stateStore.saveAppState(snapshot, sequence: sequence)
+        }
+    }
+
+    func flushPersistence() async {
+        guard initialized else { return }
+        persistSequence += 1
+        let sequence = persistSequence
+        let snapshot = PersistedState(vocab: vocab, settings: settings)
+        await stateStore.saveAppState(snapshot, sequence: sequence)
+    }
+
     private func loadState() async {
-        let state = await AppStorage.shared.loadAppState()
+        let state = await stateStore.loadAppState()
         vocab = state.vocab
         settings = state.settings
         initialized = true
@@ -106,4 +175,36 @@ final class AppController: ObservableObject {
             showWalkthrough = true
         }
     }
+}
+
+private struct KnotExportSnapshot: Codable {
+    struct Summary: Codable {
+        let totalKnots: Int
+        let languages: [LanguageSummary]
+    }
+
+    struct LanguageSummary: Codable {
+        let language: String
+        let count: Int
+    }
+
+    struct ExportedKnot: Codable {
+        let id: String
+        let language: String
+        let word: String
+        let translation: String
+        let sampleUsage: String?
+        let sampleUsageTranslation: String?
+        let context: String?
+        let tags: [String]
+        let capturedAtMs: Int64
+        let capturedAtISO8601: String
+        let aiContext: WordEntry.AIExpansion?
+    }
+
+    let format: String
+    let exportedAt: String
+    let summary: Summary
+    let settings: AppSettings
+    let knots: [ExportedKnot]
 }

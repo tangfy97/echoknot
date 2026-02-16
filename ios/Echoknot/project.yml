@@ -14,11 +14,13 @@ targets:
       Debug: Config/Debug.xcconfig
       Release: Config/Release.xcconfig
     sources:
-      - path: .
-        excludes:
-          - README.md
-          - project.yml
-          - "*.xcodeproj"
+      - path: App
+      - path: Controllers
+      - path: Helpers
+      - path: Models
+      - path: Services
+      - path: Views
+      - path: Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tangspark.echoknot.ios
@@ -34,6 +36,15 @@ targets:
         GROQ_MODEL: "$(GROQ_MODEL)"
         LSApplicationQueriesSchemes:
           - https
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
 schemes:
   EchoknotIOS:
     build:

@@ -1,13 +1,13 @@
 import Foundation
 
-enum AppLanguagePreference: String, Codable, CaseIterable {
+enum AppLanguagePreference: String, Codable, CaseIterable, Sendable {
     case system
     case en
     case zhCN = "zh-CN"
     case zhTW = "zh-TW"
 }
 
-struct AppSettings: Codable, Equatable {
+struct AppSettings: Codable, Equatable, Sendable {
     var targetLanguage: String
     var aiQuotaExceeded: Bool
     var showRecentPreview: Bool
@@ -27,7 +27,7 @@ struct AppSettings: Codable, Equatable {
     )
 }
 
-struct PersistedState: Codable {
+struct PersistedState: Codable, Sendable {
     var vocab: [WordEntry]
     var settings: AppSettings
 

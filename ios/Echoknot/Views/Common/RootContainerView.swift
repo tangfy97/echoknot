@@ -101,6 +101,7 @@ struct RootContainerView: View {
                 locale: controller.locale,
                 showStoryCard: controller.settings.showStoryCard,
                 showReliabilityNote: !controller.settings.reliabilityNotesSeen,
+                knotCount: controller.vocab.count,
                 onSaveLanguage: { lang in
                     controller.updateSettings { $0.targetLanguage = lang }
                 },
@@ -119,6 +120,9 @@ struct RootContainerView: View {
                 },
                 onSaveAppLanguage: { lang in
                     controller.updateSettings { $0.appLanguage = lang }
+                },
+                onExportKnots: {
+                    controller.exportAllKnots()
                 }
             )
         }

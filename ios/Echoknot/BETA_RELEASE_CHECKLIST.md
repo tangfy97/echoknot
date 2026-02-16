@@ -1,0 +1,53 @@
+# Echoknot iOS Beta Release Checklist
+
+Last updated: February 16, 2026
+
+## 1. Build and packaging
+
+- [x] `xcodebuild` Debug build succeeds for `EchoknotIOS` on `generic/platform=iOS`.
+- [x] `CFBundleShortVersionString` and `CFBundleVersion` are present in `Info.plist`.
+- [x] App icon asset exists and compiles.
+- [x] iPhone/iPad orientation support is explicitly declared.
+- [ ] Set production signing team/profile in Xcode (`DEVELOPMENT_TEAM` is currently empty in `project.yml`).
+- [ ] Archive and validate a Release build with signing enabled before upload.
+
+## 2. Core app behavior
+
+- [x] App launches without login and supports local-only usage.
+- [x] Knots and settings persist across launches.
+- [x] Export all knots is available from Settings and generates structured JSON.
+- [x] Language tags are shown for knots in lists/selectors.
+- [x] Target-language knot words are orange while English translations remain black.
+- [x] Sample sentence rendering is italic with knot-term highlight.
+- [x] Quick select options are compact chips and capped to 5 selections for quick actions.
+
+## 3. Data reliability (local-first)
+
+- [x] Primary state file stored in Application Support (`state.json`).
+- [x] Backup snapshot stored (`state.backup.json`).
+- [x] UserDefaults fallback is maintained for recovery.
+- [x] Saves are sequence-ordered to avoid stale writes overwriting fresh state.
+- [x] Recovery path hydrates best available state source and heals primary storage.
+
+## 4. Privacy and network behavior
+
+- [x] Settings includes clear local-first + privacy statement.
+- [x] AI requests are only triggered by user action (auto-fill / expansion / echo generation).
+- [x] AI endpoint is HTTPS (`api.groq.com`).
+- [x] No account or cloud sync is required in this beta.
+- [ ] Publish a hosted privacy policy URL in App Store Connect (use `PRIVACY_POLICY.md` as source text).
+
+## 5. Documentation for review
+
+- [x] `APP_REVIEW_NOTES.md` added.
+- [x] `PRIVACY_POLICY.md` added.
+- [x] Beta checklist added.
+
+## 6. App Store Connect pre-submit actions
+
+- [ ] Add app description, keywords, support URL, marketing URL.
+- [ ] Add App Privacy questionnaire answers aligned with `PRIVACY_POLICY.md`.
+- [ ] Add review notes from `APP_REVIEW_NOTES.md`.
+- [ ] Upload required screenshots for iPhone and iPad.
+- [ ] Add test instructions for TestFlight testers.
+- [ ] Submit first beta build to TestFlight internal testing, then external testing if needed.

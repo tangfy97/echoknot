@@ -68,8 +68,7 @@ struct EchoView: View {
                         quickButton(I18n.t(locale, "echo_recent5"), action: selectRecent)
                         quickButton(I18n.t(locale, "echo_yesterday"), action: selectYesterday)
                         quickButton(I18n.t(locale, "echo_random5"), action: selectRandom)
-                        quickButton(I18n.t(locale, "echo_clear")) { selected = [] }
-                        ForEach(topAnchors, id: \.self) { anchor in
+                        ForEach(Array(topAnchors.prefix(2)), id: \.self) { anchor in
                             quickButton(I18n.t(locale, "echo_anchor_prefix", ["anchor": anchor]), isAnchor: true) {
                                 selectByAnchor(anchor)
                             }
@@ -95,8 +94,17 @@ struct EchoView: View {
                                 toggleSelection(entry.id)
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("\(entry.word) · \(entry.translation)")
+                                    HStack(spacing: 8) {
+                                        Text(entry.word)
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(AppTheme.orange)
+                                            .lineLimit(1)
+                                        languageBadge(for: entry)
+                                    }
+                                    Text(entry.translation)
                                         .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                        .lineLimit(1)
                                     let anchor = UIHelpers.getAnchor(entry)
                                     let anchorLabel = anchor == "No anchor" ? I18n.t(locale, "no_memory_anchor") : anchor
                                     Text("\(UIHelpers.formatDate(entry.createdAt, locale: locale)) · \(anchorLabel)")
@@ -262,7 +270,6 @@ struct EchoView: View {
             Text(label)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(isAnchor ? AppTheme.orangeStrong : AppTheme.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 9)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -270,8 +277,20 @@ struct EchoView: View {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .stroke(isAnchor ? AppTheme.orange.opacity(0.7) : AppTheme.cardBorder, lineWidth: 1)
                 )
+                .fixedSize(horizontal: true, vertical: false)
         }
         .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func languageBadge(for entry: WordEntry) -> some View {
+        Text(UIHelpers.learningLanguageLabel(entry.language, locale: locale))
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(AppTheme.textSecondary)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .liquidPill(cornerRadius: 999)
     }
 }
 
@@ -279,10 +298,81 @@ private struct FlowButtonLayout<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(minimum: 120, maximum: 240), alignment: .leading)], alignment: .leading, spacing: 8) {
+        WrappingChipLayout(spacing: 8, rowSpacing: 8) {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct WrappingChipLayout: Layout {
+    let spacing: CGFloat
+    let rowSpacing: CGFloat
+
+    init(spacing: CGFloat = 8, rowSpacing: CGFloat = 8) {
+        self.spacing = spacing
+        self.rowSpacing = rowSpacing
+    }
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var usedWidth: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > maxWidth {
+                usedWidth = max(usedWidth, x - spacing)
+                x = 0
+                y += rowHeight + rowSpacing
+                rowHeight = 0
+            }
+
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+
+        if !subviews.isEmpty {
+            usedWidth = max(usedWidth, x - spacing)
+            y += rowHeight
+        }
+
+        let resolvedWidth = proposal.width ?? usedWidth
+        return CGSize(width: resolvedWidth, height: y)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        let maxWidth = bounds.width
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + size.width > bounds.minX + maxWidth {
+                x = bounds.minX
+                y += rowHeight + rowSpacing
+                rowHeight = 0
+            }
+
+            subview.place(
+                at: CGPoint(x: x, y: y),
+                proposal: ProposedViewSize(width: size.width, height: size.height)
+            )
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
     }
 }
 

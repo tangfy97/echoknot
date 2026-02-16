@@ -36,7 +36,11 @@ struct KnotDetailSheet: View {
                 }
 
                 detailBlock(title: I18n.t(locale, "modal_usage")) {
-                    Text(entry.sampleUsage?.isEmpty == false ? entry.sampleUsage! : I18n.t(locale, "modal_no_sample"))
+                    if let sample = entry.sampleUsage, !sample.isEmpty {
+                        Text(UIHelpers.highlightedSampleSentence(sample, knot: entry.word))
+                    } else {
+                        Text(I18n.t(locale, "modal_no_sample"))
+                    }
                     if let sampleTranslation = entry.sampleUsageTranslation, !sampleTranslation.isEmpty {
                         Text(sampleTranslation)
                             .font(.footnote)
@@ -61,6 +65,8 @@ struct KnotDetailSheet: View {
                                 Text(synonym)
                                     .font(.caption)
                                     .foregroundStyle(AppTheme.textPrimary)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
                                     .liquidPill(cornerRadius: 999)
@@ -134,9 +140,12 @@ private struct FlowLayout<Content: View>: View {
     let content: (String) -> Content
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 70), spacing: 8)], alignment: .leading, spacing: 8) {
-            ForEach(items, id: \.self) { item in
-                content(item)
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], alignment: .leading, spacing: 8) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, rawItem in
+                let item = rawItem.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !item.isEmpty {
+                    content(item)
+                }
             }
         }
     }
