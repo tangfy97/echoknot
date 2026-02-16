@@ -112,16 +112,18 @@ struct EchoView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack(spacing: 8) {
-                                        Text(entry.word)
-                                            .font(.subheadline.weight(.semibold))
-                                            .foregroundStyle(AppTheme.orange)
-                                            .lineLimit(1)
+                                        KnotLinkedPairView(
+                                            source: entry.word,
+                                            target: entry.translation,
+                                            sourceFont: .subheadline.weight(.semibold),
+                                            targetFont: .subheadline.weight(.semibold),
+                                            sourceColor: AppTheme.orange,
+                                            targetColor: AppTheme.textPrimary,
+                                            lineLimit: 1,
+                                            symbolSize: 12
+                                        )
                                         languageBadge(for: entry)
                                     }
-                                    Text(entry.translation)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(AppTheme.textPrimary)
-                                        .lineLimit(1)
                                     let anchor = UIHelpers.getAnchor(entry)
                                     let anchorLabel = anchor == "No anchor" ? I18n.t(locale, "no_memory_anchor") : anchor
                                     Text("\(UIHelpers.formatDate(entry.createdAt, locale: locale)) · \(anchorLabel)")
@@ -322,10 +324,9 @@ struct EchoView: View {
                 .foregroundStyle(isAnchor ? AppTheme.orangeStrong : AppTheme.textPrimary)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 9)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(isAnchor ? AppTheme.orange.opacity(0.7) : AppTheme.cardBorder, lineWidth: 1)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(isAnchor ? AppTheme.orange.opacity(0.18) : Color.white.opacity(0.44))
                 )
                 .fixedSize(horizontal: true, vertical: false)
         }

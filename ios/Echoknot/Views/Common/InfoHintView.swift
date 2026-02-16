@@ -26,36 +26,33 @@ struct InfoPopoverCard: View {
     var emphasis: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(title.uppercased())
-                .font(.caption.weight(.bold))
-                .foregroundStyle(AppTheme.orangeStrong)
-                .tracking(0.8)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary.opacity(0.95))
+                .tracking(0.5)
 
             Text(text)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(AppTheme.textPrimary)
-                .lineSpacing(3)
+                .font(.footnote)
+                .foregroundStyle(AppTheme.textSecondary)
+                .lineSpacing(4)
                 .multilineTextAlignment(.leading)
 
             if let emphasis, !emphasis.isEmpty {
                 Text(emphasis)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(AppTheme.orangeStrong)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
             }
         }
-        .padding(14)
-        .frame(width: 272, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.white.opacity(0.98))
-        )
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .frame(width: 286, alignment: .leading)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(AppTheme.cardBorder, lineWidth: 1.1)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.white.opacity(0.55), lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.08), radius: 12, x: 0, y: 7)
-        .padding(6)
+        .shadow(color: Color.black.opacity(0.08), radius: 10, x: 0, y: 5)
     }
 }
 

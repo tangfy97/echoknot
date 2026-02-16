@@ -14,20 +14,24 @@ struct AddWordView: View {
     @State private var sampleUsageTranslation = ""
     @State private var context = ""
     @State private var isAutoFilling = false
+    @State private var isSubmitting = false
     @State private var errorMessage: String?
     @State private var showAICostPopover = false
+    @State private var showCaptureAnimation = false
+    @State private var captureAnimationProgress: CGFloat = 0
 
     private var contextHints: [String] {
         UIHelpers.contextHints(for: locale)
     }
 
     private var canCapture: Bool {
-        AddWordDraftEngine.canCapture(word: word, translation: translation, isAutoFilling: isAutoFilling)
+        !isSubmitting && AddWordDraftEngine.canCapture(word: word, translation: translation, isAutoFilling: isAutoFilling)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+        ZStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
                     Button(action: onBack) {
                         Image(systemName: "chevron.left")
@@ -147,31 +151,39 @@ struct AddWordView: View {
                 }
                 .flatCard()
 
-                Button {
-                    submit()
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 15, weight: .bold))
-                        Text(I18n.t(locale, "add_capture"))
-                            .font(.headline.weight(.bold))
+                    Button {
+                        submit()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 15, weight: .bold))
+                            Text(I18n.t(locale, "add_capture"))
+                                .font(.headline.weight(.bold))
+                        }
+                        .shadow(color: Color.black.opacity(0.18), radius: 0, x: 0, y: 1)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(Color.white.opacity(0.65), lineWidth: 1)
+                        )
+                        .foregroundStyle(.white)
                     }
-                    .shadow(color: Color.black.opacity(0.18), radius: 0, x: 0, y: 1)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.white.opacity(0.65), lineWidth: 1)
-                    )
-                    .foregroundStyle(.white)
+                    .buttonStyle(.plain)
+                    .allowsHitTesting(canCapture)
+                    .opacity(isSubmitting ? 0.82 : 1)
                 }
-                .buttonStyle(.plain)
-                .allowsHitTesting(canCapture)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 96)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 96)
+
+            if showCaptureAnimation {
+                CaptureKnotAnimationView(progress: captureAnimationProgress)
+                    .transition(.opacity.combined(with: .scale))
+                    .allowsHitTesting(false)
+            }
         }
         .alert(isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Alert(title: Text(I18n.t(locale, "add_title")), message: Text(errorMessage ?? ""), dismissButton: .default(Text("OK")))
@@ -198,6 +210,7 @@ struct AddWordView: View {
     }
 
     private func submit() {
+        guard !isSubmitting else { return }
         guard let draft = AddWordDraftEngine.buildDraft(
             word: word,
             translation: translation,
@@ -208,13 +221,30 @@ struct AddWordView: View {
             language: targetLanguage
         ) else { return }
 
-        onAdd(draft)
+        isSubmitting = true
+        showCaptureAnimation = true
+        captureAnimationProgress = 0
+        withAnimation(.easeOut(duration: 0.56)) {
+            captureAnimationProgress = 1
+        }
 
-        word = ""
-        translation = ""
-        sampleUsage = ""
-        sampleUsageTranslation = ""
-        context = ""
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
+            onAdd(draft)
+
+            word = ""
+            translation = ""
+            sampleUsage = ""
+            sampleUsageTranslation = ""
+            context = ""
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.82) {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                showCaptureAnimation = false
+            }
+            captureAnimationProgress = 0
+            isSubmitting = false
+        }
     }
 
     private func applyHint(_ hint: String) {
@@ -261,6 +291,30 @@ struct AddWordView: View {
                         .padding(.leading, 14)
                 }
             }
+    }
+}
+
+private struct CaptureKnotAnimationView: View {
+    let progress: CGFloat
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(AppTheme.orange.opacity(0.9 - (0.9 * progress)), lineWidth: 2.2)
+                .frame(width: 68 + (32 * progress), height: 68 + (32 * progress))
+                .scaleEffect(0.88 + (0.22 * progress))
+
+            KnotTieSymbol(size: 28 + (6 * progress), color: AppTheme.orangeStrong)
+                .rotationEffect(.degrees(Double(220 * progress)))
+                .scaleEffect(0.92 + (0.26 * progress))
+        }
+        .padding(18)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Color.white.opacity(0.62), lineWidth: 1)
+        )
+        .shadow(color: AppTheme.orange.opacity(0.25), radius: 14, x: 0, y: 6)
     }
 }
 

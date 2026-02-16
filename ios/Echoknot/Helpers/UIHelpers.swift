@@ -200,7 +200,7 @@ enum UIHelpers {
         let term = knot.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return attributed }
 
-        let pattern = NSRegularExpression.escapedPattern(for: term)
+        let pattern = inflectedWordPattern(for: term)
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
             return attributed
         }
@@ -226,7 +226,7 @@ enum UIHelpers {
             .sorted { $0.count > $1.count }
 
         for term in uniqueTerms {
-            let pattern = NSRegularExpression.escapedPattern(for: term)
+            let pattern = inflectedWordPattern(for: term)
             guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
             let nsRange = NSRange(text.startIndex..., in: text)
 
@@ -243,5 +243,11 @@ enum UIHelpers {
         }
 
         return attributed
+    }
+
+    private static func inflectedWordPattern(for term: String) -> String {
+        let escaped = NSRegularExpression.escapedPattern(for: term)
+        // Match full token starting with the knot term, including common inflection suffixes.
+        return "(?<![\\p{L}\\p{M}])\(escaped)[\\p{L}\\p{M}'’-]*(?![\\p{L}\\p{M}])"
     }
 }

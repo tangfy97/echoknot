@@ -1,5 +1,6 @@
 import XCTest
 import SwiftUI
+import Foundation
 @testable import Echoknot
 
 final class I18nAndUIHelpersTests: XCTestCase {
@@ -55,6 +56,21 @@ final class I18nAndUIHelpersTests: XCTestCase {
         let highlighted = UIHelpers.highlightedSampleSentence(sentence, knot: "koselig")
 
         XCTAssertEqual(String(highlighted.characters), sentence)
+    }
+
+    func testHighlightedSampleSentenceCoversInflectedWordSuffix() {
+        let sentence = "Det var hyggelige minner i går."
+        let highlighted = UIHelpers.highlightedSampleSentence(sentence, knot: "hyggelig")
+        guard let tokenRange = highlighted.range(of: "hyggelige") else {
+            return XCTFail("Expected inflected token to exist")
+        }
+
+        let tokenSlice = highlighted[tokenRange]
+        let hasRuns = tokenSlice.runs.count > 0
+        let allRunsHighlighted = tokenSlice.runs.allSatisfy { $0.backgroundColor != nil }
+
+        XCTAssertTrue(hasRuns)
+        XCTAssertTrue(allRunsHighlighted)
     }
 
     func testHighlightedTerminologyKeepsOriginalText() {

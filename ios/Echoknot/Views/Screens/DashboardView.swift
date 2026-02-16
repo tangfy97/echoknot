@@ -98,14 +98,19 @@ struct DashboardView: View {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 8) {
-                                    Text(entry.word)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(AppTheme.orange)
+                                    KnotLinkedPairView(
+                                        source: entry.word,
+                                        target: entry.translation,
+                                        sourceFont: .subheadline.weight(.semibold),
+                                        targetFont: .subheadline,
+                                        sourceColor: AppTheme.orange,
+                                        targetColor: AppTheme.textPrimary,
+                                        lineLimit: 1,
+                                        symbolSize: 12
+                                    )
+                                    Spacer(minLength: 4)
                                     languageBadge(for: entry)
                                 }
-                                Text(entry.translation)
-                                    .font(.subheadline)
-                                    .foregroundStyle(AppTheme.textPrimary)
                             }
                             Spacer()
                             Text(UIHelpers.formatDate(entry.createdAt, locale: locale))
@@ -170,16 +175,18 @@ struct DashboardView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 8) {
-                                Text(entry.word)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(AppTheme.orange)
-                                    .lineLimit(1)
+                                KnotLinkedPairView(
+                                    source: entry.word,
+                                    target: entry.translation,
+                                    sourceFont: .subheadline.weight(.semibold),
+                                    targetFont: .subheadline.weight(.semibold),
+                                    sourceColor: AppTheme.orange,
+                                    targetColor: AppTheme.textPrimary,
+                                    lineLimit: 1,
+                                    symbolSize: 12
+                                )
                                 languageBadge(for: entry)
                             }
-                            Text(entry.translation)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .lineLimit(1)
                             Text("\((entry.context?.isEmpty == false ? entry.context! : I18n.t(locale, "no_memory_anchor"))) · \(UIHelpers.formatTime(entry.createdAt, locale: locale))")
                                 .font(.caption)
                                 .foregroundStyle(AppTheme.textSecondary)

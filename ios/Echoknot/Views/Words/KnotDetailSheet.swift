@@ -13,11 +13,16 @@ struct KnotDetailSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(entry.word)
-                            .font(.system(size: 30, weight: .bold, design: .rounded))
-                        Text(entry.translation)
-                            .font(.headline)
-                            .foregroundStyle(AppTheme.orange)
+                        KnotLinkedPairView(
+                            source: entry.word,
+                            target: entry.translation,
+                            sourceFont: .system(size: 30, weight: .bold, design: .rounded),
+                            targetFont: .headline,
+                            sourceColor: AppTheme.orange,
+                            targetColor: AppTheme.textPrimary,
+                            lineLimit: 2,
+                            symbolSize: 16
+                        )
                     }
                     Spacer()
                     Button(I18n.t(locale, "modal_close")) {

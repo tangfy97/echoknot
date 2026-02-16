@@ -15,6 +15,7 @@
 		38664113383C82F450D8043D /* AddWordDraftEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 449D20544D52EA469B6CF503 /* AddWordDraftEngineTests.swift */; };
 		3F46338DF235411C3F1B1AA4 /* WalkthroughOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E37160D0FC59D4F205444F /* WalkthroughOverlayView.swift */; };
 		4B77840160DC4543E17B0BF3 /* AppController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A669935C32733308AA77A91 /* AppController.swift */; };
+		5326E948A3866E6A426726A2 /* StartupPerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F241128EDC0CDF6A4EB6F339 /* StartupPerformanceTests.swift */; };
 		56713C1C3F00E2ADFCB99912 /* KnotDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F114F3E4F608C6FF8C276B26 /* KnotDetailSheet.swift */; };
 		6757E7D68291457DACE4A2C0 /* AddWordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20B7BAC8BE2FA324A7CB852 /* AddWordView.swift */; };
 		6BECC514D8D71357231EF284 /* ViewSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 812AAF4029F22B750737552C /* ViewSmokeTests.swift */; };
@@ -38,6 +39,7 @@
 		E7BBE02A57723CEA46A9CE51 /* I18nAndUIHelpersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 497E42803C678435F7D6C8AA /* I18nAndUIHelpersTests.swift */; };
 		E87800BA8CB1AB0DC0A105A2 /* EchoSelectionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADFC426548645B66618D892E /* EchoSelectionEngine.swift */; };
 		F1E55E1C6E9824F979AED089 /* AIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FE59D0B6C7EC44C218A8B2D /* AIService.swift */; };
+		F20CD65ECC49ECC8F8E00879 /* KnotLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 557F0E529B7FFB66F11B3CA4 /* KnotLinkView.swift */; };
 		FDBC3CA12DBA1AB8408F0647 /* AppNavigationBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 191B7C3144D6A3DE65F3E3CE /* AppNavigationBar.swift */; };
 /* End PBXBuildFile section */
 
@@ -63,6 +65,7 @@
 		4CB200982C9F35933BE52B9C /* AIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIClient.swift; sourceTree = "<group>"; };
 		4FE59D0B6C7EC44C218A8B2D /* AIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIService.swift; sourceTree = "<group>"; };
 		522D346BA51BAC3854C8D2AB /* WordEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordEntry.swift; sourceTree = "<group>"; };
+		557F0E529B7FFB66F11B3CA4 /* KnotLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnotLinkView.swift; sourceTree = "<group>"; };
 		5B2CD8622C60C1B6737C8CAE /* RootContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootContainerView.swift; sourceTree = "<group>"; };
 		619301CBD1756C8E9BCFAF65 /* InfoHintView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoHintView.swift; sourceTree = "<group>"; };
 		62E37160D0FC59D4F205444F /* WalkthroughOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkthroughOverlayView.swift; sourceTree = "<group>"; };
@@ -88,6 +91,7 @@
 		E20B7BAC8BE2FA324A7CB852 /* AddWordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddWordView.swift; sourceTree = "<group>"; };
 		ED53D1908B4D1474D253DDE0 /* EchoknotIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoknotIOSApp.swift; sourceTree = "<group>"; };
 		F114F3E4F608C6FF8C276B26 /* KnotDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnotDetailSheet.swift; sourceTree = "<group>"; };
+		F241128EDC0CDF6A4EB6F339 /* StartupPerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupPerformanceTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -136,6 +140,7 @@
 				B48C8985E0D0BD742DEE7EA7 /* AppFooterView.swift */,
 				191B7C3144D6A3DE65F3E3CE /* AppNavigationBar.swift */,
 				619301CBD1756C8E9BCFAF65 /* InfoHintView.swift */,
+				557F0E529B7FFB66F11B3CA4 /* KnotLinkView.swift */,
 				5B2CD8622C60C1B6737C8CAE /* RootContainerView.swift */,
 			);
 			path = Common;
@@ -151,6 +156,7 @@
 				B9431C71BCDC290EEBED9134 /* EchoSelectionEngineTests.swift */,
 				497E42803C678435F7D6C8AA /* I18nAndUIHelpersTests.swift */,
 				CD84E06D09E04DE2D36D9433 /* MockURLProtocol.swift */,
+				F241128EDC0CDF6A4EB6F339 /* StartupPerformanceTests.swift */,
 				A410AF378FC25B94988DCD26 /* TestFixtures.swift */,
 				812AAF4029F22B750737552C /* ViewSmokeTests.swift */,
 			);
@@ -346,6 +352,7 @@
 				8F2BBDF782F5CA10976EA443 /* I18n.swift in Sources */,
 				23AFBC28AC83FAC4F03F7906 /* InfoHintView.swift in Sources */,
 				56713C1C3F00E2ADFCB99912 /* KnotDetailSheet.swift in Sources */,
+				F20CD65ECC49ECC8F8E00879 /* KnotLinkView.swift in Sources */,
 				DE80B9F76B83E5A119C709F0 /* RootContainerView.swift in Sources */,
 				AC5DC221871B1CC4A98C1F1D /* SettingsView.swift in Sources */,
 				040799C7CBDF8E488C3C1EEC /* UIHelpers.swift in Sources */,
@@ -365,6 +372,7 @@
 				DF647B71F58B656E0CD88208 /* EchoSelectionEngineTests.swift in Sources */,
 				E7BBE02A57723CEA46A9CE51 /* I18nAndUIHelpersTests.swift in Sources */,
 				C94A4C5AED18205B823DD759 /* MockURLProtocol.swift in Sources */,
+				5326E948A3866E6A426726A2 /* StartupPerformanceTests.swift in Sources */,
 				B2F770105DAED4A3D3451AA3 /* TestFixtures.swift in Sources */,
 				6BECC514D8D71357231EF284 /* ViewSmokeTests.swift in Sources */,
 			);
