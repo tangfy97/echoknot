@@ -1,6 +1,14 @@
 import SwiftUI
 
 struct AddWordView: View {
+    private enum InputField: Hashable {
+        case word
+        case translation
+        case sampleUsage
+        case sampleUsageTranslation
+        case context
+    }
+
     let aiQuotaExceeded: Bool
     let targetLanguage: String
     let locale: AppLocale
@@ -19,6 +27,7 @@ struct AddWordView: View {
     @State private var showAICostPopover = false
     @State private var showCaptureAnimation = false
     @State private var captureAnimationProgress: CGFloat = 0
+    @FocusState private var focusedField: InputField?
 
     private var contextHints: [String] {
         UIHelpers.contextHints(for: locale)
@@ -63,6 +72,7 @@ struct AddWordView: View {
                             .font(.subheadline.weight(.semibold))
                             .textFieldStyle(.plain)
                             .frame(minHeight: 22, alignment: .center)
+                            .focused($focusedField, equals: .word)
 
                         if !word.isEmpty {
                             Button {
@@ -115,11 +125,11 @@ struct AddWordView: View {
 
                 VStack(alignment: .leading, spacing: 14) {
                     fieldLabel(I18n.t(locale, "add_meaning"))
-                    textInput(I18n.t(locale, "add_meaning_placeholder"), text: $translation)
+                    textInput(I18n.t(locale, "add_meaning_placeholder"), text: $translation, field: .translation)
 
                     fieldLabel(I18n.t(locale, "add_sample_sentence"))
-                    textEditorBox(text: $sampleUsage, placeholder: I18n.t(locale, "add_sample_sentence_placeholder"), minHeight: 90)
-                    textInput(I18n.t(locale, "add_sample_translation_placeholder"), text: $sampleUsageTranslation)
+                    textEditorBox(text: $sampleUsage, field: .sampleUsage, placeholder: I18n.t(locale, "add_sample_sentence_placeholder"), minHeight: 90)
+                    textInput(I18n.t(locale, "add_sample_translation_placeholder"), text: $sampleUsageTranslation, field: .sampleUsageTranslation)
                 }
                 .flatCard()
 
@@ -131,7 +141,7 @@ struct AddWordView: View {
                         InfoHintView(label: I18n.t(locale, "add_memory_anchor"), text: I18n.t(locale, "hint_memory_anchor"))
                     }
 
-                    textEditorBox(text: $context, placeholder: I18n.t(locale, "add_memory_anchor_placeholder"), minHeight: 92)
+                    textEditorBox(text: $context, field: .context, placeholder: I18n.t(locale, "add_memory_anchor_placeholder"), minHeight: 92)
 
                     FlowHintLayout(items: contextHints) { hint in
                         Button(hint) {
@@ -174,10 +184,15 @@ struct AddWordView: View {
                     .allowsHitTesting(canCapture)
                     .opacity(isSubmitting ? 0.82 : 1)
                 }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    focusedField = nil
+                }
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
                 .padding(.bottom, 96)
             }
+            .scrollDismissesKeyboard(.interactively)
 
             if showCaptureAnimation {
                 CaptureKnotAnimationView(progress: captureAnimationProgress)
@@ -211,6 +226,7 @@ struct AddWordView: View {
 
     private func submit() {
         guard !isSubmitting else { return }
+        focusedField = nil
         guard let draft = AddWordDraftEngine.buildDraft(
             word: word,
             translation: translation,
@@ -259,7 +275,7 @@ struct AddWordView: View {
     }
 
     @ViewBuilder
-    private func textInput(_ placeholder: String, text: Binding<String>) -> some View {
+    private func textInput(_ placeholder: String, text: Binding<String>, field: InputField) -> some View {
         TextField(
             "",
             text: text,
@@ -268,14 +284,16 @@ struct AddWordView: View {
         )
             .font(.subheadline)
             .textFieldStyle(.plain)
+            .focused($focusedField, equals: field)
             .padding(12)
             .liquidPill(cornerRadius: 14)
     }
 
     @ViewBuilder
-    private func textEditorBox(text: Binding<String>, placeholder: String, minHeight: CGFloat) -> some View {
+    private func textEditorBox(text: Binding<String>, field: InputField, placeholder: String, minHeight: CGFloat) -> some View {
         TextEditor(text: text)
             .font(.subheadline)
+            .focused($focusedField, equals: field)
             .frame(minHeight: minHeight)
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
