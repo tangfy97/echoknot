@@ -8,6 +8,21 @@ final class AppStorageTests: XCTestCase {
         let state: PersistedState
     }
 
+    private struct PrefixCryptor: AppStateCryptor {
+        func encrypt(_ plaintext: Data) throws -> Data {
+            Data(("enc:" + plaintext.base64EncodedString()).utf8)
+        }
+
+        func decrypt(_ payload: Data) throws -> Data {
+            guard let text = String(data: payload, encoding: .utf8),
+                  text.hasPrefix("enc:"),
+                  let decoded = Data(base64Encoded: String(text.dropFirst(4))) else {
+                throw AppStateCryptoError.invalidPayload
+            }
+            return decoded
+        }
+    }
+
     private func makeTempDirectory() throws -> URL {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("echoknot-storage-tests-\(UUID().uuidString)", isDirectory: true)
@@ -112,5 +127,50 @@ final class AppStorageTests: XCTestCase {
         let loaded = await storage.loadAppState()
 
         XCTAssertEqual(loaded.settings.targetLanguage, AppSettings.default.targetLanguage)
+    }
+
+    func testSaveWritesEncryptedPayloadAndRemovesLegacyDefaults() async throws {
+        let defaults = isolatedUserDefaults()
+        let directory = try makeTempDirectory()
+        let storage = AppStorage(
+            userDefaults: defaults,
+            baseDirectoryURL: directory,
+            cryptor: PrefixCryptor()
+        )
+
+        let state = TestFixtures.state(vocab: [TestFixtures.word(word: "secret-word", createdAt: 200)])
+        await storage.saveAppState(state, sequence: 1)
+
+        let primaryURL = directory
+            .appendingPathComponent(AppStorage.storageFolderName, isDirectory: true)
+            .appendingPathComponent(AppStorage.primaryFileName)
+        let diskData = try Data(contentsOf: primaryURL)
+        let diskText = String(data: diskData, encoding: .utf8) ?? ""
+        XCTAssertTrue(diskText.hasPrefix("enc:"))
+        XCTAssertFalse(diskText.contains("secret-word"))
+
+        let defaultsData = try XCTUnwrap(defaults.data(forKey: AppStorage.defaultsKey))
+        let defaultsText = String(data: defaultsData, encoding: .utf8) ?? ""
+        XCTAssertTrue(defaultsText.hasPrefix("enc:"))
+        XCTAssertFalse(defaultsText.contains("secret-word"))
+        XCTAssertNil(defaults.data(forKey: AppStorage.legacyDefaultsKey))
+    }
+
+    func testLoadMigratesPlaintextStateWhenCryptorEnabled() async throws {
+        let defaults = isolatedUserDefaults()
+        let directory = try makeTempDirectory()
+        let cryptor = PrefixCryptor()
+        let storage = AppStorage(
+            userDefaults: defaults,
+            baseDirectoryURL: directory,
+            cryptor: cryptor
+        )
+
+        let state = TestFixtures.state(vocab: [TestFixtures.word(word: "legacy-word", createdAt: 100)])
+        let envelope = Envelope(schemaVersion: 2, savedAtMs: 1234, state: state)
+        defaults.set(try JSONEncoder().encode(envelope), forKey: AppStorage.defaultsKey)
+
+        let loaded = await storage.loadAppState()
+        XCTAssertEqual(loaded, state)
     }
 }

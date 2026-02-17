@@ -33,6 +33,7 @@ actor AppStorage: AppStateStore {
     private let userDefaults: UserDefaults
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
+    private let cryptor: any AppStateCryptor
     private let primaryFileURL: URL?
     private let backupFileURL: URL?
 
@@ -41,12 +42,14 @@ actor AppStorage: AppStateStore {
     init(
         fileManager: FileManager = .default,
         userDefaults: UserDefaults = .standard,
-        baseDirectoryURL: URL? = nil
+        baseDirectoryURL: URL? = nil,
+        cryptor: any AppStateCryptor = AESGCMAppStateCryptor.localDefault
     ) {
         self.fileManager = fileManager
         self.userDefaults = userDefaults
         self.encoder = JSONEncoder()
         self.decoder = JSONDecoder()
+        self.cryptor = cryptor
 
         let urls = Self.resolveStorageURLs(
             fileManager: fileManager,
@@ -56,16 +59,19 @@ actor AppStorage: AppStateStore {
         self.backupFileURL = urls.backup
     }
 
-    nonisolated static func warmStartState(userDefaults: UserDefaults = .standard) -> PersistedState? {
+    nonisolated static func warmStartState(
+        userDefaults: UserDefaults = .standard,
+        cryptor: any AppStateCryptor = AESGCMAppStateCryptor.localDefault
+    ) -> PersistedState? {
         let decoder = JSONDecoder()
 
         if let data = userDefaults.data(forKey: defaultsKey),
-           let state = decodePersistedState(from: data, decoder: decoder) {
+           let state = decodeStateFromStoredData(from: data, decoder: decoder, cryptor: cryptor) {
             return state
         }
 
         if let data = userDefaults.data(forKey: legacyDefaultsKey),
-           let state = decodePersistedState(from: data, decoder: decoder) {
+           let state = decodeStateFromStoredData(from: data, decoder: decoder, cryptor: cryptor) {
             return state
         }
 
@@ -204,15 +210,25 @@ actor AppStorage: AppStateStore {
     private func writeToDefaults(_ state: PersistedState) {
         guard let envelopeData = try? encodeEnvelope(for: state) else { return }
         userDefaults.set(envelopeData, forKey: Self.defaultsKey)
-
-        // Keep legacy shape for one-version rollback compatibility.
-        if let legacyData = try? encoder.encode(state) {
-            userDefaults.set(legacyData, forKey: Self.legacyDefaultsKey)
-        }
+        // Remove older plaintext snapshot key once encrypted storage is available.
+        userDefaults.removeObject(forKey: Self.legacyDefaultsKey)
     }
 
     private func decodeState(from data: Data) -> PersistedState? {
-        Self.decodePersistedState(from: data, decoder: decoder)
+        Self.decodeStateFromStoredData(from: data, decoder: decoder, cryptor: cryptor)
+    }
+
+    private nonisolated static func decodeStateFromStoredData(
+        from data: Data,
+        decoder: JSONDecoder,
+        cryptor: any AppStateCryptor
+    ) -> PersistedState? {
+        // New format: encrypted payload; fallback keeps backward compatibility with plain snapshots.
+        if let decrypted = try? cryptor.decrypt(data),
+           let state = decodePersistedState(from: decrypted, decoder: decoder) {
+            return state
+        }
+        return decodePersistedState(from: data, decoder: decoder)
     }
 
     private nonisolated static func decodePersistedState(from data: Data, decoder: JSONDecoder) -> PersistedState? {
@@ -228,7 +244,13 @@ actor AppStorage: AppStateStore {
             savedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
             state: state
         )
-        return try encoder.encode(envelope)
+        let plain = try encoder.encode(envelope)
+        do {
+            return try cryptor.encrypt(plain)
+        } catch {
+            // Keep persistence reliable even if Keychain is temporarily unavailable.
+            return plain
+        }
     }
 
     private func normalize(_ state: PersistedState?) -> PersistedState {

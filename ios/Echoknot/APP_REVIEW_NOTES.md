@@ -12,14 +12,18 @@ Echoknot helps users capture and review language-learning "knots" (word + meanin
 
 ## Local data handling
 - Knots and app settings are stored locally on device.
-- Primary local store: Application Support JSON snapshot.
+- Primary local store: Application Support JSON snapshot (encrypted at rest with AES-GCM).
 - Resilience fallback: backup JSON snapshot + UserDefaults fallback.
-- Users can export all knots from Settings as JSON.
+- Encryption key is stored in iOS Keychain (device-only, after first unlock).
+- Users can export knots and favorite echos from Settings as JSON.
 
 ## Network usage
 - Core knot capture/review works offline once app is installed.
 - Network is only required for optional AI features.
-- AI provider endpoint used by the app: `https://api.groq.com/openai/v1/chat/completions`.
+- AI provider is configurable:
+  - Groq: `https://api.groq.com/openai/v1/chat/completions`
+  - Alibaba Cloud DashScope (Qwen): `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions`
+- Qwen is IP-gated: the app only routes to Qwen when detected IP country is China (`CN`), otherwise it falls back to Groq.
 - AI actions are explicitly user-triggered:
   - Auto-fill word draft
   - Post-save word expansion
@@ -34,10 +38,10 @@ Echoknot helps users capture and review language-learning "knots" (word + meanin
 2. Add at least one knot from the Add screen.
 3. Open Settings and verify:
    - Data & privacy local-first note
-   - Export all knots button
+   - Export knots + favorite echos button
 4. Open Echo and generate a story after selecting at least 3 knots (AI key/network required).
 
 ## Notes for App Store Connect "Review Notes"
 Use this summary:
 
-"Echoknot is local-first and does not require login. User data is stored on-device. Cloud sync is not enabled in this build. AI features are optional and only run when a user taps AI actions. Users can export all local knots from Settings as structured JSON."
+"Echoknot is local-first and does not require login. User data is stored on-device with encrypted local snapshots. Cloud sync is not enabled in this build. AI features are optional and only run when a user taps AI actions. AI provider is configurable (Groq or Alibaba Cloud Qwen). Users can export local knots and favorite echos from Settings as structured JSON."

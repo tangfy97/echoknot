@@ -17,6 +17,10 @@ This folder contains the native iOS app for Echoknot.
 2. Recovery backup file: `Application Support/echoknot/state.backup.json`
 3. UserDefaults fallback (`echoknot_state_v2`, legacy key `echoknot_state`)
 
+Stored snapshots are encrypted at rest using `AES.GCM.256` before being written to disk/defaults. The symmetric key is kept in iOS Keychain (`AfterFirstUnlockThisDeviceOnly`). Existing plaintext snapshots are still readable and auto-migrate on next save.
+
+Crypto is separated behind `AppStateCryptor` / `AppStateKeyProvider` to support future cloud key management.
+
 Writes are sequence-ordered (`sequence` guard) so stale async saves cannot overwrite newer snapshots.
 
 ### Startup and responsiveness notes
@@ -55,7 +59,7 @@ xcodebuild -project ios/Echoknot/EchoknotIOS.xcodeproj \
 
 See `TESTING.md` for full test strategy, commands, and coverage workflow.
 
-Latest local XCTest run (February 16, 2026): `51` tests passing, app coverage `92.11%`.
+Latest local XCTest run (February 17, 2026): `58` tests passing.
 
 ## Beta release docs
 
@@ -64,3 +68,38 @@ Latest local XCTest run (February 16, 2026): `51` tests passing, app coverage `9
 - `PRIVACY_POLICY.md`
 - `APP_STORE_CONNECT_SUBMISSION_TEMPLATE.md`
 - `TESTING.md`
+
+## AI provider setup (Groq and Qwen)
+
+1. Copy `Config/LocalSecrets.example.xcconfig` to `Config/LocalSecrets.xcconfig`.
+2. Fill credentials in `LocalSecrets.xcconfig` (it is gitignored).
+
+Groq (default):
+
+```xcconfig
+AI_PROVIDER = groq
+GROQ_API_KEY = <your-groq-key>
+GROQ_MODEL = llama-3.1-8b-instant
+```
+
+Alibaba Cloud Qwen (China-friendly):
+
+```xcconfig
+AI_PROVIDER = qwen
+QWEN_API_KEY = <your-dashscope-key>
+QWEN_MODEL = qwen3.5-plus
+QWEN_BASE_URL = https://dashscope.aliyuncs.com/compatible-mode/v1
+```
+
+Optional: set `QWEN_CHAT_COMPLETIONS_URL` to override the full endpoint directly.
+
+Provider gating rule:
+- If `AI_PROVIDER = qwen`, the app uses Qwen only when the detected public IP country is `CN`.
+- If IP is not in China, it automatically falls back to Groq.
+- For testing only, you can set `AI_IP_COUNTRY_CODE_OVERRIDE = CN` (or `US`).
+
+Runtime fallback rule (outside China):
+- Primary provider is Groq.
+- If Groq returns quota/no-response style failures (for example `429` / exhausted credits), the app retries once against Qwen using the Singapore DashScope endpoint:
+  - `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions`
+- The same `QWEN_API_KEY` is used for this fallback path.

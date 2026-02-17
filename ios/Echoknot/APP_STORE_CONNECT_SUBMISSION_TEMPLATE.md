@@ -28,7 +28,8 @@ Last updated: February 16, 2026
 ## App Privacy questionnaire
 Use `PRIVACY_POLICY.md` as source and align disclosures with actual behavior:
 - Local storage of user-created knots/settings
-- Optional network transfer to Groq for user-triggered AI actions
+- Optional network transfer to configured AI provider (Groq or Alibaba Cloud Qwen) for user-triggered AI actions
+- If Qwen is enabled, an IP-country check is used for routing, and Qwen is only used when IP country is China.
 - No mandatory account in current beta
 - No cloud sync in current beta
 

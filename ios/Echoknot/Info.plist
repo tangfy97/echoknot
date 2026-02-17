@@ -18,10 +18,24 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>AI_PROVIDER</key>
+	<string>$(AI_PROVIDER)</string>
+	<key>AI_IP_COUNTRY_CODE_OVERRIDE</key>
+	<string>$(AI_IP_COUNTRY_CODE_OVERRIDE)</string>
 	<key>GROQ_API_KEY</key>
 	<string>$(GROQ_API_KEY)</string>
+	<key>GROQ_CHAT_COMPLETIONS_URL</key>
+	<string>$(GROQ_CHAT_COMPLETIONS_URL)</string>
 	<key>GROQ_MODEL</key>
 	<string>$(GROQ_MODEL)</string>
+	<key>QWEN_API_KEY</key>
+	<string>$(QWEN_API_KEY)</string>
+	<key>QWEN_BASE_URL</key>
+	<string>$(QWEN_BASE_URL)</string>
+	<key>QWEN_CHAT_COMPLETIONS_URL</key>
+	<string>$(QWEN_CHAT_COMPLETIONS_URL)</string>
+	<key>QWEN_MODEL</key>
+	<string>$(QWEN_MODEL)</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>https</string>

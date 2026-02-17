@@ -15,7 +15,7 @@ Last updated: February 16, 2026
 
 - [x] App launches without login and supports local-only usage.
 - [x] Knots and settings persist across launches.
-- [x] Export all knots is available from Settings and generates structured JSON.
+- [x] Export knots + favorite echos is available from Settings and generates structured JSON.
 - [x] Language tags are shown for knots in lists/selectors.
 - [x] Target-language knot words are orange while English translations remain black.
 - [x] Sample sentence rendering is italic with knot-term highlight.
@@ -28,12 +28,14 @@ Last updated: February 16, 2026
 - [x] UserDefaults fallback is maintained for recovery.
 - [x] Saves are sequence-ordered to avoid stale writes overwriting fresh state.
 - [x] Recovery path hydrates best available state source and heals primary storage.
+- [x] Local snapshots are encrypted at rest (AES-GCM) with key material in iOS Keychain.
 
 ## 4. Privacy and network behavior
 
 - [x] Settings includes clear local-first + privacy statement.
 - [x] AI requests are only triggered by user action (auto-fill / expansion / echo generation).
-- [x] AI endpoint is HTTPS (`api.groq.com`).
+- [x] AI endpoints are HTTPS (`api.groq.com` or Alibaba Cloud DashScope OpenAI-compatible endpoint).
+- [x] Qwen routing is IP-gated to China (`CN`) and falls back to Groq outside China.
 - [x] No account or cloud sync is required in this beta.
 - [ ] Publish a hosted privacy policy URL in App Store Connect (use `PRIVACY_POLICY.md` as source text).
 
