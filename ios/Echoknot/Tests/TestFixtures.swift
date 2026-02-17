@@ -27,8 +27,13 @@ enum TestFixtures {
         )
     }
 
-    static func state(vocab: [WordEntry], settings: AppSettings = .default) -> PersistedState {
-        PersistedState(vocab: vocab, settings: settings)
+    static func state(
+        vocab: [WordEntry],
+        settings: AppSettings = .default,
+        recentEchos: [EchoStory] = [],
+        favoriteEchos: [EchoStory] = []
+    ) -> PersistedState {
+        PersistedState(vocab: vocab, settings: settings, recentEchos: recentEchos, favoriteEchos: favoriteEchos)
     }
 }
 

@@ -12,6 +12,8 @@ final class AppController: ObservableObject {
 
     @Published var vocab: [WordEntry] = []
     @Published var settings: AppSettings = .default
+    @Published var recentEchos: [EchoStory] = []
+    @Published var favoriteEchos: [EchoStory] = []
     @Published var showWalkthrough = false
     @Published var currentScreen: Screen = .dashboard
 
@@ -36,6 +38,8 @@ final class AppController: ObservableObject {
         if let initialState {
             self.vocab = initialState.vocab.sorted { $0.createdAt > $1.createdAt }
             self.settings = initialState.settings
+            self.recentEchos = Self.normalizedRecentEchos(initialState.recentEchos)
+            self.favoriteEchos = Self.normalizedFavoriteEchos(initialState.favoriteEchos)
             self.showWalkthrough = !initialState.settings.onboardingSeen
             self.initialized = true
         }
@@ -114,6 +118,46 @@ final class AppController: ObservableObject {
         persist()
     }
 
+    @discardableResult
+    func saveGeneratedEcho(story: String, language: String, selectedWords: [WordEntry]) -> EchoStory {
+        markStateMutation()
+        let parsed = UIHelpers.splitEchoStory(story)
+        let echo = EchoStory(
+            id: UUID().uuidString,
+            language: language,
+            sourceStory: parsed.source,
+            englishStory: parsed.english,
+            selectedWordIDs: selectedWords.map(\.id),
+            selectedWords: selectedWords.map(\.word),
+            createdAt: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+        recentEchos = Self.normalizedRecentEchos([echo] + recentEchos)
+        persist()
+        return echo
+    }
+
+    @discardableResult
+    func toggleFavoriteEcho(id: String) -> Bool {
+        markStateMutation()
+
+        if let index = favoriteEchos.firstIndex(where: { $0.id == id }) {
+            favoriteEchos.remove(at: index)
+            persist()
+            return true
+        }
+
+        guard let candidate = recentEchos.first(where: { $0.id == id }) else {
+            return false
+        }
+        guard favoriteEchos.count < 5 else {
+            return false
+        }
+
+        favoriteEchos = Self.normalizedFavoriteEchos([candidate] + favoriteEchos)
+        persist()
+        return true
+    }
+
     func exportAllKnots() -> URL? {
         let isoFormatter = ISO8601DateFormatter()
         let now = Date()
@@ -128,10 +172,12 @@ final class AppController: ObservableObject {
             }
 
         let snapshot = KnotExportSnapshot(
-            format: "echoknot.export.v1",
+            format: "echoknot.export.v2",
             exportedAt: isoFormatter.string(from: now),
             summary: KnotExportSnapshot.Summary(
                 totalKnots: sortedVocab.count,
+                totalRecentEchos: recentEchos.count,
+                totalFavoriteEchos: favoriteEchos.count,
                 languages: languageCounts
             ),
             settings: settings,
@@ -149,7 +195,33 @@ final class AppController: ObservableObject {
                     capturedAtISO8601: isoFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(entry.createdAt) / 1000)),
                     aiContext: entry.aiExpansion
                 )
-            }
+            },
+            echoes: KnotExportSnapshot.EchoSection(
+                recent: recentEchos.map { echo in
+                    KnotExportSnapshot.ExportedEcho(
+                        id: echo.id,
+                        language: echo.language,
+                        sourceStory: echo.sourceStory,
+                        englishStory: echo.englishStory,
+                        selectedWordIDs: echo.selectedWordIDs,
+                        selectedWords: echo.selectedWords,
+                        createdAtMs: echo.createdAt,
+                        createdAtISO8601: isoFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(echo.createdAt) / 1000))
+                    )
+                },
+                favorites: favoriteEchos.map { echo in
+                    KnotExportSnapshot.ExportedEcho(
+                        id: echo.id,
+                        language: echo.language,
+                        sourceStory: echo.sourceStory,
+                        englishStory: echo.englishStory,
+                        selectedWordIDs: echo.selectedWordIDs,
+                        selectedWords: echo.selectedWords,
+                        createdAtMs: echo.createdAt,
+                        createdAtISO8601: isoFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(echo.createdAt) / 1000))
+                    )
+                }
+            )
         )
 
         let encoder = JSONEncoder()
@@ -175,7 +247,12 @@ final class AppController: ObservableObject {
         guard initialized else { return }
         persistSequence += 1
         let sequence = persistSequence
-        let snapshot = PersistedState(vocab: vocab, settings: settings)
+        let snapshot = PersistedState(
+            vocab: vocab,
+            settings: settings,
+            recentEchos: recentEchos,
+            favoriteEchos: favoriteEchos
+        )
         Task { [stateStore] in
             await stateStore.saveAppState(snapshot, sequence: sequence)
         }
@@ -185,7 +262,12 @@ final class AppController: ObservableObject {
         guard initialized else { return }
         persistSequence += 1
         let sequence = persistSequence
-        let snapshot = PersistedState(vocab: vocab, settings: settings)
+        let snapshot = PersistedState(
+            vocab: vocab,
+            settings: settings,
+            recentEchos: recentEchos,
+            favoriteEchos: favoriteEchos
+        )
         await stateStore.saveAppState(snapshot, sequence: sequence)
     }
 
@@ -194,6 +276,8 @@ final class AppController: ObservableObject {
         if !didMutateBeforeHydration {
             vocab = state.vocab.sorted { $0.createdAt > $1.createdAt }
             settings = state.settings
+            recentEchos = Self.normalizedRecentEchos(state.recentEchos)
+            favoriteEchos = Self.normalizedFavoriteEchos(state.favoriteEchos)
             if !state.settings.onboardingSeen {
                 showWalkthrough = true
             }
@@ -206,11 +290,38 @@ final class AppController: ObservableObject {
             didMutateBeforeHydration = true
         }
     }
+
+    private static func normalizedRecentEchos(_ echos: [EchoStory]) -> [EchoStory] {
+        normalizedUniqueEchos(echos, maxCount: 3)
+    }
+
+    private static func normalizedFavoriteEchos(_ echos: [EchoStory]) -> [EchoStory] {
+        normalizedUniqueEchos(echos, maxCount: 5)
+    }
+
+    private static func normalizedUniqueEchos(_ echos: [EchoStory], maxCount: Int) -> [EchoStory] {
+        let sorted = echos.sorted { $0.createdAt > $1.createdAt }
+        var seen = Set<String>()
+        var unique: [EchoStory] = []
+
+        for echo in sorted {
+            guard !seen.contains(echo.id) else { continue }
+            seen.insert(echo.id)
+            unique.append(echo)
+            if unique.count == maxCount {
+                break
+            }
+        }
+
+        return unique
+    }
 }
 
 private struct KnotExportSnapshot: Codable {
     struct Summary: Codable {
         let totalKnots: Int
+        let totalRecentEchos: Int
+        let totalFavoriteEchos: Int
         let languages: [LanguageSummary]
     }
 
@@ -233,9 +344,26 @@ private struct KnotExportSnapshot: Codable {
         let aiContext: WordEntry.AIExpansion?
     }
 
+    struct ExportedEcho: Codable {
+        let id: String
+        let language: String
+        let sourceStory: String
+        let englishStory: String
+        let selectedWordIDs: [String]
+        let selectedWords: [String]
+        let createdAtMs: Int64
+        let createdAtISO8601: String
+    }
+
+    struct EchoSection: Codable {
+        let recent: [ExportedEcho]
+        let favorites: [ExportedEcho]
+    }
+
     let format: String
     let exportedAt: String
     let summary: Summary
     let settings: AppSettings
     let knots: [ExportedKnot]
+    let echoes: EchoSection
 }

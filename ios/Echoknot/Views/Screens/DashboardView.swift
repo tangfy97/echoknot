@@ -170,31 +170,27 @@ struct DashboardView: View {
 
             ForEach(entries) { entry in
                 HStack(spacing: 10) {
-                    Button {
-                        selectedEntry = entry
-                    } label: {
+                    VStack(alignment: .leading, spacing: 5) {
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                KnotLinkedPairView(
-                                    source: entry.word,
-                                    target: entry.translation,
-                                    sourceFont: .subheadline.weight(.semibold),
-                                    targetFont: .subheadline.weight(.semibold),
-                                    sourceColor: AppTheme.orange,
-                                    targetColor: AppTheme.textPrimary,
-                                    lineLimit: 1,
-                                    symbolSize: 12
-                                )
-                                languageBadge(for: entry)
-                            }
-                            Text("\((entry.context?.isEmpty == false ? entry.context! : I18n.t(locale, "no_memory_anchor"))) · \(UIHelpers.formatTime(entry.createdAt, locale: locale))")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textSecondary)
-                                .lineLimit(1)
+                            KnotLinkedPairView(
+                                source: entry.word,
+                                target: entry.translation,
+                                sourceFont: .subheadline.weight(.semibold),
+                                targetFont: .subheadline.weight(.semibold),
+                                sourceColor: AppTheme.orange,
+                                targetColor: AppTheme.textPrimary,
+                                lineLimit: 1,
+                                symbolSize: 12
+                            )
+                            languageBadge(for: entry)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Text("\((entry.context?.isEmpty == false ? entry.context! : I18n.t(locale, "no_memory_anchor"))) · \(UIHelpers.formatTime(entry.createdAt, locale: locale))")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(1)
                     }
-                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                     iconButton(systemName: "eye") {
                         selectedEntry = entry
@@ -211,6 +207,10 @@ struct DashboardView: View {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .stroke(Color.white.opacity(0.62), lineWidth: 1)
                 )
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    selectedEntry = entry
+                }
             }
         }
     }

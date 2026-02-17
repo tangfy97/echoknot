@@ -4,41 +4,73 @@ struct EchoView: View {
     let vocab: [WordEntry]
     let aiQuotaExceeded: Bool
     let targetLanguage: String
+    let recentEchos: [EchoStory]
+    let favoriteEchos: [EchoStory]
     let locale: AppLocale
     let onQuotaExceeded: () -> Void
+    let onSaveGeneratedEcho: (String, String, [WordEntry]) -> EchoStory
+    let onToggleFavoriteEcho: (String) -> Bool
 
-    @State private var story: String?
+    @State private var activeEcho: EchoStory?
     @State private var loading = false
     @State private var selected: Set<String> = []
     @State private var showCostPopover = false
     @State private var orderedEntries: [WordEntry] = []
     @State private var entriesByID: [String: WordEntry] = [:]
     @State private var topAnchors: [String] = []
+    @State private var favoriteStatusText: String?
 
     init(
         vocab: [WordEntry],
         aiQuotaExceeded: Bool,
         targetLanguage: String,
+        recentEchos: [EchoStory] = [],
+        favoriteEchos: [EchoStory] = [],
         locale: AppLocale,
         onQuotaExceeded: @escaping () -> Void,
+        onSaveGeneratedEcho: @escaping (String, String, [WordEntry]) -> EchoStory = { story, language, selectedWords in
+            let parsed = UIHelpers.splitEchoStory(story)
+            return EchoView.makePreviewEcho(
+                id: UUID().uuidString,
+                language: language,
+                sourceStory: parsed.source,
+                englishStory: parsed.english,
+                selectedWordIDs: selectedWords.map(\.id),
+                selectedWords: selectedWords.map(\.word)
+            )
+        },
+        onToggleFavoriteEcho: @escaping (String) -> Bool = { _ in false },
+        initialEcho: EchoStory? = nil,
         initialStory: String? = nil,
         initialSelected: Set<String> = []
     ) {
         self.vocab = vocab
         self.aiQuotaExceeded = aiQuotaExceeded
         self.targetLanguage = targetLanguage
+        self.recentEchos = recentEchos
+        self.favoriteEchos = favoriteEchos
         self.locale = locale
         self.onQuotaExceeded = onQuotaExceeded
-        _story = State(initialValue: initialStory)
+        self.onSaveGeneratedEcho = onSaveGeneratedEcho
+        self.onToggleFavoriteEcho = onToggleFavoriteEcho
+        if let initialEcho {
+            _activeEcho = State(initialValue: initialEcho)
+        } else if let initialStory {
+            let parsed = UIHelpers.splitEchoStory(initialStory)
+            _activeEcho = State(initialValue: Self.makePreviewEcho(
+                id: "preview-\(UUID().uuidString)",
+                language: targetLanguage,
+                sourceStory: parsed.source,
+                englishStory: parsed.english
+            ))
+        } else {
+            _activeEcho = State(initialValue: nil)
+        }
         _selected = State(initialValue: initialSelected)
     }
 
     private var selectedWords: [WordEntry] {
         EchoSelectionEngine.selectedWords(from: selected, orderedEntries: orderedEntries)
-    }
-
-    private var selectedLanguages: Set<String> {
-        EchoSelectionEngine.selectedLanguages(from: selectedWords)
     }
 
     private var activeSelectionLanguage: String? {
@@ -54,12 +86,22 @@ struct EchoView: View {
     }
 
     private var parsedStory: (source: String, english: String)? {
-        guard let story else { return nil }
-        return UIHelpers.splitEchoStory(story)
+        guard let activeEcho else { return nil }
+        return (activeEcho.sourceStory, activeEcho.englishStory)
     }
 
     private var canGenerate: Bool {
         !(aiQuotaExceeded || loading || selectedWords.count < 3 || hasMixedLanguageSelection)
+    }
+
+    private var activeEchoIsFavorite: Bool {
+        guard let activeEcho else { return false }
+        return favoriteEchos.contains(where: { $0.id == activeEcho.id })
+    }
+
+    private var canToggleActiveFavorite: Bool {
+        guard let activeEcho else { return false }
+        return recentEchos.contains(where: { $0.id == activeEcho.id }) || favoriteEchos.contains(where: { $0.id == activeEcho.id })
     }
 
     var body: some View {
@@ -146,6 +188,27 @@ struct EchoView: View {
                 }
                 .flatCard()
 
+                if !favoriteEchos.isEmpty || !recentEchos.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        if !favoriteEchos.isEmpty {
+                            savedEchoSection(
+                                title: I18n.t(locale, "echo_favorites"),
+                                echos: favoriteEchos,
+                                showFavoriteMarker: true
+                            )
+                        }
+
+                        if !recentEchos.isEmpty {
+                            savedEchoSection(
+                                title: I18n.t(locale, "echo_recent_stories"),
+                                echos: recentEchos,
+                                showFavoriteMarker: false
+                            )
+                        }
+                    }
+                    .flatCard()
+                }
+
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
                         Button {
@@ -200,6 +263,42 @@ struct EchoView: View {
 
                     if let parsedStory {
                         VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                if let activeEcho {
+                                    Text(UIHelpers.learningLanguageLabel(activeEcho.language, locale: locale))
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .liquidPill(cornerRadius: 999)
+                                }
+
+                                Spacer()
+
+                                if let activeEcho, canToggleActiveFavorite {
+                                    Button {
+                                        toggleFavorite(activeEcho.id)
+                                    } label: {
+                                        Label(
+                                            activeEchoIsFavorite ? I18n.t(locale, "echo_unfavorite") : I18n.t(locale, "echo_favorite"),
+                                            systemImage: activeEchoIsFavorite ? "star.fill" : "star"
+                                        )
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(activeEchoIsFavorite ? AppTheme.orangeStrong : AppTheme.textPrimary)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 7)
+                                        .liquidPill(cornerRadius: 999)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+
+                            if let favoriteStatusText {
+                                Text(favoriteStatusText)
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.textSecondary)
+                            }
+
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(I18n.t(locale, "echo_story_heading").uppercased())
                                     .font(.caption2.weight(.semibold))
@@ -228,9 +327,17 @@ struct EchoView: View {
         }
         .onAppear {
             rebuildCaches()
+            if activeEcho == nil {
+                activeEcho = recentEchos.first
+            }
         }
         .onChange(of: vocab) { _, _ in
             rebuildCaches()
+        }
+        .onChange(of: recentEchos) { _, _ in
+            if activeEcho == nil {
+                activeEcho = recentEchos.first
+            }
         }
     }
 
@@ -296,6 +403,66 @@ struct EchoView: View {
         EchoSelectionEngine.singleLanguageSelection(from: candidates, limit: limit, preferredLanguage: preferredLanguage)
     }
 
+    @ViewBuilder
+    private func savedEchoSection(title: String, echos: [EchoStory], showFavoriteMarker: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.headline)
+
+            ForEach(echos) { echo in
+                Button {
+                    activeEcho = echo
+                    favoriteStatusText = nil
+                } label: {
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(UIHelpers.learningLanguageLabel(echo.language, locale: locale))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .liquidPill(cornerRadius: 999)
+
+                            Text(UIHelpers.formatDate(echo.createdAt, locale: locale))
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+
+                            Spacer()
+
+                            if showFavoriteMarker {
+                                Image(systemName: "star.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(AppTheme.orangeStrong)
+                            }
+                        }
+
+                        Text(echo.sourceStory)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .lineLimit(2)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(activeEcho?.id == echo.id ? AppTheme.orange : AppTheme.cardBorder, lineWidth: activeEcho?.id == echo.id ? 1.3 : 1)
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func toggleFavorite(_ echoID: String) {
+        let didToggle = onToggleFavoriteEcho(echoID)
+        if didToggle {
+            favoriteStatusText = nil
+            return
+        }
+        favoriteStatusText = I18n.t(locale, "echo_favorite_limit")
+    }
+
     @MainActor
     private func generate() async {
         guard !loading, !aiQuotaExceeded, selectedWords.count >= 3, !hasMixedLanguageSelection else { return }
@@ -305,15 +472,47 @@ struct EchoView: View {
         do {
             let words = Array(selectedWords.prefix(8))
             let language = activeSelectionLanguage ?? targetLanguage
-            story = try await AIService.generateEchoStory(words: words, targetLanguage: language)
+            let generatedStory = try await AIService.generateEchoStory(words: words, targetLanguage: language)
+            activeEcho = onSaveGeneratedEcho(generatedStory, language, words)
+            favoriteStatusText = nil
         } catch {
+            let language = activeSelectionLanguage ?? targetLanguage
             if AIService.isQuotaExceededError(error) {
                 onQuotaExceeded()
-                story = I18n.t(locale, "echo_story_paused")
+                activeEcho = Self.makePreviewEcho(
+                    id: "status-\(UUID().uuidString)",
+                    language: language,
+                    sourceStory: I18n.t(locale, "echo_story_paused"),
+                    englishStory: ""
+                )
             } else {
-                story = I18n.t(locale, "echo_story_failed")
+                activeEcho = Self.makePreviewEcho(
+                    id: "status-\(UUID().uuidString)",
+                    language: language,
+                    sourceStory: I18n.t(locale, "echo_story_failed"),
+                    englishStory: ""
+                )
             }
         }
+    }
+
+    private static func makePreviewEcho(
+        id: String,
+        language: String,
+        sourceStory: String,
+        englishStory: String,
+        selectedWordIDs: [String] = [],
+        selectedWords: [String] = []
+    ) -> EchoStory {
+        EchoStory(
+            id: id,
+            language: language,
+            sourceStory: sourceStory,
+            englishStory: englishStory,
+            selectedWordIDs: selectedWordIDs,
+            selectedWords: selectedWords,
+            createdAt: Int64(Date().timeIntervalSince1970 * 1000)
+        )
     }
 
     @ViewBuilder

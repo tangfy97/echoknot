@@ -95,8 +95,13 @@ struct RootContainerView: View {
                 vocab: controller.vocab,
                 aiQuotaExceeded: controller.settings.aiQuotaExceeded,
                 targetLanguage: controller.settings.targetLanguage,
+                recentEchos: controller.recentEchos,
+                favoriteEchos: controller.favoriteEchos,
                 locale: controller.locale,
-                onQuotaExceeded: controller.markAIQuotaExceeded
+                onQuotaExceeded: controller.markAIQuotaExceeded,
+                onSaveGeneratedEcho: controller.saveGeneratedEcho,
+                onToggleFavoriteEcho: controller.toggleFavoriteEcho,
+                initialEcho: controller.recentEchos.first(where: { $0.language == controller.settings.targetLanguage }) ?? controller.recentEchos.first
             )
         case .settings:
             SettingsView(
@@ -105,6 +110,7 @@ struct RootContainerView: View {
                 showStoryCard: controller.settings.showStoryCard,
                 showReliabilityNote: !controller.settings.reliabilityNotesSeen,
                 knotCount: controller.vocab.count,
+                favoriteEchoCount: controller.favoriteEchos.count,
                 onSaveLanguage: { lang in
                     controller.updateSettings { $0.targetLanguage = lang }
                 },

@@ -96,7 +96,9 @@ struct KnotDetailSheet: View {
                 }
                 .buttonStyle(.plain)
             }
-            .padding(16)
+            .padding(.top, 24)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
         }
         .confirmationDialog(
             I18n.t(locale, "confirm_delete"),

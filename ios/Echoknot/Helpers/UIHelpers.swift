@@ -7,9 +7,6 @@ enum UIHelpers {
         "Korean", "Italian", "Portuguese", "Chinese", "Norwegian"
     ]
 
-    private static let formatterQueue = DispatchQueue(label: "echoknot.uihelpers.formatters")
-    private static var dateFormatterCache: [String: DateFormatter] = [:]
-    private static var timeFormatterCache: [String: DateFormatter] = [:]
     private static let learningLanguageLabels: [String: (en: String, zhCN: String, zhTW: String)] = [
         "Dutch": ("Dutch", "荷兰语", "荷蘭語"),
         "Spanish": ("Spanish", "西班牙语", "西班牙語"),
@@ -35,44 +32,14 @@ enum UIHelpers {
         "Norwegian": "🇳🇴"
     ]
 
-    static func formatDate(_ timestamp: Int64, locale: AppLocale) -> String {
+    static func formatDate(_ timestamp: Int64, locale _: AppLocale) -> String {
         let date = Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
-        return formatterQueue.sync {
-            let localeKey = locale.rawValue
-            let formatter: DateFormatter
-
-            if let cached = dateFormatterCache[localeKey] {
-                formatter = cached
-            } else {
-                let fresh = DateFormatter()
-                fresh.locale = Locale(identifier: localeKey)
-                fresh.dateFormat = DateFormatter.dateFormat(fromTemplate: "MMM d, yyyy", options: 0, locale: fresh.locale)
-                dateFormatterCache[localeKey] = fresh
-                formatter = fresh
-            }
-
-            return formatter.string(from: date)
-        }
+        return date.formatted(date: .numeric, time: .omitted)
     }
 
-    static func formatTime(_ timestamp: Int64, locale: AppLocale) -> String {
+    static func formatTime(_ timestamp: Int64, locale _: AppLocale) -> String {
         let date = Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
-        return formatterQueue.sync {
-            let localeKey = locale.rawValue
-            let formatter: DateFormatter
-
-            if let cached = timeFormatterCache[localeKey] {
-                formatter = cached
-            } else {
-                let fresh = DateFormatter()
-                fresh.locale = Locale(identifier: localeKey)
-                fresh.timeStyle = .short
-                timeFormatterCache[localeKey] = fresh
-                formatter = fresh
-            }
-
-            return formatter.string(from: date)
-        }
+        return date.formatted(date: .omitted, time: .shortened)
     }
 
     static func getAnchor(_ entry: WordEntry) -> String {

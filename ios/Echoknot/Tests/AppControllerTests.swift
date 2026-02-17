@@ -228,12 +228,22 @@ final class AppControllerTests: XCTestCase {
     @MainActor
     func testExportAllKnotsProducesStructuredJSONFile() async throws {
         let store = MockStateStore(loadStateResult: .default)
+        let favoriteEcho = EchoStory(
+            id: "echo-1",
+            language: "Norwegian",
+            sourceStory: "Det var koselig.",
+            englishStory: "It was cozy.",
+            selectedWordIDs: ["n1"],
+            selectedWords: ["koselig"],
+            createdAt: 200
+        )
         let state = TestFixtures.state(
             vocab: [
                 TestFixtures.word(id: "n1", word: "koselig", translation: "cozy", context: "Home", language: "Norwegian", createdAt: 100),
                 TestFixtures.word(id: "d1", word: "gezellig", translation: "cozy", context: "Cafe", language: "Dutch", createdAt: 200)
             ],
-            settings: .default
+            settings: .default,
+            favoriteEchos: [favoriteEcho]
         )
 
         let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: state)
@@ -248,11 +258,16 @@ final class AppControllerTests: XCTestCase {
         let format = json?["format"] as? String
         let summary = json?["summary"] as? [String: Any]
         let totalKnots = summary?["totalKnots"] as? Int
+        let totalFavoriteEchos = summary?["totalFavoriteEchos"] as? Int
         let knots = json?["knots"] as? [[String: Any]]
+        let echoes = json?["echoes"] as? [String: Any]
+        let favorites = echoes?["favorites"] as? [[String: Any]]
 
-        XCTAssertEqual(format, "echoknot.export.v1")
+        XCTAssertEqual(format, "echoknot.export.v2")
         XCTAssertEqual(totalKnots, 2)
+        XCTAssertEqual(totalFavoriteEchos, 1)
         XCTAssertEqual(knots?.count, 2)
+        XCTAssertEqual(favorites?.count, 1)
     }
 
     @MainActor
@@ -269,5 +284,48 @@ final class AppControllerTests: XCTestCase {
         let saves = await store.recordedSaves()
         XCTAssertEqual(saves.count, 1)
         XCTAssertEqual(saves.first?.state.vocab.first?.word, "flush")
+    }
+
+    @MainActor
+    func testSaveGeneratedEchoKeepsOnlyRecentThreeAndPersists() async {
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: .default)
+        let word = TestFixtures.word(id: "w1", word: "koselig", language: "Norwegian", createdAt: 1)
+
+        controller.saveGeneratedEcho(story: "Story A\n\nEnglish:\nA", language: "Norwegian", selectedWords: [word])
+        controller.saveGeneratedEcho(story: "Story B\n\nEnglish:\nB", language: "Norwegian", selectedWords: [word])
+        controller.saveGeneratedEcho(story: "Story C\n\nEnglish:\nC", language: "Norwegian", selectedWords: [word])
+        controller.saveGeneratedEcho(story: "Story D\n\nEnglish:\nD", language: "Norwegian", selectedWords: [word])
+
+        await waitUntil {
+            await store.recordedSaves().count >= 4
+        }
+
+        XCTAssertEqual(controller.recentEchos.count, 3)
+        XCTAssertEqual(controller.recentEchos.map(\.sourceStory), ["Story D", "Story C", "Story B"])
+    }
+
+    @MainActor
+    func testToggleFavoriteEchoAllowsMaxFive() async {
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: .default)
+        let word = TestFixtures.word(id: "w1", word: "koselig", language: "Norwegian", createdAt: 1)
+
+        var echoes: [EchoStory] = []
+        for index in 0..<6 {
+            let echo = controller.saveGeneratedEcho(
+                story: "Story \(index)\n\nEnglish:\n\(index)",
+                language: "Norwegian",
+                selectedWords: [word]
+            )
+            echoes.append(echo)
+
+            if index < 5 {
+                XCTAssertTrue(controller.toggleFavoriteEcho(id: echo.id))
+            }
+        }
+
+        XCTAssertFalse(controller.toggleFavoriteEcho(id: echoes[5].id))
+        XCTAssertEqual(controller.favoriteEchos.count, 5)
     }
 }

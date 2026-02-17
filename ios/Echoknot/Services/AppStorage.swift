@@ -237,6 +237,8 @@ actor AppStorage: AppStateStore {
         let language = UIHelpers.learningLanguageOptions.contains(state.settings.targetLanguage)
             ? state.settings.targetLanguage
             : AppSettings.default.targetLanguage
+        let normalizedRecentEchos = normalizedUniqueEchos(state.recentEchos, maxCount: 3)
+        let normalizedFavoriteEchos = normalizedUniqueEchos(state.favoriteEchos, maxCount: 5)
 
         return PersistedState(
             vocab: state.vocab,
@@ -248,7 +250,26 @@ actor AppStorage: AppStateStore {
                 showStoryCard: state.settings.showStoryCard,
                 reliabilityNotesSeen: state.settings.reliabilityNotesSeen,
                 appLanguage: state.settings.appLanguage
-            )
+            ),
+            recentEchos: normalizedRecentEchos,
+            favoriteEchos: normalizedFavoriteEchos
         )
+    }
+
+    private func normalizedUniqueEchos(_ echos: [EchoStory], maxCount: Int) -> [EchoStory] {
+        let sorted = echos.sorted { $0.createdAt > $1.createdAt }
+        var seen = Set<String>()
+        var unique: [EchoStory] = []
+
+        for echo in sorted {
+            guard !seen.contains(echo.id) else { continue }
+            seen.insert(echo.id)
+            unique.append(echo)
+            if unique.count == maxCount {
+                break
+            }
+        }
+
+        return unique
     }
 }

@@ -7,6 +7,7 @@ struct SettingsView: View {
     let showStoryCard: Bool
     let showReliabilityNote: Bool
     let knotCount: Int
+    let favoriteEchoCount: Int
     let onSaveLanguage: (String) -> Void
     let onToggleRecentPreview: (Bool) -> Void
     let onToggleStoryCard: (Bool) -> Void
@@ -170,7 +171,10 @@ struct SettingsView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "square.and.arrow.up")
                                 .font(.system(size: 14, weight: .semibold))
-                            Text(I18n.t(locale, "settings_export_button", ["count": knotCount]))
+                            Text(I18n.t(locale, "settings_export_button", [
+                                "knotCount": knotCount,
+                                "echoCount": favoriteEchoCount
+                            ]))
                                 .font(.subheadline.weight(.semibold))
                         }
                         .padding(.horizontal, 14)
@@ -179,9 +183,9 @@ struct SettingsView: View {
                         .liquidPill(cornerRadius: 12)
                     }
                     .buttonStyle(.plain)
-                    .disabled(knotCount == 0)
+                    .disabled(knotCount == 0 && favoriteEchoCount == 0)
 
-                    if knotCount == 0 {
+                    if knotCount == 0 && favoriteEchoCount == 0 {
                         Text(I18n.t(locale, "settings_export_empty"))
                             .font(.caption)
                             .foregroundStyle(AppTheme.textSecondary)
@@ -291,7 +295,7 @@ struct SettingsView: View {
     }
 
     private func exportKnots() {
-        guard knotCount > 0 else { return }
+        guard knotCount > 0 || favoriteEchoCount > 0 else { return }
         guard let fileURL = onExportKnots() else {
             showExportError = true
             return

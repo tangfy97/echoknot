@@ -107,6 +107,7 @@ final class ViewSmokeTests: XCTestCase {
             showStoryCard: true,
             showReliabilityNote: true,
             knotCount: sampleEntries.count,
+            favoriteEchoCount: 1,
             onSaveLanguage: { _ in },
             onToggleRecentPreview: { _ in },
             onToggleStoryCard: { _ in },

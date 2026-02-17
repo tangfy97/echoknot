@@ -30,6 +30,35 @@ struct AppSettings: Codable, Equatable, Sendable {
 struct PersistedState: Codable, Equatable, Sendable {
     var vocab: [WordEntry]
     var settings: AppSettings
+    var recentEchos: [EchoStory]
+    var favoriteEchos: [EchoStory]
 
-    static let `default` = PersistedState(vocab: [], settings: .default)
+    init(
+        vocab: [WordEntry],
+        settings: AppSettings,
+        recentEchos: [EchoStory] = [],
+        favoriteEchos: [EchoStory] = []
+    ) {
+        self.vocab = vocab
+        self.settings = settings
+        self.recentEchos = recentEchos
+        self.favoriteEchos = favoriteEchos
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case vocab
+        case settings
+        case recentEchos
+        case favoriteEchos
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        vocab = try container.decodeIfPresent([WordEntry].self, forKey: .vocab) ?? []
+        settings = try container.decodeIfPresent(AppSettings.self, forKey: .settings) ?? .default
+        recentEchos = try container.decodeIfPresent([EchoStory].self, forKey: .recentEchos) ?? []
+        favoriteEchos = try container.decodeIfPresent([EchoStory].self, forKey: .favoriteEchos) ?? []
+    }
+
+    static let `default` = PersistedState(vocab: [], settings: .default, recentEchos: [], favoriteEchos: [])
 }
