@@ -15,7 +15,7 @@ struct SettingsView: View {
     let onHideStoryCard: () -> Void
     let onDismissReliabilityNote: () -> Void
     let onSaveAppLanguage: (AppLanguagePreference) -> Void
-    let onExportKnots: () -> URL?
+    let onExportKnots: (AppController.ExportFormat) -> URL?
 
     @State private var exportShareItem: ExportShareItem?
     @State private var showExportError = false
@@ -46,6 +46,8 @@ struct SettingsView: View {
                     Button(I18n.t(locale, "lang_zh_cn")) { onSaveAppLanguage(.zhCN) }
                     Button(I18n.t(locale, "lang_zh_tw")) { onSaveAppLanguage(.zhTW) }
                 }
+
+                exportCard
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text(I18n.t(locale, "settings_dashboard_layout"))
@@ -157,49 +159,13 @@ struct SettingsView: View {
                 }
                 .flatCard()
 
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(I18n.t(locale, "settings_export_title"))
-                        .font(.headline)
-
-                    Text(I18n.t(locale, "settings_export_body"))
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
-
-                    Button {
-                        exportKnots()
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.system(size: 14, weight: .semibold))
-                            Text(I18n.t(locale, "settings_export_button", [
-                                "knotCount": knotCount,
-                                "echoCount": favoriteEchoCount
-                            ]))
-                                .font(.subheadline.weight(.semibold))
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .liquidPill(cornerRadius: 12)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(knotCount == 0 && favoriteEchoCount == 0)
-
-                    if knotCount == 0 && favoriteEchoCount == 0 {
-                        Text(I18n.t(locale, "settings_export_empty"))
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                }
-                .flatCard()
-
                 AppFooterView(locale: locale)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 4)
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
-            .padding(.bottom, 96)
+            .padding(.bottom, 24)
         }
         .sheet(item: $exportShareItem) { item in
             ShareSheet(activityItems: [item.url])
@@ -259,6 +225,58 @@ struct SettingsView: View {
         .liquidPill(cornerRadius: 12)
     }
 
+    private var exportCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(I18n.t(locale, "settings_export_title"))
+                .font(.headline)
+
+            Text(I18n.t(locale, "settings_export_body"))
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textSecondary)
+
+            VStack(alignment: .leading, spacing: 8) {
+                exportFormatButton(
+                    title: I18n.t(locale, "settings_export_json_button"),
+                    systemImage: "doc.text",
+                    format: .json
+                )
+                exportFormatButton(
+                    title: I18n.t(locale, "settings_export_pdf_button"),
+                    systemImage: "doc.richtext",
+                    format: .pdf
+                )
+            }
+
+            if knotCount == 0 && favoriteEchoCount == 0 {
+                Text(I18n.t(locale, "settings_export_empty"))
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+        }
+        .flatCard()
+    }
+
+    @ViewBuilder
+    private func exportFormatButton(title: String, systemImage: String, format: AppController.ExportFormat) -> some View {
+        Button {
+            exportKnots(format)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 14, weight: .semibold))
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .foregroundStyle(AppTheme.textPrimary)
+            .liquidPill(cornerRadius: 12)
+        }
+        .buttonStyle(.plain)
+        .disabled(knotCount == 0 && favoriteEchoCount == 0)
+    }
+
     private var learningLanguageTitle: String {
         switch locale {
         case .en:
@@ -294,9 +312,9 @@ struct SettingsView: View {
         }
     }
 
-    private func exportKnots() {
+    private func exportKnots(_ format: AppController.ExportFormat) {
         guard knotCount > 0 || favoriteEchoCount > 0 else { return }
-        guard let fileURL = onExportKnots() else {
+        guard let fileURL = onExportKnots(format) else {
             showExportError = true
             return
         }

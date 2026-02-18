@@ -17,7 +17,7 @@ struct EchoView: View {
     @State private var showCostPopover = false
     @State private var orderedEntries: [WordEntry] = []
     @State private var entriesByID: [String: WordEntry] = [:]
-    @State private var topAnchors: [String] = []
+    @State private var expandedChooseKnots = false
     @State private var favoriteStatusText: String?
 
     init(
@@ -90,6 +90,17 @@ struct EchoView: View {
         return (activeEcho.sourceStory, activeEcho.englishStory)
     }
 
+    private var visibleEntries: [WordEntry] {
+        if expandedChooseKnots {
+            return orderedEntries
+        }
+        return Array(orderedEntries.prefix(5))
+    }
+
+    private var canToggleChooseKnots: Bool {
+        orderedEntries.count > 5
+    }
+
     private var canGenerate: Bool {
         !(aiQuotaExceeded || loading || selectedWords.count < 3 || hasMixedLanguageSelection)
     }
@@ -126,19 +137,32 @@ struct EchoView: View {
                         quickButton(I18n.t(locale, "echo_recent5"), action: selectRecent)
                         quickButton(I18n.t(locale, "echo_yesterday"), action: selectYesterday)
                         quickButton(I18n.t(locale, "echo_random5"), action: selectRandom)
-                        ForEach(Array(topAnchors.prefix(2)), id: \.self) { anchor in
-                            quickButton(I18n.t(locale, "echo_anchor_prefix", ["anchor": anchor]), isAnchor: true) {
-                                selectByAnchor(anchor)
-                            }
-                        }
                     }
                 }
                 .flatCard()
 
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text(I18n.t(locale, "echo_choose_knots"))
-                            .font(.headline)
+                        HStack(spacing: 6) {
+                            Text(I18n.t(locale, "echo_choose_knots"))
+                                .font(.headline)
+                            if canToggleChooseKnots {
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.18)) {
+                                        expandedChooseKnots.toggle()
+                                    }
+                                } label: {
+                                    Image(systemName: expandedChooseKnots ? "chevron.up" : "chevron.down")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 6)
+                                        .liquidPill(cornerRadius: 8)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(I18n.t(locale, "echo_toggle_list"))
+                            }
+                        }
                         Spacer()
                         Text(I18n.t(locale, "echo_selected_count", ["count": selectedWords.count]))
                             .font(.subheadline)
@@ -146,7 +170,7 @@ struct EchoView: View {
                     }
 
                     LazyVStack(spacing: 8) {
-                        ForEach(orderedEntries) { entry in
+                        ForEach(visibleEntries) { entry in
                             let checked = selected.contains(entry.id)
                             let lockedOut = activeSelectionLanguage != nil && entry.language != activeSelectionLanguage
                             Button {
@@ -323,7 +347,7 @@ struct EchoView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
-            .padding(.bottom, 96)
+            .padding(.bottom, 24)
         }
         .onAppear {
             rebuildCaches()
@@ -383,20 +407,13 @@ struct EchoView: View {
         )
     }
 
-    private func selectByAnchor(_ anchor: String) {
-        let candidates = orderedEntries.filter { UIHelpers.getAnchor($0) == anchor }
-        selected = singleLanguageSelection(
-            from: candidates,
-            limit: 8,
-            preferredLanguage: activeSelectionLanguage ?? targetLanguage
-        )
-    }
-
     private func rebuildCaches() {
         orderedEntries = vocab
         entriesByID = EchoSelectionEngine.entriesByID(vocab)
         selected = selected.intersection(Set(vocab.map(\.id)))
-        topAnchors = EchoSelectionEngine.topAnchors(from: vocab)
+        if orderedEntries.count <= 5 {
+            expandedChooseKnots = false
+        }
     }
 
     private func singleLanguageSelection(from candidates: [WordEntry], limit: Int, preferredLanguage: String? = nil) -> Set<String> {

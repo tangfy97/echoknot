@@ -8,44 +8,10 @@ struct RootContainerView: View {
             background
 
             currentScreenView
+                .safeAreaPadding(.top, 4)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
 
-            VStack {
-                Spacer()
-                AppNavigationBar(screen: $controller.currentScreen, locale: controller.locale)
-            }
-            .ignoresSafeArea(edges: .bottom)
-
-            VStack {
-                Spacer()
-                HStack {
-                    Spacer()
-                    Button {
-                        controller.setScreen(.add)
-                    } label: {
-                        ZStack {
-                            Circle()
-                                .fill(.ultraThinMaterial)
-                                .frame(width: 62, height: 62)
-                            Circle()
-                                .fill(AppTheme.orange)
-                                .frame(width: 52, height: 52)
-                            Image(systemName: "plus")
-                                .font(.system(size: 22, weight: .bold))
-                                .foregroundStyle(.white)
-                        }
-                        .overlay(
-                            Circle()
-                                .stroke(Color.white.opacity(0.65), lineWidth: 1)
-                        )
-                        .shadow(color: AppTheme.orange.opacity(0.35), radius: 12, x: 0, y: 5)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.trailing, 18)
-                    .padding(.bottom, 72)
-                }
-            }
-            .ignoresSafeArea(edges: .bottom)
+            floatingAddButton
 
             if controller.showWalkthrough {
                 WalkthroughOverlayView(
@@ -63,6 +29,9 @@ struct RootContainerView: View {
         .font(.system(.body, design: .rounded))
         .foregroundStyle(AppTheme.textPrimary)
         .animation(.easeInOut(duration: 0.2), value: controller.showWalkthrough)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            AppNavigationBar(screen: $controller.currentScreen, locale: controller.locale)
+        }
         .task {
             controller.start()
         }
@@ -76,7 +45,10 @@ struct RootContainerView: View {
                 vocab: controller.vocab,
                 showRecentPreview: controller.settings.showRecentPreview,
                 locale: controller.locale,
-                onDelete: controller.deleteWord
+                onDelete: controller.deleteWord,
+                onExportKnots: { format in
+                    controller.exportKnots(format: format)
+                }
             )
         case .add:
             AddWordView(
@@ -131,9 +103,41 @@ struct RootContainerView: View {
                     controller.updateSettings { $0.appLanguage = lang }
                 },
                 onExportKnots: {
-                    controller.exportAllKnots()
+                    format in controller.exportKnots(format: format)
                 }
             )
+        }
+    }
+
+    private var floatingAddButton: some View {
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+                Button {
+                    controller.setScreen(.add)
+                } label: {
+                    ZStack {
+                        Circle()
+                            .fill(.ultraThinMaterial)
+                            .frame(width: 62, height: 62)
+                        Circle()
+                            .fill(AppTheme.orange)
+                            .frame(width: 52, height: 52)
+                        Image(systemName: "plus")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                    .overlay(
+                        Circle()
+                            .stroke(Color.white.opacity(0.65), lineWidth: 1)
+                    )
+                    .shadow(color: AppTheme.orange.opacity(0.35), radius: 12, x: 0, y: 5)
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 18)
+                .padding(.bottom, 82)
+            }
         }
     }
 

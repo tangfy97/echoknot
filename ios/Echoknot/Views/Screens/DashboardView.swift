@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct DashboardView: View {
     enum GroupBy: String {
@@ -10,12 +11,15 @@ struct DashboardView: View {
     let showRecentPreview: Bool
     let locale: AppLocale
     let onDelete: (String) -> Void
+    let onExportKnots: (AppController.ExportFormat) -> URL?
 
     @State private var groupBy: GroupBy = .date
     @State private var groupedRows: [(String, [WordEntry])] = []
     @State private var selectedEntry: WordEntry?
     @State private var deleteCandidateID: String?
     @State private var showDeleteDialog = false
+    @State private var exportShareItem: DashboardExportShareItem?
+    @State private var showExportError = false
 
     var body: some View {
         ScrollView {
@@ -49,10 +53,13 @@ struct DashboardView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
-            .padding(.bottom, 96)
+            .padding(.bottom, 24)
         }
         .sheet(item: $selectedEntry) { entry in
             KnotDetailSheet(entry: entry, locale: locale, onDelete: onDelete)
+        }
+        .sheet(item: $exportShareItem) { item in
+            DashboardShareSheet(activityItems: [item.url])
         }
         .confirmationDialog(I18n.t(locale, "confirm_delete"), isPresented: $showDeleteDialog, titleVisibility: .visible) {
             Button(I18n.t(locale, "delete"), role: .destructive) {
@@ -64,6 +71,14 @@ struct DashboardView: View {
             Button(I18n.t(locale, "modal_close"), role: .cancel) {
                 deleteCandidateID = nil
             }
+        }
+        .alert(
+            I18n.t(locale, "settings_export_failed_title"),
+            isPresented: $showExportError
+        ) {
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        } message: {
+            Text(I18n.t(locale, "settings_export_failed_body"))
         }
         .onAppear {
             recomputeGroups()
@@ -145,6 +160,25 @@ struct DashboardView: View {
                     InfoHintView(label: I18n.t(locale, "all_knots"), text: I18n.t(locale, "hint_all_knots"))
                 }
                 Spacer()
+                Menu {
+                    Button {
+                        exportKnots(.json)
+                    } label: {
+                        Label(I18n.t(locale, "settings_export_json_button"), systemImage: "doc.text")
+                    }
+                    Button {
+                        exportKnots(.pdf)
+                    } label: {
+                        Label(I18n.t(locale, "settings_export_pdf_button"), systemImage: "doc.richtext")
+                    }
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .padding(8)
+                        .liquidPill(cornerRadius: 10)
+                }
+                .disabled(vocab.isEmpty)
                 Picker("", selection: $groupBy) {
                     Text(I18n.t(locale, "by_date")).tag(GroupBy.date)
                     Text(I18n.t(locale, "by_anchor")).tag(GroupBy.anchor)
@@ -232,6 +266,14 @@ struct DashboardView: View {
         groupedRows = order.map { ($0, map[$0] ?? []) }
     }
 
+    private func exportKnots(_ format: AppController.ExportFormat) {
+        guard let fileURL = onExportKnots(format) else {
+            showExportError = true
+            return
+        }
+        exportShareItem = DashboardExportShareItem(url: fileURL)
+    }
+
     @ViewBuilder
     private func iconButton(systemName: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -253,4 +295,19 @@ struct DashboardView: View {
             .padding(.vertical, 4)
             .liquidPill(cornerRadius: 999)
     }
+}
+
+private struct DashboardExportShareItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+private struct DashboardShareSheet: UIViewControllerRepresentable {
+    let activityItems: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

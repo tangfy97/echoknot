@@ -271,6 +271,29 @@ final class AppControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testExportAllKnotsPDFProducesReadablePDFFile() async throws {
+        let store = MockStateStore(loadStateResult: .default)
+        let state = TestFixtures.state(
+            vocab: [
+                TestFixtures.word(id: "n1", word: "koselig", translation: "cozy", context: "Home", language: "Norwegian", createdAt: 100)
+            ],
+            settings: .default
+        )
+        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: state)
+        guard let url = controller.exportAllKnotsPDF() else {
+            XCTFail("Expected PDF export URL")
+            return
+        }
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let data = try Data(contentsOf: url)
+        let signature = String(data: data.prefix(4), encoding: .ascii)
+
+        XCTAssertEqual(url.pathExtension.lowercased(), "pdf")
+        XCTAssertEqual(signature, "%PDF")
+    }
+
+    @MainActor
     func testFlushPersistenceSavesSynchronously() async {
         let entry = TestFixtures.word(id: "1", word: "flush", createdAt: 1)
         let store = MockStateStore(loadStateResult: .default)

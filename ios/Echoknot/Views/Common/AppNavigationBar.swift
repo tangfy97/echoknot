@@ -12,7 +12,7 @@ struct AppNavigationBar: View {
         }
         .padding(.horizontal, 10)
         .padding(.top, 6)
-        .padding(.bottom, 18)
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
         .background(.ultraThinMaterial)
         .overlay(alignment: .top) {

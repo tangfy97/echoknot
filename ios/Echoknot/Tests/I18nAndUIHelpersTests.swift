@@ -86,4 +86,13 @@ final class I18nAndUIHelpersTests: XCTestCase {
 
         XCTAssertFalse(mirror.children.isEmpty)
     }
+
+    func testNewExportAndEchoKeysAreLocalizedForChineseLocales() {
+        for locale in [AppLocale.zhCN, .zhTW] {
+            let exportPDF = I18n.t(locale, "settings_export_pdf_button")
+            let echoToggle = I18n.t(locale, "echo_toggle_list")
+            XCTAssertNotEqual(exportPDF, "settings_export_pdf_button")
+            XCTAssertNotEqual(echoToggle, "echo_toggle_list")
+        }
+    }
 }

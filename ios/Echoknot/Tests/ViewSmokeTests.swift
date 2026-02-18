@@ -48,7 +48,8 @@ final class ViewSmokeTests: XCTestCase {
             vocab: sampleEntries,
             showRecentPreview: true,
             locale: .en,
-            onDelete: { _ in }
+            onDelete: { _ in },
+            onExportKnots: { _ in nil }
         )
         render(view)
     }
@@ -115,7 +116,7 @@ final class ViewSmokeTests: XCTestCase {
             onHideStoryCard: {},
             onDismissReliabilityNote: {},
             onSaveAppLanguage: { _ in },
-            onExportKnots: { nil }
+            onExportKnots: { _ in nil }
         )
         render(view)
     }

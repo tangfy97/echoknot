@@ -32,6 +32,7 @@ Recent performance updates:
 - Dashboard grouping is cached in state and recomputed only when `vocab` or group mode changes.
 - Echo selection/list metadata is cached and recomputed only when `vocab` changes.
 - Date/time formatters and language labels are cached to avoid per-row object churn.
+- Root layout uses safe-area aware bottom inset navigation for Dynamic Island / gesture-bar friendly spacing.
 - Selection and draft rules are extracted into testable engines:
   - `Helpers/EchoSelectionEngine.swift`
   - `Helpers/AddWordDraftEngine.swift`
@@ -59,7 +60,7 @@ xcodebuild -project ios/Echoknot/EchoknotIOS.xcodeproj \
 
 See `TESTING.md` for full test strategy, commands, and coverage workflow.
 
-Latest local XCTest run (February 17, 2026): `58` tests passing.
+Latest local XCTest run (February 18, 2026): `63` tests passing.
 
 ## Beta release docs
 
@@ -68,6 +69,13 @@ Latest local XCTest run (February 17, 2026): `58` tests passing.
 - `PRIVACY_POLICY.md`
 - `APP_STORE_CONNECT_SUBMISSION_TEMPLATE.md`
 - `TESTING.md`
+
+## Export formats
+
+- Settings supports local export as:
+  - JSON (`structured, machine-readable`)
+  - PDF (`simple, human-readable summary`)
+- Dashboard "All knots" card includes the iOS share/export icon with the same JSON/PDF export options.
 
 ## AI provider setup (Groq and Qwen)
 

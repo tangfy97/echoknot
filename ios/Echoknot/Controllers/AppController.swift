@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 @MainActor
 final class AppController: ObservableObject {
@@ -8,6 +9,13 @@ final class AppController: ObservableObject {
         case add
         case echo
         case settings
+    }
+
+    enum ExportFormat: String, CaseIterable, Identifiable {
+        case json
+        case pdf
+
+        var id: String { rawValue }
     }
 
     @Published var vocab: [WordEntry] = []
@@ -159,8 +167,27 @@ final class AppController: ObservableObject {
     }
 
     func exportAllKnots() -> URL? {
-        let isoFormatter = ISO8601DateFormatter()
+        exportKnots(format: .json)
+    }
+
+    func exportAllKnotsPDF() -> URL? {
+        exportKnots(format: .pdf)
+    }
+
+    func exportKnots(format: ExportFormat) -> URL? {
         let now = Date()
+        let snapshot = makeExportSnapshot(now: now)
+
+        switch format {
+        case .json:
+            return writeJSONExport(snapshot: snapshot, now: now)
+        case .pdf:
+            return writePDFExport(snapshot: snapshot, now: now)
+        }
+    }
+
+    private func makeExportSnapshot(now: Date) -> KnotExportSnapshot {
+        let isoFormatter = ISO8601DateFormatter()
         let sortedVocab = vocab
         let languageCounts = Dictionary(grouping: sortedVocab, by: \.language)
             .map { KnotExportSnapshot.LanguageSummary(language: $0.key, count: $0.value.count) }
@@ -171,7 +198,7 @@ final class AppController: ObservableObject {
                 return lhs.count > rhs.count
             }
 
-        let snapshot = KnotExportSnapshot(
+        return KnotExportSnapshot(
             format: "echoknot.export.v2",
             exportedAt: isoFormatter.string(from: now),
             summary: KnotExportSnapshot.Summary(
@@ -223,24 +250,188 @@ final class AppController: ObservableObject {
                 }
             )
         )
+    }
 
+    private func writeJSONExport(snapshot: KnotExportSnapshot, now: Date) -> URL? {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
 
         guard let data = try? encoder.encode(snapshot) else { return nil }
-        let timestamp = Int64(now.timeIntervalSince1970)
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("echoknot-exports", isDirectory: true)
-        let fileURL = folder.appendingPathComponent("echoknot-export-\(timestamp).json")
+        let fileURL = exportFileURL(fileExtension: "json", now: now)
 
         do {
-            if !FileManager.default.fileExists(atPath: folder.path) {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            }
+            try createExportDirectoryIfNeeded()
             try data.write(to: fileURL, options: .atomic)
             return fileURL
         } catch {
             return nil
         }
+    }
+
+    private func writePDFExport(snapshot: KnotExportSnapshot, now: Date) -> URL? {
+        let content = makePDFContent(snapshot: snapshot)
+        let pageRect = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let margin: CGFloat = 40
+        let availableWidth = pageRect.width - (margin * 2)
+        let titleAttributes: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: 20, weight: .bold),
+            .foregroundColor: UIColor.label
+        ]
+        let headingAttributes: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: 13, weight: .semibold),
+            .foregroundColor: UIColor.label
+        ]
+        let bodyAttributes: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: 11, weight: .regular),
+            .foregroundColor: UIColor.secondaryLabel
+        ]
+
+        let renderer = UIGraphicsPDFRenderer(bounds: pageRect)
+        let data = renderer.pdfData { context in
+            var y = margin
+            let maxY = pageRect.height - margin
+
+            func beginPage() {
+                context.beginPage()
+                y = margin
+            }
+
+            beginPage()
+
+            for block in content {
+                let attributes: [NSAttributedString.Key: Any]
+                switch block.style {
+                case .title:
+                    attributes = titleAttributes
+                case .heading:
+                    attributes = headingAttributes
+                case .body:
+                    attributes = bodyAttributes
+                }
+
+                let rect = NSString(string: block.text).boundingRect(
+                    with: CGSize(width: availableWidth, height: .greatestFiniteMagnitude),
+                    options: [.usesLineFragmentOrigin, .usesFontLeading],
+                    attributes: attributes,
+                    context: nil
+                )
+                let height = max(ceil(rect.height), 15)
+
+                if y + height > maxY {
+                    beginPage()
+                }
+
+                NSString(string: block.text).draw(
+                    with: CGRect(x: margin, y: y, width: availableWidth, height: height),
+                    options: [.usesLineFragmentOrigin, .usesFontLeading],
+                    attributes: attributes,
+                    context: nil
+                )
+                y += height + block.spacingAfter
+            }
+        }
+
+        let fileURL = exportFileURL(fileExtension: "pdf", now: now)
+        do {
+            try createExportDirectoryIfNeeded()
+            try data.write(to: fileURL, options: .atomic)
+            return fileURL
+        } catch {
+            return nil
+        }
+    }
+
+    private func exportFileURL(fileExtension: String, now: Date) -> URL {
+        let timestamp = Int64(now.timeIntervalSince1970)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("echoknot-exports", isDirectory: true)
+        return folder.appendingPathComponent("echoknot-export-\(timestamp).\(fileExtension)")
+    }
+
+    private func createExportDirectoryIfNeeded() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("echoknot-exports", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: folder.path) {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+    }
+
+    private struct PDFContentBlock {
+        enum Style {
+            case title
+            case heading
+            case body
+        }
+
+        let text: String
+        let style: Style
+        let spacingAfter: CGFloat
+    }
+
+    private func makePDFContent(snapshot: KnotExportSnapshot) -> [PDFContentBlock] {
+        var blocks: [PDFContentBlock] = [
+            PDFContentBlock(text: "Echoknot Export", style: .title, spacingAfter: 8),
+            PDFContentBlock(text: "Exported at: \(snapshot.exportedAt)", style: .body, spacingAfter: 12),
+            PDFContentBlock(text: "Summary", style: .heading, spacingAfter: 6),
+            PDFContentBlock(text: "Knots: \(snapshot.summary.totalKnots)", style: .body, spacingAfter: 2),
+            PDFContentBlock(text: "Recent echoes: \(snapshot.summary.totalRecentEchos)", style: .body, spacingAfter: 2),
+            PDFContentBlock(text: "Favorite echoes: \(snapshot.summary.totalFavoriteEchos)", style: .body, spacingAfter: 8),
+            PDFContentBlock(text: "App language: \(snapshot.settings.appLanguage.rawValue) | Target language: \(snapshot.settings.targetLanguage)", style: .body, spacingAfter: 12),
+            PDFContentBlock(text: "Knots", style: .heading, spacingAfter: 6)
+        ]
+
+        if snapshot.knots.isEmpty {
+            blocks.append(PDFContentBlock(text: "No knots captured yet.", style: .body, spacingAfter: 10))
+        } else {
+            for (index, knot) in snapshot.knots.enumerated() {
+                blocks.append(PDFContentBlock(
+                    text: "\(index + 1). [\(knot.language)] \(knot.word) -> \(knot.translation)",
+                    style: .body,
+                    spacingAfter: 2
+                ))
+                if let sample = knot.sampleUsage, !sample.isEmpty {
+                    blocks.append(PDFContentBlock(text: "Sample: \(sample)", style: .body, spacingAfter: 2))
+                }
+                if let context = knot.context, !context.isEmpty {
+                    blocks.append(PDFContentBlock(text: "Anchor: \(context)", style: .body, spacingAfter: 2))
+                }
+                blocks.append(PDFContentBlock(text: "Captured: \(knot.capturedAtISO8601)", style: .body, spacingAfter: 6))
+            }
+        }
+
+        blocks.append(PDFContentBlock(text: "Favorite Echoes", style: .heading, spacingAfter: 6))
+        if snapshot.echoes.favorites.isEmpty {
+            blocks.append(PDFContentBlock(text: "No favorite echoes saved.", style: .body, spacingAfter: 10))
+        } else {
+            for (index, echo) in snapshot.echoes.favorites.enumerated() {
+                blocks.append(PDFContentBlock(
+                    text: "\(index + 1). [\(echo.language)] \(echo.sourceStory)",
+                    style: .body,
+                    spacingAfter: 2
+                ))
+                if !echo.englishStory.isEmpty {
+                    blocks.append(PDFContentBlock(text: "English: \(echo.englishStory)", style: .body, spacingAfter: 2))
+                }
+                blocks.append(PDFContentBlock(text: "Saved: \(echo.createdAtISO8601)", style: .body, spacingAfter: 6))
+            }
+        }
+
+        blocks.append(PDFContentBlock(text: "Recent Echoes", style: .heading, spacingAfter: 6))
+        if snapshot.echoes.recent.isEmpty {
+            blocks.append(PDFContentBlock(text: "No recent echoes yet.", style: .body, spacingAfter: 0))
+        } else {
+            for (index, echo) in snapshot.echoes.recent.enumerated() {
+                blocks.append(PDFContentBlock(
+                    text: "\(index + 1). [\(echo.language)] \(echo.sourceStory)",
+                    style: .body,
+                    spacingAfter: 2
+                ))
+                if !echo.englishStory.isEmpty {
+                    blocks.append(PDFContentBlock(text: "English: \(echo.englishStory)", style: .body, spacingAfter: 2))
+                }
+                blocks.append(PDFContentBlock(text: "Saved: \(echo.createdAtISO8601)", style: .body, spacingAfter: 6))
+            }
+        }
+
+        return blocks
     }
 
     private func persist() {

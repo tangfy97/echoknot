@@ -1,6 +1,6 @@
 # iOS Testing Guide
 
-Last updated: February 16, 2026
+Last updated: February 18, 2026
 
 ## Goals
 
@@ -25,7 +25,8 @@ Current test suite is in `ios/Echoknot/Tests`:
   - mutation-before-hydration safety
   - persistence calls for settings/delete/quota/walkthrough
   - add-word async expansion updates
-  - export snapshot structure
+  - export snapshot structure (JSON)
+  - export PDF file generation
 - `I18nAndUIHelpersTests.swift`
   - localization fallback/interpolation
   - text utilities and parsing helpers
@@ -97,11 +98,11 @@ Optional machine-readable coverage report:
 xcrun xccov view --report --json /path/to/Test-*.xcresult
 ```
 
-Most recent local verification (February 16, 2026):
+Most recent local verification (February 18, 2026):
 
-- `xcodebuild test` passed (51 tests, 0 failures) on `iPhone 17` simulator.
-- App line coverage: `92.11%` (`6025/6541`) from:
-  - `/tmp/echoknot-derived-run-tests-4/Logs/Test/Test-EchoknotIOS-2026.02.16_20-31-09-+0100.xcresult`
+- `xcodebuild test` passed (`63` tests, `0` failures) on `iPhone 17` simulator (`iOS 26.2`).
+- Result bundle:
+  - `/tmp/echoknot-tests-ui-export-2/Logs/Test/Test-EchoknotIOS-2026.02.18_10-27-33-+0100.xcresult`
 
 ## Known environment blockers
 

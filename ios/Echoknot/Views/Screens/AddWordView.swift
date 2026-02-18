@@ -190,7 +190,7 @@ struct AddWordView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
-                .padding(.bottom, 96)
+                .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
 
