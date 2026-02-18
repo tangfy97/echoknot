@@ -36,9 +36,34 @@ struct KnotTieSymbol: View {
     let color: Color
 
     var body: some View {
-        Text("♾️")
-            .font(.system(size: size, weight: .regular, design: .rounded))
-            .frame(width: size * 1.45, height: size * 1.0)
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
+                .fill(.ultraThinMaterial)
+
+            RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.78), Color.white.opacity(0.26)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.8
+                )
+
+            RoundedRectangle(cornerRadius: size * 0.4, style: .continuous)
+                .stroke(color.opacity(0.18), lineWidth: 0.5)
+
+            Text("♾️")
+                .font(.system(size: size, weight: .regular, design: .rounded))
+                .shadow(color: color.opacity(0.18), radius: 1.4, x: 0, y: 0.8)
+        }
+        .overlay(alignment: .top) {
+            Capsule(style: .continuous)
+                .fill(Color.white.opacity(0.45))
+                .frame(width: size * 0.66, height: 1)
+                .offset(y: size * 0.08)
+        }
+        .frame(width: size * 1.55, height: size * 1.1)
             .alignmentGuide(.firstTextBaseline) { dimensions in
                 dimensions[.firstTextBaseline]
             }

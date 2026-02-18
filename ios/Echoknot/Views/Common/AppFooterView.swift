@@ -10,12 +10,6 @@ struct AppFooterView: View {
             Text(copyright)
                 .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)
-            if let url = URL(string: "https://tang-spark.no") {
-                Link("TangSpark", destination: url)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .underline()
-            }
         }
         .tint(AppTheme.textPrimary)
         .multilineTextAlignment(.center)
