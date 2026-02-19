@@ -20,6 +20,7 @@ struct EchoView: View {
     @State private var entriesByID: [String: WordEntry] = [:]
     @State private var expandedChooseKnots = false
     @State private var favoriteStatusText: String?
+    @State private var storyHighlightTermsCache: [String] = []
 
     init(
         vocab: [WordEntry],
@@ -89,40 +90,7 @@ struct EchoView: View {
     }
 
     private var storyHighlightTerms: [String] {
-        if let activeEcho {
-            var terms = Set(activeEcho.selectedWords.map {
-                $0.trimmingCharacters(in: .whitespacesAndNewlines)
-            }.filter { !$0.isEmpty })
-
-            if terms.isEmpty {
-                activeEcho.selectedWordIDs.forEach { id in
-                    if let entry = entriesByID[id] {
-                        let token = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !token.isEmpty {
-                            terms.insert(token)
-                        }
-                    }
-                }
-            }
-
-            if terms.isEmpty {
-                let source = activeEcho.sourceStory.lowercased()
-                orderedEntries
-                    .filter { $0.language == activeEcho.language }
-                    .map(\.word)
-                    .forEach { word in
-                        let token = word.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard !token.isEmpty else { return }
-                        if source.contains(token.lowercased()) {
-                            terms.insert(token)
-                        }
-                    }
-            }
-
-            return terms.sorted { $0.count > $1.count }
-        }
-
-        return selectedTerms
+        storyHighlightTermsCache
     }
 
     private var parsedStory: (source: String, translation: String)? {
@@ -139,6 +107,10 @@ struct EchoView: View {
 
     private var canToggleChooseKnots: Bool {
         orderedEntries.count > 5
+    }
+
+    private var denseListMode: Bool {
+        orderedEntries.count >= 40
     }
 
     private var canGenerate: Bool {
@@ -228,7 +200,8 @@ struct EchoView: View {
                                             sourceColor: AppTheme.orange,
                                             targetColor: AppTheme.textPrimary,
                                             lineLimit: 1,
-                                            symbolSize: 12
+                                            symbolSize: 12,
+                                            useLiquidGlassConnector: !denseListMode
                                         )
                                         languageBadge(for: entry)
                                     }
@@ -240,7 +213,16 @@ struct EchoView: View {
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(11)
-                                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(
+                                    Group {
+                                        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        if denseListMode {
+                                            shape.fill(AppTheme.cardBackground.opacity(0.9))
+                                        } else {
+                                            shape.fill(.ultraThinMaterial)
+                                        }
+                                    }
+                                )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                                         .stroke(checked ? AppTheme.orange : AppTheme.cardBorder, lineWidth: checked ? 1.4 : 1)
@@ -396,14 +378,23 @@ struct EchoView: View {
             if activeEcho == nil {
                 activeEcho = recentEchos.first
             }
+            refreshStoryHighlightTerms()
         }
         .onChange(of: vocab) { _, _ in
             rebuildCaches()
+            refreshStoryHighlightTerms()
         }
         .onChange(of: recentEchos) { _, _ in
             if activeEcho == nil {
                 activeEcho = recentEchos.first
             }
+            refreshStoryHighlightTerms()
+        }
+        .onChange(of: activeEcho?.id) { _, _ in
+            refreshStoryHighlightTerms()
+        }
+        .onChange(of: locale) { _, _ in
+            refreshStoryHighlightTerms()
         }
     }
 
@@ -470,6 +461,43 @@ struct EchoView: View {
         if orderedEntries.count <= 5 {
             expandedChooseKnots = false
         }
+    }
+
+    private func refreshStoryHighlightTerms() {
+        guard let activeEcho else {
+            storyHighlightTermsCache = selectedTerms
+            return
+        }
+
+        var terms = Set(
+            activeEcho.selectedWords
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+        )
+
+        if terms.isEmpty {
+            activeEcho.selectedWordIDs.forEach { id in
+                guard let entry = entriesByID[id] else { return }
+                let token = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !token.isEmpty {
+                    terms.insert(token)
+                }
+            }
+        }
+
+        if terms.isEmpty {
+            orderedEntries
+                .filter { $0.language == activeEcho.language }
+                .forEach { entry in
+                    let token = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !token.isEmpty else { return }
+                    if UIHelpers.containsInflectedMatch(in: activeEcho.sourceStory, term: token) {
+                        terms.insert(token)
+                    }
+                }
+        }
+
+        storyHighlightTermsCache = terms.sorted { $0.count > $1.count }
     }
 
     private func singleLanguageSelection(from candidates: [WordEntry], limit: Int, preferredLanguage: String? = nil) -> Set<String> {
@@ -716,6 +744,7 @@ private struct StoryContentView: View {
     }
 
     var body: some View {
+        let normalizedTerms = UIHelpers.normalizedHighlightTerms(highlightedWords + UIHelpers.terminologyTerms(for: locale))
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(story.split(separator: "\n", omittingEmptySubsequences: false).enumerated()), id: \.offset) { _, rawLine in
                 let line = String(rawLine)
@@ -731,10 +760,10 @@ private struct StoryContentView: View {
                     HStack(alignment: .top, spacing: 8) {
                         Text("•")
                             .foregroundStyle(AppTheme.textSecondary)
-                        Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(content), terms: highlightedWords + UIHelpers.terminologyTerms(for: locale)))
+                        Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(content), normalizedTerms: normalizedTerms))
                     }
                 } else {
-                    Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(trimmed), terms: highlightedWords + UIHelpers.terminologyTerms(for: locale)))
+                    Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(trimmed), normalizedTerms: normalizedTerms))
                 }
             }
         }

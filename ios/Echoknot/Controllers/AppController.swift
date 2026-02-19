@@ -480,9 +480,7 @@ final class AppController: ObservableObject {
             settings = state.settings
             recentEchos = Self.normalizedRecentEchos(state.recentEchos)
             favoriteEchos = Self.normalizedFavoriteEchos(state.favoriteEchos)
-            if !state.settings.onboardingSeen {
-                showWalkthrough = true
-            }
+            showWalkthrough = !state.settings.onboardingSeen
         }
         initialized = true
     }

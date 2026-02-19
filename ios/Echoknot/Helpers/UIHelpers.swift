@@ -35,6 +35,15 @@ enum UIHelpers {
         "Swedish": "🇸🇪",
         "English": "🇬🇧"
     ]
+    private static let formatterLock = NSLock()
+    private static var dateFormatters: [AppLocale: DateFormatter] = [:]
+    private static var timeFormatters: [AppLocale: DateFormatter] = [:]
+    private static let inflectedRegexCache = NSCache<NSString, NSRegularExpression>()
+    private static let koseligRegex = try? NSRegularExpression(pattern: "(?i)koselig")
+    private static let storySplitRegex = try? NSRegularExpression(
+        pattern: "(?im)^\\s*#{0,6}\\s*(?:English|Translation|翻译|翻譯|简体中文翻译|繁體中文翻譯)\\s*:?\\s*\\n?",
+        options: [.caseInsensitive]
+    )
 
     static func learningLanguageOptions(for locale: AppLocale, include currentLanguage: String? = nil) -> [String] {
         var options: [String]
@@ -90,14 +99,20 @@ enum UIHelpers {
         }
     }
 
-    static func formatDate(_ timestamp: Int64, locale _: AppLocale) -> String {
+    static func formatDate(_ timestamp: Int64, locale: AppLocale) -> String {
         let date = Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
-        return date.formatted(date: .numeric, time: .omitted)
+        let formatter = cachedFormatter(for: locale, includeTime: false)
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
+        return formatter.string(from: date)
     }
 
-    static func formatTime(_ timestamp: Int64, locale _: AppLocale) -> String {
+    static func formatTime(_ timestamp: Int64, locale: AppLocale) -> String {
         let date = Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
-        return date.formatted(date: .omitted, time: .shortened)
+        let formatter = cachedFormatter(for: locale, includeTime: true)
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
+        return formatter.string(from: date)
     }
 
     static func getAnchor(_ entry: WordEntry) -> String {
@@ -147,7 +162,7 @@ enum UIHelpers {
     }
 
     private static func renderKoseligAwareText(_ text: String) -> Text {
-        guard let regex = try? NSRegularExpression(pattern: "(?i)koselig") else {
+        guard let regex = koseligRegex else {
             return Text(text)
         }
 
@@ -177,8 +192,7 @@ enum UIHelpers {
     }
 
     static func splitEchoStory(_ story: String) -> (source: String, english: String) {
-        let pattern = "(?im)^\\s*#{0,6}\\s*(?:English|Translation|翻译|翻譯|简体中文翻译|繁體中文翻譯)\\s*:?\\s*\\n?"
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+        guard let regex = storySplitRegex else {
             return (story.trimmingCharacters(in: .whitespacesAndNewlines), "")
         }
 
@@ -225,8 +239,7 @@ enum UIHelpers {
         let term = knot.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return attributed }
 
-        let pattern = inflectedWordPattern(for: term)
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+        guard let regex = inflectedRegex(for: term) else {
             return attributed
         }
 
@@ -246,13 +259,13 @@ enum UIHelpers {
     }
 
     static func highlightedString(_ text: String, terms: [String]) -> AttributedString {
-        var attributed = AttributedString(text)
-        let uniqueTerms = Array(Set(terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }))
-            .sorted { $0.count > $1.count }
+        highlightedString(text, normalizedTerms: normalizedHighlightTerms(terms))
+    }
 
-        for term in uniqueTerms {
-            let pattern = inflectedWordPattern(for: term)
-            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
+    static func highlightedString(_ text: String, normalizedTerms: [String]) -> AttributedString {
+        var attributed = AttributedString(text)
+        for term in normalizedTerms {
+            guard let regex = inflectedRegex(for: term) else { continue }
             let nsRange = NSRange(text.startIndex..., in: text)
 
             regex.matches(in: text, options: [], range: nsRange).forEach { match in
@@ -270,9 +283,72 @@ enum UIHelpers {
         return attributed
     }
 
+    static func normalizedHighlightTerms(_ terms: [String]) -> [String] {
+        Array(Set(terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }))
+            .sorted { $0.count > $1.count }
+    }
+
+    static func containsInflectedMatch(in text: String, term: String) -> Bool {
+        guard let regex = inflectedRegex(for: term) else {
+            return false
+        }
+        let nsRange = NSRange(text.startIndex..., in: text)
+        return regex.firstMatch(in: text, options: [], range: nsRange) != nil
+    }
+
     private static func inflectedWordPattern(for term: String) -> String {
         let escaped = NSRegularExpression.escapedPattern(for: term)
         // Match full token starting with the knot term, including common inflection suffixes.
         return "(?<![\\p{L}\\p{M}])\(escaped)[\\p{L}\\p{M}'’-]*(?![\\p{L}\\p{M}])"
+    }
+
+    private static func inflectedRegex(for term: String) -> NSRegularExpression? {
+        let cacheKey = term.lowercased() as NSString
+        if let cached = inflectedRegexCache.object(forKey: cacheKey) {
+            return cached
+        }
+
+        let pattern = inflectedWordPattern(for: term)
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+            return nil
+        }
+        inflectedRegexCache.setObject(regex, forKey: cacheKey)
+        return regex
+    }
+
+    private static func cachedFormatter(for locale: AppLocale, includeTime: Bool) -> DateFormatter {
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
+
+        if includeTime, let cached = timeFormatters[locale] {
+            return cached
+        }
+        if !includeTime, let cached = dateFormatters[locale] {
+            return cached
+        }
+
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: localeIdentifier(for: locale))
+        formatter.dateStyle = includeTime ? .none : .short
+        formatter.timeStyle = includeTime ? .short : .none
+        formatter.doesRelativeDateFormatting = false
+
+        if includeTime {
+            timeFormatters[locale] = formatter
+        } else {
+            dateFormatters[locale] = formatter
+        }
+        return formatter
+    }
+
+    private static func localeIdentifier(for locale: AppLocale) -> String {
+        switch locale {
+        case .en:
+            return "en_US"
+        case .zhCN:
+            return "zh_Hans_CN"
+        case .zhTW:
+            return "zh_Hant_TW"
+        }
     }
 }

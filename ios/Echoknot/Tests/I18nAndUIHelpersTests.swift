@@ -112,6 +112,16 @@ final class I18nAndUIHelpersTests: XCTestCase {
         XCTAssertTrue(allRunsHighlighted)
     }
 
+    func testContainsInflectedMatchDetectsWordVariants() {
+        XCTAssertTrue(UIHelpers.containsInflectedMatch(in: "Det var hyggelige minner i går.", term: "hyggelig"))
+        XCTAssertFalse(UIHelpers.containsInflectedMatch(in: "Det var fint i går.", term: "hyggelig"))
+    }
+
+    func testNormalizedHighlightTermsTrimsDeduplicatesAndSortsByLength() {
+        let normalized = UIHelpers.normalizedHighlightTerms([" knot ", "knots", "knot", "", "knots  "])
+        XCTAssertEqual(normalized, ["knots", "knot"])
+    }
+
     func testHighlightedTerminologyKeepsOriginalText() {
         let text = "Open Echo chamber to review your knot."
         let highlighted = UIHelpers.highlightedTerminology(text, locale: .en)

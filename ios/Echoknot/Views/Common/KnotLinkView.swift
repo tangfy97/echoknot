@@ -11,6 +11,7 @@ struct KnotLinkedPairView: View {
     var symbolSize: CGFloat = 13
     var connectorSpacing: CGFloat = 6
     var connectorColor: Color = AppTheme.orange
+    var useLiquidGlassConnector: Bool = true
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: connectorSpacing) {
@@ -20,7 +21,7 @@ struct KnotLinkedPairView: View {
                 .lineLimit(lineLimit)
                 .truncationMode(.tail)
                 .layoutPriority(1)
-            KnotTieSymbol(size: symbolSize, color: connectorColor)
+            KnotTieSymbol(size: symbolSize, color: connectorColor, useLiquidGlass: useLiquidGlassConnector)
             Text(target.trimmingCharacters(in: .whitespacesAndNewlines))
                 .font(targetFont)
                 .foregroundStyle(targetColor)
@@ -34,12 +35,23 @@ struct KnotLinkedPairView: View {
 struct KnotTieSymbol: View {
     let size: CGFloat
     let color: Color
+    var useLiquidGlass: Bool = true
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var shouldUseLiquidGlass: Bool {
+        useLiquidGlass && !reduceTransparency
+    }
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
-                .fill(.ultraThinMaterial)
+            if shouldUseLiquidGlass {
+                RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
+                    .fill(.ultraThinMaterial)
+            } else {
+                RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
+                    .fill(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.62))
+            }
 
             RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
                 .stroke(
@@ -60,10 +72,12 @@ struct KnotTieSymbol: View {
                 .shadow(color: (colorScheme == .dark ? AppTheme.orange : color).opacity(colorScheme == .dark ? 0.38 : 0.18), radius: 1.4, x: 0, y: 0.8)
         }
         .overlay(alignment: .top) {
-            Capsule(style: .continuous)
-                .fill(AppTheme.glassStrokeSoft)
-                .frame(width: size * 0.66, height: 1)
-                .offset(y: size * 0.08)
+            if shouldUseLiquidGlass {
+                Capsule(style: .continuous)
+                    .fill(AppTheme.glassStrokeSoft)
+                    .frame(width: size * 0.66, height: 1)
+                    .offset(y: size * 0.08)
+            }
         }
         .frame(width: size * 1.55, height: size * 1.1)
             .alignmentGuide(.firstTextBaseline) { dimensions in

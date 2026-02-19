@@ -117,6 +117,29 @@ final class AppControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testLoadStateUpdatesWalkthroughVisibilityToMatchOnboardingFlag() async {
+        var warmSettings = AppSettings.default
+        warmSettings.onboardingSeen = false
+        let warmState = TestFixtures.state(vocab: [], settings: warmSettings)
+
+        var loadedSettings = AppSettings.default
+        loadedSettings.onboardingSeen = true
+        let loadedState = TestFixtures.state(vocab: [TestFixtures.word(word: "loaded", createdAt: 100)], settings: loadedSettings)
+
+        let store = MockStateStore(loadStateResult: loadedState)
+        let controller = AppController(stateStore: store, initialState: warmState)
+
+        XCTAssertTrue(controller.showWalkthrough)
+
+        controller.start()
+        await waitUntil {
+            controller.vocab.first?.word == "loaded"
+        }
+
+        XCTAssertFalse(controller.showWalkthrough)
+    }
+
+    @MainActor
     func testDeleteWordRemovesAndPersists() async {
         let entry = TestFixtures.word(id: "1", word: "delete-me", createdAt: 100)
         let initial = TestFixtures.state(vocab: [entry])

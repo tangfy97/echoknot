@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>AI_IP_COUNTRY_CODE_OVERRIDE</key>
+	<string>$(AI_IP_COUNTRY_CODE_OVERRIDE)</string>
+	<key>AI_PROVIDER</key>
+	<string>$(AI_PROVIDER)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleExecutable</key>
@@ -15,19 +19,19 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
+	<string>1.1</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
-	<key>AI_PROVIDER</key>
-	<string>$(AI_PROVIDER)</string>
-	<key>AI_IP_COUNTRY_CODE_OVERRIDE</key>
-	<string>$(AI_IP_COUNTRY_CODE_OVERRIDE)</string>
 	<key>GROQ_API_KEY</key>
 	<string>$(GROQ_API_KEY)</string>
 	<key>GROQ_CHAT_COMPLETIONS_URL</key>
 	<string>$(GROQ_CHAT_COMPLETIONS_URL)</string>
 	<key>GROQ_MODEL</key>
 	<string>$(GROQ_MODEL)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>https</string>
+	</array>
 	<key>QWEN_API_KEY</key>
 	<string>$(QWEN_API_KEY)</string>
 	<key>QWEN_BASE_URL</key>
@@ -36,10 +40,6 @@
 	<string>$(QWEN_CHAT_COMPLETIONS_URL)</string>
 	<key>QWEN_MODEL</key>
 	<string>$(QWEN_MODEL)</string>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>https</string>
-	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
