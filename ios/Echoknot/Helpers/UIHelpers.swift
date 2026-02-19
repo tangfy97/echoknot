@@ -2,9 +2,9 @@ import Foundation
 import SwiftUI
 
 enum UIHelpers {
-    static let learningLanguageOptions: [String] = [
+    static let allLearningLanguageOptions: [String] = [
         "Dutch", "Spanish", "French", "German", "Japanese",
-        "Korean", "Italian", "Portuguese", "Chinese", "Norwegian"
+        "Korean", "Italian", "Portuguese", "Chinese", "Norwegian", "Swedish", "English"
     ]
 
     private static let learningLanguageLabels: [String: (en: String, zhCN: String, zhTW: String)] = [
@@ -16,8 +16,10 @@ enum UIHelpers {
         "Korean": ("Korean", "韩语", "韓語"),
         "Italian": ("Italian", "意大利语", "義大利語"),
         "Portuguese": ("Portuguese", "葡萄牙语", "葡萄牙語"),
-        "Chinese": ("Chinese", "中文", "中文"),
-        "Norwegian": ("Norwegian", "挪威语", "挪威語")
+        "Chinese": ("Chinese (Simplified, Mainland China)", "中文（简体，中国大陆）", "中文（簡體，中國大陸）"),
+        "Norwegian": ("Norwegian", "挪威语", "挪威語"),
+        "Swedish": ("Swedish", "瑞典语", "瑞典語"),
+        "English": ("English", "英语", "英語")
     ]
     private static let learningLanguageFlags: [String: String] = [
         "Dutch": "🇳🇱",
@@ -29,8 +31,64 @@ enum UIHelpers {
         "Italian": "🇮🇹",
         "Portuguese": "🇵🇹",
         "Chinese": "🇨🇳",
-        "Norwegian": "🇳🇴"
+        "Norwegian": "🇳🇴",
+        "Swedish": "🇸🇪",
+        "English": "🇬🇧"
     ]
+
+    static func learningLanguageOptions(for locale: AppLocale, include currentLanguage: String? = nil) -> [String] {
+        var options: [String]
+        switch locale {
+        case .zhCN, .zhTW:
+            options = ["English"] + allLearningLanguageOptions.filter { $0 != "English" && $0 != "Chinese" }
+        case .en:
+            options = allLearningLanguageOptions.filter { $0 != "English" }
+        }
+
+        let disallowedCurrentByLocale: String? = {
+            switch locale {
+            case .en:
+                return "English"
+            case .zhCN, .zhTW:
+                return "Chinese"
+            }
+        }()
+
+        if let currentLanguage,
+           allLearningLanguageOptions.contains(currentLanguage),
+           currentLanguage != disallowedCurrentByLocale,
+           !options.contains(currentLanguage) {
+            options.insert(currentLanguage, at: 0)
+        }
+
+        return options
+    }
+
+    static func isSupportedLearningLanguage(_ language: String) -> Bool {
+        allLearningLanguageOptions.contains(language)
+    }
+
+    static func learnerTranslationLanguageLabel(for locale: AppLocale) -> String {
+        switch locale {
+        case .en:
+            return "English"
+        case .zhCN:
+            return "简体中文"
+        case .zhTW:
+            return "繁體中文"
+        }
+    }
+
+    static func learnerTranslationLanguagePromptLabel(for locale: AppLocale) -> String {
+        switch locale {
+        case .en:
+            return "English"
+        case .zhCN:
+            return "Simplified Chinese (简体中文)"
+        case .zhTW:
+            return "Traditional Chinese (繁體中文)"
+        }
+    }
 
     static func formatDate(_ timestamp: Int64, locale _: AppLocale) -> String {
         let date = Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
@@ -119,7 +177,7 @@ enum UIHelpers {
     }
 
     static func splitEchoStory(_ story: String) -> (source: String, english: String) {
-        let pattern = "\\n\\s*#{0,6}\\s*English\\s*:?\\s*\\n"
+        let pattern = "(?im)^\\s*#{0,6}\\s*(?:English|Translation|翻译|翻譯|简体中文翻译|繁體中文翻譯)\\s*:?\\s*\\n?"
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
             return (story.trimmingCharacters(in: .whitespacesAndNewlines), "")
         }
@@ -203,8 +261,8 @@ enum UIHelpers {
                       let upper = AttributedString.Index(swiftRange.upperBound, within: attributed) else {
                     return
                 }
-                attributed[lower..<upper].backgroundColor = AppTheme.orange.opacity(0.25)
-                attributed[lower..<upper].foregroundColor = AppTheme.textPrimary
+                attributed[lower..<upper].backgroundColor = Color.white.opacity(0.66)
+                attributed[lower..<upper].foregroundColor = AppTheme.orangeStrong
                 attributed[lower..<upper].font = .system(size: 15, weight: .semibold, design: .rounded)
             }
         }

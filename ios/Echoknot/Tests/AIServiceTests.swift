@@ -76,7 +76,12 @@ final class AIServiceTests: XCTestCase {
             )
         }
 
-        let result = try await AIService.autoFillWord(word: "koselig", targetLanguage: "Norwegian")
+        let result = try await AIService.autoFillWord(
+            word: "koselig",
+            targetLanguage: "Norwegian",
+            learnerLocale: .en,
+            proficiencyLevel: .beginnerA2
+        )
 
         XCTAssertEqual(result.translation, "cozy")
         XCTAssertEqual(result.sampleUsage, "Det er koselig her.")
@@ -115,7 +120,12 @@ final class AIServiceTests: XCTestCase {
             TestFixtures.word(word: "fietsen", language: "Dutch", createdAt: 9),
             TestFixtures.word(word: "gracht", language: "Dutch", createdAt: 8)
         ]
-        let story = try await AIService.generateEchoStory(words: words, targetLanguage: "Dutch")
+        let story = try await AIService.generateEchoStory(
+            words: words,
+            targetLanguage: "Dutch",
+            learnerLocale: .en,
+            proficiencyLevel: .intermediateB1B2
+        )
         XCTAssertTrue(story.contains("English:"))
     }
 
@@ -145,7 +155,12 @@ final class AIServiceTests: XCTestCase {
         }
 
         do {
-            _ = try await AIService.generateEchoStory(words: [], targetLanguage: "Dutch")
+            _ = try await AIService.generateEchoStory(
+                words: [],
+                targetLanguage: "Dutch",
+                learnerLocale: .en,
+                proficiencyLevel: .advancedC1
+            )
             XCTFail("Expected failure")
         } catch {
             let serviceError = error as? AIServiceError

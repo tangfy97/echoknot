@@ -87,6 +87,17 @@ final class AppController: ObservableObject {
         showWalkthrough = true
     }
 
+    func resetAllData() {
+        markStateMutation()
+        vocab = []
+        recentEchos = []
+        favoriteEchos = []
+        settings = .default
+        currentScreen = .dashboard
+        showWalkthrough = true
+        persist()
+    }
+
     func addWord(_ draft: WordDraft) {
         markStateMutation()
         let entry = WordEntry(

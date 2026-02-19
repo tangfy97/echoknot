@@ -5,31 +5,40 @@ struct WalkthroughOverlayView: View {
         let title: String
         let body: String
         let isLanguageStep: Bool
+        let isProficiencyStep: Bool
         let route: AppController.Screen
     }
 
     let locale: AppLocale
     let currentTargetLanguage: String
+    let currentProficiencyLevel: AppProficiencyLevel
     let onSetTargetLanguage: (String) -> Void
+    let onSetProficiencyLevel: (AppProficiencyLevel) -> Void
     let onClose: (Bool) -> Void
     let onNavigate: (AppController.Screen) -> Void
 
     @State private var step = 0
     @State private var selectedLearningLanguage: String
+    @State private var selectedProficiencyLevel: AppProficiencyLevel
 
     init(
         locale: AppLocale,
         currentTargetLanguage: String,
+        currentProficiencyLevel: AppProficiencyLevel,
         onSetTargetLanguage: @escaping (String) -> Void,
+        onSetProficiencyLevel: @escaping (AppProficiencyLevel) -> Void,
         onClose: @escaping (Bool) -> Void,
         onNavigate: @escaping (AppController.Screen) -> Void
     ) {
         self.locale = locale
         self.currentTargetLanguage = currentTargetLanguage
+        self.currentProficiencyLevel = currentProficiencyLevel
         self.onSetTargetLanguage = onSetTargetLanguage
+        self.onSetProficiencyLevel = onSetProficiencyLevel
         self.onClose = onClose
         self.onNavigate = onNavigate
         _selectedLearningLanguage = State(initialValue: currentTargetLanguage)
+        _selectedProficiencyLevel = State(initialValue: currentProficiencyLevel)
     }
 
     private var steps: [StepItem] {
@@ -38,30 +47,42 @@ struct WalkthroughOverlayView: View {
                 title: I18n.t(locale, "walkthrough_title_0"),
                 body: I18n.t(locale, "walkthrough_body_0"),
                 isLanguageStep: true,
+                isProficiencyStep: false,
+                route: .settings
+            ),
+            StepItem(
+                title: I18n.t(locale, "walkthrough_title_proficiency"),
+                body: I18n.t(locale, "walkthrough_body_proficiency"),
+                isLanguageStep: false,
+                isProficiencyStep: true,
                 route: .settings
             ),
             StepItem(
                 title: I18n.t(locale, "walkthrough_title_1"),
                 body: I18n.t(locale, "walkthrough_body_1"),
                 isLanguageStep: false,
+                isProficiencyStep: false,
                 route: .dashboard
             ),
             StepItem(
                 title: I18n.t(locale, "walkthrough_title_2"),
                 body: I18n.t(locale, "walkthrough_body_2", ["brand": "Echoknot"]),
                 isLanguageStep: false,
+                isProficiencyStep: false,
                 route: .add
             ),
             StepItem(
                 title: I18n.t(locale, "walkthrough_title_3"),
                 body: I18n.t(locale, "walkthrough_body_3"),
                 isLanguageStep: false,
+                isProficiencyStep: false,
                 route: .dashboard
             ),
             StepItem(
                 title: I18n.t(locale, "walkthrough_title_4"),
                 body: I18n.t(locale, "walkthrough_body_4"),
                 isLanguageStep: false,
+                isProficiencyStep: false,
                 route: .echo
             )
         ]
@@ -120,7 +141,7 @@ struct WalkthroughOverlayView: View {
                             ],
                             spacing: 10
                         ) {
-                            ForEach(UIHelpers.learningLanguageOptions, id: \.self) { language in
+                            ForEach(UIHelpers.learningLanguageOptions(for: locale, include: selectedLearningLanguage), id: \.self) { language in
                                 Button {
                                     selectedLearningLanguage = language
                                 } label: {
@@ -150,6 +171,52 @@ struct WalkthroughOverlayView: View {
                     .flatCard()
                 }
 
+                if current.isProficiencyStep {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(I18n.t(locale, "walkthrough_pick_proficiency"))
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(AppProficiencyLevel.allCases, id: \.self) { level in
+                                Button {
+                                    selectedProficiencyLevel = level
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(proficiencyTitle(level))
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(AppTheme.textPrimary)
+                                            Text(proficiencyDescription(level))
+                                                .font(.caption)
+                                                .foregroundStyle(AppTheme.textSecondary)
+                                                .lineLimit(2)
+                                        }
+                                        Spacer(minLength: 0)
+                                        Text(level.cefrLabel)
+                                            .font(.caption2.weight(.bold))
+                                            .foregroundStyle(AppTheme.orangeStrong)
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 5)
+                                            .background(AppTheme.orange.opacity(0.16), in: Capsule(style: .continuous))
+                                    }
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 10)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .stroke(selectedProficiencyLevel == level ? AppTheme.orange : AppTheme.cardBorder, lineWidth: selectedProficiencyLevel == level ? 1.4 : 1)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .flatCard()
+                }
+
                 HStack(alignment: .center) {
                     Text(I18n.t(locale, "walkthrough_step_label", ["current": step + 1, "total": steps.count]))
                         .font(.subheadline)
@@ -170,6 +237,9 @@ struct WalkthroughOverlayView: View {
                     Button {
                         if current.isLanguageStep {
                             onSetTargetLanguage(selectedLearningLanguage)
+                        }
+                        if current.isProficiencyStep {
+                            onSetProficiencyLevel(selectedProficiencyLevel)
                         }
                         if isLast {
                             onClose(true)
@@ -212,6 +282,28 @@ struct WalkthroughOverlayView: View {
         }
         .onChange(of: step) { _, _ in
             onNavigate(current.route)
+        }
+    }
+
+    private func proficiencyTitle(_ level: AppProficiencyLevel) -> String {
+        switch level {
+        case .beginnerA2:
+            return I18n.t(locale, "settings_proficiency_beginner_a2")
+        case .intermediateB1B2:
+            return I18n.t(locale, "settings_proficiency_intermediate_b1b2")
+        case .advancedC1:
+            return I18n.t(locale, "settings_proficiency_advanced_c1")
+        }
+    }
+
+    private func proficiencyDescription(_ level: AppProficiencyLevel) -> String {
+        switch level {
+        case .beginnerA2:
+            return I18n.t(locale, "walkthrough_proficiency_desc_beginner")
+        case .intermediateB1B2:
+            return I18n.t(locale, "walkthrough_proficiency_desc_intermediate")
+        case .advancedC1:
+            return I18n.t(locale, "walkthrough_proficiency_desc_advanced")
         }
     }
 }

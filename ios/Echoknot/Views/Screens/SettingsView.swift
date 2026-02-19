@@ -15,27 +15,44 @@ struct SettingsView: View {
     let onHideStoryCard: () -> Void
     let onDismissReliabilityNote: () -> Void
     let onSaveAppLanguage: (AppLanguagePreference) -> Void
+    let onSaveFontScale: (AppFontScale) -> Void
+    let onSaveProficiencyLevel: (AppProficiencyLevel) -> Void
     let onExportKnots: (AppController.ExportFormat) -> URL?
+    let onResetAllData: () -> Void
 
     @State private var exportShareItem: ExportShareItem?
     @State private var showExportError = false
+    @State private var showResetDialog = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(I18n.t(locale, "settings_title"))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(AppTheme.pageHeaderFont)
+                    .tracking(0.4)
 
                 settingsPickerRow(
                     title: learningLanguageTitle,
                     selectedText: UIHelpers.learningLanguageLabel(settings.targetLanguage, locale: locale)
                 ) {
-                    ForEach(UIHelpers.learningLanguageOptions, id: \.self) { language in
+                    ForEach(UIHelpers.learningLanguageOptions(for: locale, include: settings.targetLanguage), id: \.self) { language in
                         Button(UIHelpers.learningLanguageLabel(language, locale: locale)) {
                             onSaveLanguage(language)
                         }
                     }
                 }
+
+                HStack(alignment: .top, spacing: 7) {
+                    Text("•")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .padding(.top, 1)
+                    Text(I18n.t(locale, "settings_learning_language_note"))
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .flatCard()
 
                 settingsPickerRow(
                     title: I18n.t(locale, "settings_app_language"),
@@ -47,7 +64,30 @@ struct SettingsView: View {
                     Button(I18n.t(locale, "lang_zh_tw")) { onSaveAppLanguage(.zhTW) }
                 }
 
+                settingsPickerRow(
+                    title: I18n.t(locale, "settings_proficiency_level"),
+                    selectedText: proficiencyLevelLabel(settings.proficiencyLevel)
+                ) {
+                    ForEach(AppProficiencyLevel.allCases, id: \.self) { level in
+                        Button(proficiencyLevelLabel(level)) {
+                            onSaveProficiencyLevel(level)
+                        }
+                    }
+                }
+
+                settingsPickerRow(
+                    title: I18n.t(locale, "settings_font_scale"),
+                    selectedText: fontScaleLabel(settings.fontScale)
+                ) {
+                    ForEach(AppFontScale.allCases, id: \.self) { scale in
+                        Button(fontScaleLabel(scale)) {
+                            onSaveFontScale(scale)
+                        }
+                    }
+                }
+
                 exportCard
+                resetCard
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text(I18n.t(locale, "settings_dashboard_layout"))
@@ -170,6 +210,18 @@ struct SettingsView: View {
         .sheet(item: $exportShareItem) { item in
             ShareSheet(activityItems: [item.url])
         }
+        .confirmationDialog(
+            I18n.t(locale, "settings_reset_confirm_title"),
+            isPresented: $showResetDialog,
+            titleVisibility: .visible
+        ) {
+            Button(I18n.t(locale, "settings_reset_button"), role: .destructive) {
+                onResetAllData()
+            }
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        } message: {
+            Text(I18n.t(locale, "settings_reset_confirm_body"))
+        }
         .alert(
             I18n.t(locale, "settings_export_failed_title"),
             isPresented: $showExportError
@@ -256,6 +308,35 @@ struct SettingsView: View {
         .flatCard()
     }
 
+    private var resetCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(I18n.t(locale, "settings_reset_title"))
+                .font(.headline)
+
+            Text(I18n.t(locale, "settings_reset_body"))
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textSecondary)
+
+            Button {
+                showResetDialog = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 14, weight: .semibold))
+                    Text(I18n.t(locale, "settings_reset_button"))
+                        .font(.subheadline.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .foregroundStyle(.red)
+                .liquidPill(cornerRadius: 12)
+            }
+            .buttonStyle(.plain)
+        }
+        .flatCard()
+    }
+
     @ViewBuilder
     private func exportFormatButton(title: String, systemImage: String, format: AppController.ExportFormat) -> some View {
         Button {
@@ -309,6 +390,28 @@ struct SettingsView: View {
             return I18n.t(locale, "lang_zh_cn")
         case .zhTW:
             return I18n.t(locale, "lang_zh_tw")
+        }
+    }
+
+    private func fontScaleLabel(_ scale: AppFontScale) -> String {
+        switch scale {
+        case .standard:
+            return I18n.t(locale, "settings_font_scale_standard")
+        case .large:
+            return I18n.t(locale, "settings_font_scale_large")
+        case .largest:
+            return I18n.t(locale, "settings_font_scale_largest")
+        }
+    }
+
+    private func proficiencyLevelLabel(_ level: AppProficiencyLevel) -> String {
+        switch level {
+        case .beginnerA2:
+            return I18n.t(locale, "settings_proficiency_beginner_a2")
+        case .intermediateB1B2:
+            return I18n.t(locale, "settings_proficiency_intermediate_b1b2")
+        case .advancedC1:
+            return I18n.t(locale, "settings_proficiency_advanced_c1")
         }
     }
 

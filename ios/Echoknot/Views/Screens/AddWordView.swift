@@ -11,6 +11,7 @@ struct AddWordView: View {
 
     let aiQuotaExceeded: Bool
     let targetLanguage: String
+    let proficiencyLevel: AppProficiencyLevel
     let locale: AppLocale
     let onAdd: (WordDraft) -> Void
     let onQuotaExceeded: () -> Void
@@ -51,7 +52,8 @@ struct AddWordView: View {
                     }
                     .buttonStyle(.plain)
                     Text(I18n.t(locale, "add_title"))
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .font(AppTheme.pageHeaderFont)
+                        .tracking(0.4)
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
@@ -124,12 +126,16 @@ struct AddWordView: View {
                 .flatCard()
 
                 VStack(alignment: .leading, spacing: 14) {
-                    fieldLabel(I18n.t(locale, "add_meaning"))
+                    fieldLabel(I18n.t(locale, "add_meaning", ["language": UIHelpers.learnerTranslationLanguageLabel(for: locale)]))
                     textInput(I18n.t(locale, "add_meaning_placeholder"), text: $translation, field: .translation)
 
                     fieldLabel(I18n.t(locale, "add_sample_sentence"))
                     textEditorBox(text: $sampleUsage, field: .sampleUsage, placeholder: I18n.t(locale, "add_sample_sentence_placeholder"), minHeight: 90)
-                    textInput(I18n.t(locale, "add_sample_translation_placeholder"), text: $sampleUsageTranslation, field: .sampleUsageTranslation)
+                    textInput(
+                        I18n.t(locale, "add_sample_translation_placeholder", ["language": UIHelpers.learnerTranslationLanguageLabel(for: locale)]),
+                        text: $sampleUsageTranslation,
+                        field: .sampleUsageTranslation
+                    )
                 }
                 .flatCard()
 
@@ -212,7 +218,12 @@ struct AddWordView: View {
         defer { isAutoFilling = false }
 
         do {
-            let result = try await AIService.autoFillWord(word: word, targetLanguage: targetLanguage)
+            let result = try await AIService.autoFillWord(
+                word: word,
+                targetLanguage: targetLanguage,
+                learnerLocale: locale,
+                proficiencyLevel: proficiencyLevel
+            )
             translation = result.translation
             sampleUsage = result.sampleUsage
             sampleUsageTranslation = result.sampleUsageTranslation

@@ -92,6 +92,7 @@ final class ViewSmokeTests: XCTestCase {
         let view = AddWordView(
             aiQuotaExceeded: false,
             targetLanguage: "Dutch",
+            proficiencyLevel: .beginnerA2,
             locale: .en,
             onAdd: { _ in },
             onQuotaExceeded: {},
@@ -116,7 +117,10 @@ final class ViewSmokeTests: XCTestCase {
             onHideStoryCard: {},
             onDismissReliabilityNote: {},
             onSaveAppLanguage: { _ in },
-            onExportKnots: { _ in nil }
+            onSaveFontScale: { _ in },
+            onSaveProficiencyLevel: { _ in },
+            onExportKnots: { _ in nil },
+            onResetAllData: {}
         )
         render(view)
     }

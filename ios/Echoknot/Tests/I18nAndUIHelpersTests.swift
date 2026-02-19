@@ -22,6 +22,9 @@ final class I18nAndUIHelpersTests: XCTestCase {
         XCTAssertEqual(UIHelpers.learningLanguageLabel("Dutch", locale: .en), "Dutch")
         XCTAssertEqual(UIHelpers.learningLanguageLabel("Dutch", locale: .zhCN), "荷兰语")
         XCTAssertEqual(UIHelpers.learningLanguageLabel("Dutch", locale: .zhTW), "荷蘭語")
+        XCTAssertEqual(UIHelpers.learningLanguageLabel("Swedish", locale: .en), "Swedish")
+        XCTAssertEqual(UIHelpers.learningLanguageLabel("Swedish", locale: .zhCN), "瑞典语")
+        XCTAssertEqual(UIHelpers.learningLanguageLabel("Swedish", locale: .zhTW), "瑞典語")
     }
 
     func testGetAnchorFromContext() {
@@ -42,6 +45,42 @@ final class I18nAndUIHelpersTests: XCTestCase {
 
         XCTAssertEqual(parsed.source, "Hei der!")
         XCTAssertEqual(parsed.english, "Hello there!")
+    }
+
+    func testSplitEchoStoryParsesTranslationSection() {
+        let raw = "Hei der!\n\nTranslation:\n你好！"
+        let parsed = UIHelpers.splitEchoStory(raw)
+
+        XCTAssertEqual(parsed.source, "Hei der!")
+        XCTAssertEqual(parsed.english, "你好！")
+    }
+
+    func testLearningLanguageOptionsIncludeEnglishForChineseLocales() {
+        let englishOptions = UIHelpers.learningLanguageOptions(for: .en)
+        let zhCNOptions = UIHelpers.learningLanguageOptions(for: .zhCN)
+        let zhTWOptions = UIHelpers.learningLanguageOptions(for: .zhTW)
+
+        XCTAssertFalse(englishOptions.contains("English"))
+        XCTAssertTrue(englishOptions.contains("Swedish"))
+
+        XCTAssertEqual(zhCNOptions.first, "English")
+        XCTAssertEqual(zhTWOptions.first, "English")
+        XCTAssertFalse(zhCNOptions.contains("Chinese"))
+        XCTAssertFalse(zhTWOptions.contains("Chinese"))
+    }
+
+    func testLearningLanguageOptionsDoNotReinsertDisallowedCurrentLanguage() {
+        let englishOptions = UIHelpers.learningLanguageOptions(for: .en, include: "English")
+        XCTAssertFalse(englishOptions.contains("English"))
+
+        let zhOptions = UIHelpers.learningLanguageOptions(for: .zhCN, include: "Chinese")
+        XCTAssertFalse(zhOptions.contains("Chinese"))
+    }
+
+    func testChineseLearningLabelClearlyStatesSimplifiedMainland() {
+        XCTAssertEqual(UIHelpers.learningLanguageLabel("Chinese", locale: .en), "Chinese (Simplified, Mainland China)")
+        XCTAssertEqual(UIHelpers.learningLanguageLabel("Chinese", locale: .zhCN), "中文（简体，中国大陆）")
+        XCTAssertEqual(UIHelpers.learningLanguageLabel("Chinese", locale: .zhTW), "中文（簡體，中國大陸）")
     }
 
     func testNormalizedMarkdownLineRemovesFormatting() {

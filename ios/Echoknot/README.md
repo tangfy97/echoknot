@@ -37,6 +37,26 @@ Recent performance updates:
   - `Helpers/EchoSelectionEngine.swift`
   - `Helpers/AddWordDraftEngine.swift`
 
+### Recent feature updates (February 19, 2026)
+
+- CEFR level controls for AI content:
+  - Beginner (`A2`)
+  - Intermediate (`B1-B2`)
+  - Advanced (`C1`)
+  - Level is configurable in Settings and onboarding, and is applied to AI auto-fill sentence complexity and Echo story complexity.
+- Learning language rules by UI locale:
+  - English UI: learning option `English` is hidden.
+  - Chinese UI (`zh-CN`, `zh-TW`): learning option `Chinese` is hidden.
+  - Chinese learning label is explicit: `Chinese (Simplified, Mainland China)`.
+- Added `Swedish` as a learning language option.
+- Added app appearance mode toggle:
+  - Explicit `Light` / `Dark` mode (persisted in settings state).
+  - Global top-right quick toggle button with sun/moon icon.
+- Updated visual system for readability:
+  - Dynamic light/dark palette for text, surfaces, borders, and glass effects.
+  - Dark-mode-aware knot connector symbol styling.
+  - Consistent Scandinavian-style page headers across key screens.
+
 ## Build
 
 Generate project:
@@ -60,7 +80,7 @@ xcodebuild -project ios/Echoknot/EchoknotIOS.xcodeproj \
 
 See `TESTING.md` for full test strategy, commands, and coverage workflow.
 
-Latest local XCTest run (February 18, 2026): `63` tests passing.
+Latest local XCTest run (February 19, 2026): `70` tests passing.
 
 ## Beta release docs
 

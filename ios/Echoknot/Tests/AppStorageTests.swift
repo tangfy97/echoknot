@@ -129,6 +129,29 @@ final class AppStorageTests: XCTestCase {
         XCTAssertEqual(loaded.settings.targetLanguage, AppSettings.default.targetLanguage)
     }
 
+    func testNormalizeHydratesEchoSelectedWordsFromIDs() async throws {
+        let defaults = isolatedUserDefaults()
+        let directory = try makeTempDirectory()
+        let storage = AppStorage(userDefaults: defaults, baseDirectoryURL: directory)
+
+        let word = TestFixtures.word(id: "w1", word: "gezellig", createdAt: 10)
+        let echo = EchoStory(
+            id: "e1",
+            language: "Dutch",
+            sourceStory: "Gezellig verhaal.",
+            englishStory: "Cozy story.",
+            selectedWordIDs: ["w1"],
+            selectedWords: [],
+            createdAt: 20
+        )
+        let state = TestFixtures.state(vocab: [word], recentEchos: [echo])
+
+        await storage.saveAppState(state, sequence: 1)
+        let loaded = await storage.loadAppState()
+
+        XCTAssertEqual(loaded.recentEchos.first?.selectedWords, ["gezellig"])
+    }
+
     func testSaveWritesEncryptedPayloadAndRemovesLegacyDefaults() async throws {
         let defaults = isolatedUserDefaults()
         let directory = try makeTempDirectory()
@@ -172,5 +195,39 @@ final class AppStorageTests: XCTestCase {
 
         let loaded = await storage.loadAppState()
         XCTAssertEqual(loaded, state)
+    }
+
+    func testLoadLegacySettingsWithoutFontScaleAndProficiencyDefaultsCorrectly() async throws {
+        let defaults = isolatedUserDefaults()
+        let directory = try makeTempDirectory()
+        let storage = AppStorage(userDefaults: defaults, baseDirectoryURL: directory)
+
+        let legacyPayload = """
+        {
+          "schemaVersion": 2,
+          "savedAtMs": 1739999999000,
+          "state": {
+            "vocab": [],
+            "settings": {
+              "targetLanguage": "Dutch",
+              "aiQuotaExceeded": false,
+              "showRecentPreview": true,
+              "onboardingSeen": false,
+              "showStoryCard": true,
+              "reliabilityNotesSeen": false,
+              "appLanguage": "system"
+            },
+            "recentEchos": [],
+            "favoriteEchos": []
+          }
+        }
+        """
+
+        defaults.set(Data(legacyPayload.utf8), forKey: AppStorage.defaultsKey)
+        let loaded = await storage.loadAppState()
+
+        XCTAssertEqual(loaded.settings.fontScale, .standard)
+        XCTAssertEqual(loaded.settings.proficiencyLevel, .beginnerA2)
+        XCTAssertEqual(loaded.settings.themeMode, .light)
     }
 }

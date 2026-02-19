@@ -1,10 +1,70 @@
 import Foundation
+import SwiftUI
 
 enum AppLanguagePreference: String, Codable, CaseIterable, Sendable {
     case system
     case en
     case zhCN = "zh-CN"
     case zhTW = "zh-TW"
+}
+
+enum AppFontScale: String, Codable, CaseIterable, Sendable {
+    case standard
+    case large
+    case largest
+
+    var scaleFactor: CGFloat {
+        switch self {
+        case .standard:
+            return 1.0
+        case .large:
+            return 1.12
+        case .largest:
+            return 1.24
+        }
+    }
+
+    var dynamicTypeSize: DynamicTypeSize {
+        switch self {
+        case .standard:
+            return .large
+        case .large:
+            return .xLarge
+        case .largest:
+            return .xxLarge
+        }
+    }
+}
+
+enum AppProficiencyLevel: String, Codable, CaseIterable, Sendable {
+    case beginnerA2
+    case intermediateB1B2
+    case advancedC1
+
+    var cefrLabel: String {
+        switch self {
+        case .beginnerA2:
+            return "A2"
+        case .intermediateB1B2:
+            return "B1-B2"
+        case .advancedC1:
+            return "C1"
+        }
+    }
+}
+
+enum AppThemeMode: String, Codable, CaseIterable, Sendable {
+    case light
+    case dark
+
+    var preferredColorScheme: ColorScheme {
+        switch self {
+        case .light:
+            return .light
+        case .dark:
+            return .dark
+        }
+    }
 }
 
 struct AppSettings: Codable, Equatable, Sendable {
@@ -15,6 +75,62 @@ struct AppSettings: Codable, Equatable, Sendable {
     var showStoryCard: Bool
     var reliabilityNotesSeen: Bool
     var appLanguage: AppLanguagePreference
+    var fontScale: AppFontScale
+    var proficiencyLevel: AppProficiencyLevel
+    var themeMode: AppThemeMode
+
+    init(
+        targetLanguage: String,
+        aiQuotaExceeded: Bool,
+        showRecentPreview: Bool,
+        onboardingSeen: Bool,
+        showStoryCard: Bool,
+        reliabilityNotesSeen: Bool,
+        appLanguage: AppLanguagePreference,
+        fontScale: AppFontScale,
+        proficiencyLevel: AppProficiencyLevel,
+        themeMode: AppThemeMode
+    ) {
+        self.targetLanguage = targetLanguage
+        self.aiQuotaExceeded = aiQuotaExceeded
+        self.showRecentPreview = showRecentPreview
+        self.onboardingSeen = onboardingSeen
+        self.showStoryCard = showStoryCard
+        self.reliabilityNotesSeen = reliabilityNotesSeen
+        self.appLanguage = appLanguage
+        self.fontScale = fontScale
+        self.proficiencyLevel = proficiencyLevel
+        self.themeMode = themeMode
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case targetLanguage
+        case aiQuotaExceeded
+        case showRecentPreview
+        case onboardingSeen
+        case showStoryCard
+        case reliabilityNotesSeen
+        case appLanguage
+        case fontScale
+        case proficiencyLevel
+        case themeMode
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = AppSettings.default
+
+        targetLanguage = try container.decodeIfPresent(String.self, forKey: .targetLanguage) ?? defaults.targetLanguage
+        aiQuotaExceeded = try container.decodeIfPresent(Bool.self, forKey: .aiQuotaExceeded) ?? defaults.aiQuotaExceeded
+        showRecentPreview = try container.decodeIfPresent(Bool.self, forKey: .showRecentPreview) ?? defaults.showRecentPreview
+        onboardingSeen = try container.decodeIfPresent(Bool.self, forKey: .onboardingSeen) ?? defaults.onboardingSeen
+        showStoryCard = try container.decodeIfPresent(Bool.self, forKey: .showStoryCard) ?? defaults.showStoryCard
+        reliabilityNotesSeen = try container.decodeIfPresent(Bool.self, forKey: .reliabilityNotesSeen) ?? defaults.reliabilityNotesSeen
+        appLanguage = try container.decodeIfPresent(AppLanguagePreference.self, forKey: .appLanguage) ?? defaults.appLanguage
+        fontScale = try container.decodeIfPresent(AppFontScale.self, forKey: .fontScale) ?? defaults.fontScale
+        proficiencyLevel = try container.decodeIfPresent(AppProficiencyLevel.self, forKey: .proficiencyLevel) ?? defaults.proficiencyLevel
+        themeMode = try container.decodeIfPresent(AppThemeMode.self, forKey: .themeMode) ?? defaults.themeMode
+    }
 
     static let `default` = AppSettings(
         targetLanguage: "Dutch",
@@ -23,7 +139,10 @@ struct AppSettings: Codable, Equatable, Sendable {
         onboardingSeen: false,
         showStoryCard: true,
         reliabilityNotesSeen: false,
-        appLanguage: .system
+        appLanguage: .system,
+        fontScale: .standard,
+        proficiencyLevel: .beginnerA2,
+        themeMode: .light
     )
 }
 

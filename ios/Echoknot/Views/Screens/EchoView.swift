@@ -4,6 +4,7 @@ struct EchoView: View {
     let vocab: [WordEntry]
     let aiQuotaExceeded: Bool
     let targetLanguage: String
+    let proficiencyLevel: AppProficiencyLevel
     let recentEchos: [EchoStory]
     let favoriteEchos: [EchoStory]
     let locale: AppLocale
@@ -24,6 +25,7 @@ struct EchoView: View {
         vocab: [WordEntry],
         aiQuotaExceeded: Bool,
         targetLanguage: String,
+        proficiencyLevel: AppProficiencyLevel = .beginnerA2,
         recentEchos: [EchoStory] = [],
         favoriteEchos: [EchoStory] = [],
         locale: AppLocale,
@@ -47,6 +49,7 @@ struct EchoView: View {
         self.vocab = vocab
         self.aiQuotaExceeded = aiQuotaExceeded
         self.targetLanguage = targetLanguage
+        self.proficiencyLevel = proficiencyLevel
         self.recentEchos = recentEchos
         self.favoriteEchos = favoriteEchos
         self.locale = locale
@@ -85,7 +88,44 @@ struct EchoView: View {
         selectedWords.map(\.word)
     }
 
-    private var parsedStory: (source: String, english: String)? {
+    private var storyHighlightTerms: [String] {
+        if let activeEcho {
+            var terms = Set(activeEcho.selectedWords.map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }.filter { !$0.isEmpty })
+
+            if terms.isEmpty {
+                activeEcho.selectedWordIDs.forEach { id in
+                    if let entry = entriesByID[id] {
+                        let token = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !token.isEmpty {
+                            terms.insert(token)
+                        }
+                    }
+                }
+            }
+
+            if terms.isEmpty {
+                let source = activeEcho.sourceStory.lowercased()
+                orderedEntries
+                    .filter { $0.language == activeEcho.language }
+                    .map(\.word)
+                    .forEach { word in
+                        let token = word.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !token.isEmpty else { return }
+                        if source.contains(token.lowercased()) {
+                            terms.insert(token)
+                        }
+                    }
+            }
+
+            return terms.sorted { $0.count > $1.count }
+        }
+
+        return selectedTerms
+    }
+
+    private var parsedStory: (source: String, translation: String)? {
         guard let activeEcho else { return nil }
         return (activeEcho.sourceStory, activeEcho.englishStory)
     }
@@ -120,9 +160,10 @@ struct EchoView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(I18n.t(locale, "echo_title"))
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .font(AppTheme.pageHeaderFont)
+                        .tracking(0.4)
                     Text(I18n.t(locale, "echo_subtitle"))
-                        .font(.subheadline)
+                        .font(AppTheme.pageSubtitleFont)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
 
@@ -135,6 +176,7 @@ struct EchoView: View {
 
                     FlowButtonLayout {
                         quickButton(I18n.t(locale, "echo_recent5"), action: selectRecent)
+                        quickButton(I18n.t(locale, "echo_today"), action: selectToday)
                         quickButton(I18n.t(locale, "echo_yesterday"), action: selectYesterday)
                         quickButton(I18n.t(locale, "echo_random5"), action: selectRandom)
                     }
@@ -327,16 +369,16 @@ struct EchoView: View {
                                 Text(I18n.t(locale, "echo_story_heading").uppercased())
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(AppTheme.textSecondary)
-                                StoryContentView(story: parsedStory.source, highlightedWords: selectedTerms, locale: locale)
+                                StoryContentView(story: parsedStory.source, highlightedWords: storyHighlightTerms, locale: locale)
                             }
                             .flatCard()
 
-                            if !parsedStory.english.isEmpty {
+                            if !parsedStory.translation.isEmpty {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text(I18n.t(locale, "echo_english_heading").uppercased())
+                                    Text(I18n.t(locale, "echo_translation_heading").uppercased())
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(AppTheme.textSecondary)
-                                    StoryContentView(story: parsedStory.english, locale: locale)
+                                    StoryContentView(story: parsedStory.translation, locale: locale)
                                 }
                                 .flatCard()
                             }
@@ -391,6 +433,20 @@ struct EchoView: View {
         let yStart = Int64(startYesterday.timeIntervalSince1970 * 1000)
         let yEnd = Int64(startToday.timeIntervalSince1970 * 1000)
         let candidates = orderedEntries.filter { $0.createdAt >= yStart && $0.createdAt < yEnd }
+        selected = singleLanguageSelection(
+            from: candidates,
+            limit: 5,
+            preferredLanguage: activeSelectionLanguage ?? targetLanguage
+        )
+    }
+
+    private func selectToday() {
+        let now = Date()
+        let calendar = Calendar.current
+        let startToday = calendar.startOfDay(for: now)
+        let tStart = Int64(startToday.timeIntervalSince1970 * 1000)
+        let tEnd = Int64(now.timeIntervalSince1970 * 1000)
+        let candidates = orderedEntries.filter { $0.createdAt >= tStart && $0.createdAt <= tEnd }
         selected = singleLanguageSelection(
             from: candidates,
             limit: 5,
@@ -489,7 +545,12 @@ struct EchoView: View {
         do {
             let words = Array(selectedWords.prefix(8))
             let language = activeSelectionLanguage ?? targetLanguage
-            let generatedStory = try await AIService.generateEchoStory(words: words, targetLanguage: language)
+            let generatedStory = try await AIService.generateEchoStory(
+                words: words,
+                targetLanguage: language,
+                learnerLocale: locale,
+                proficiencyLevel: proficiencyLevel
+            )
             activeEcho = onSaveGeneratedEcho(generatedStory, language, words)
             favoriteStatusText = nil
         } catch {

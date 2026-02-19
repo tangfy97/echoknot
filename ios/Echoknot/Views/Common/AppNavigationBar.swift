@@ -1,51 +1,95 @@
 import SwiftUI
 
 struct AppNavigationBar: View {
+    private struct NavItem: Identifiable {
+        let id: AppController.Screen
+        let icon: String
+        let title: String
+    }
+
     @Binding var screen: AppController.Screen
     let locale: AppLocale
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var items: [NavItem] {
+        [
+            NavItem(id: .dashboard, icon: "link", title: I18n.t(locale, "nav_knots")),
+            NavItem(id: .echo, icon: "sparkles", title: I18n.t(locale, "nav_echo")),
+            NavItem(id: .settings, icon: "gearshape", title: I18n.t(locale, "nav_settings"))
+        ]
+    }
 
     var body: some View {
-        HStack(spacing: 4) {
-            navButton(icon: "link", title: I18n.t(locale, "nav_knots"), target: .dashboard)
-            navButton(icon: "sparkles", title: I18n.t(locale, "nav_echo"), target: .echo)
-            navButton(icon: "gearshape", title: I18n.t(locale, "nav_settings"), target: .settings)
+        HStack(spacing: 8) {
+            ForEach(items) { item in
+                navButton(item)
+            }
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 6)
-        .padding(.bottom, 8)
-        .frame(maxWidth: .infinity)
-        .background(.ultraThinMaterial)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(Color.white.opacity(0.55))
-                .frame(height: 1)
-        }
-        .shadow(color: Color.black.opacity(0.06), radius: 8, x: 0, y: -2)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+        .background(.ultraThinMaterial, in: Capsule(style: .continuous))
+        .overlay(
+            Capsule(style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [AppTheme.glassStrokeStrong, AppTheme.glassStrokeSoft],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+        )
+        .shadow(color: AppTheme.glassShadow, radius: 20, x: 0, y: 8)
+        .padding(.horizontal, 22)
+        .padding(.top, 2)
+        .padding(.bottom, 3)
+        .animation(.spring(response: 0.34, dampingFraction: 0.82), value: screen)
     }
 
     @ViewBuilder
-    private func navButton(icon: String, title: String, target: AppController.Screen) -> some View {
-        let isActive = screen == target
+    private func navButton(_ item: NavItem) -> some View {
+        let isActive = screen == item.id
         Button {
-            screen = target
+            screen = item.id
         } label: {
-            VStack(spacing: 3) {
-                Image(systemName: icon)
-                    .font(.system(size: 18, weight: .semibold))
-                Text(title.uppercased())
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .tracking(0.7)
+            HStack(spacing: 7) {
+                ZStack {
+                    Circle()
+                        .fill(isActive ? Color.white.opacity(colorScheme == .dark ? 0.24 : 0.48) : Color.clear)
+                        .frame(width: 21, height: 21)
+                    Image(systemName: item.icon)
+                        .font(.system(size: 16, weight: .semibold))
+                }
+
+                if isActive {
+                    Text(item.title.uppercased())
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .tracking(0.6)
+                        .lineLimit(1)
+                        .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                }
             }
             .foregroundStyle(isActive ? AppTheme.orangeStrong : AppTheme.textSecondary)
+            .padding(.horizontal, isActive ? 10 : 9)
+            .padding(.vertical, 7)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(isActive ? Color.white.opacity(0.36) : Color.clear)
+                Capsule(style: .continuous)
+                    .fill(
+                        isActive
+                            ? LinearGradient(
+                                colors: colorScheme == .dark
+                                    ? [Color.white.opacity(0.24), Color.white.opacity(0.10)]
+                                    : [Color.white.opacity(0.62), Color.white.opacity(0.24)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                            : LinearGradient(colors: [Color.clear, Color.clear], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(isActive ? Color.white.opacity(0.65) : Color.clear, lineWidth: 1)
+                Capsule(style: .continuous)
+                    .stroke(isActive ? AppTheme.glassStrokeStrong : Color.clear, lineWidth: 1)
             )
             .contentShape(Rectangle())
         }

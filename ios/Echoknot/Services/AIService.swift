@@ -505,15 +505,50 @@ enum AIService {
         return serviceError.code == .quotaExceeded
     }
 
-    static func autoFillWord(word: String, targetLanguage: String) async throws -> AutoFillResult {
+    private static func learnerTranslationPromptLabel(for locale: AppLocale) -> String {
+        UIHelpers.learnerTranslationLanguagePromptLabel(for: locale)
+    }
+
+    private static func autoFillSentenceGuidance(for proficiencyLevel: AppProficiencyLevel) -> String {
+        switch proficiencyLevel {
+        case .beginnerA2:
+            return "Level: CEFR A2 (Beginner). Use short and clear everyday language. Keep sample sentence around 6-12 words. Avoid idioms and rare vocabulary."
+        case .intermediateB1B2:
+            return "Level: CEFR B1-B2 (Intermediate). Use natural daily language with moderate complexity. Keep sample sentence around 10-18 words. One subordinate clause is allowed."
+        case .advancedC1:
+            return "Level: CEFR C1 (Advanced). Use nuanced, natural language with richer vocabulary. Keep sample sentence around 15-28 words. Idiomatic phrasing is allowed when natural."
+        }
+    }
+
+    private static func storyGuidance(for proficiencyLevel: AppProficiencyLevel) -> String {
+        switch proficiencyLevel {
+        case .beginnerA2:
+            return "Write at CEFR A2 (Beginner): simple grammar, concrete words, short sentences, no uncommon idioms, target 60-90 words."
+        case .intermediateB1B2:
+            return "Write at CEFR B1-B2 (Intermediate): mostly common vocabulary with some varied structures, target 90-120 words."
+        case .advancedC1:
+            return "Write at CEFR C1 (Advanced): fluent style, nuanced expressions, complex structures where natural, target 110-150 words."
+        }
+    }
+
+    static func autoFillWord(
+        word: String,
+        targetLanguage: String,
+        learnerLocale: AppLocale,
+        proficiencyLevel: AppProficiencyLevel
+    ) async throws -> AutoFillResult {
+        let learnerTranslationLanguage = learnerTranslationPromptLabel(for: learnerLocale)
+        let guidance = autoFillSentenceGuidance(for: proficiencyLevel)
+
         do {
             let text = try await callProvider(
-                prompt: "The learner studies \(targetLanguage). Return valid JSON only.\n" +
+                prompt: "The learner studies \(targetLanguage) and wants explanations in \(learnerTranslationLanguage). Return valid JSON only.\n" +
+                "\(guidance)\n" +
                 "Word: \"\(word)\"\n" +
                 "Tasks:\n" +
-                "1) Provide the best English translation for this word.\n" +
+                "1) Provide the best \(learnerTranslationLanguage) translation for this word.\n" +
                 "2) Write a natural sentence in \(targetLanguage) that a native speaker would actually say using this word.\n" +
-                "3) Translate that sentence into English.\n" +
+                "3) Translate that sentence into \(learnerTranslationLanguage).\n" +
                 "4) Give concise etymology (or 'Unknown').\n" +
                 "5) Give up to 6 close synonyms in the target language.\n" +
                 "Output shape: {\"translation\":\"\",\"sampleUsage\":\"\",\"sampleUsageTranslation\":\"\",\"etymology\":\"\",\"synonyms\":[]}",
@@ -539,11 +574,21 @@ enum AIService {
         }
     }
 
-    static func generateEchoStory(words: [WordEntry], targetLanguage: String) async throws -> String {
+    static func generateEchoStory(
+        words: [WordEntry],
+        targetLanguage: String,
+        learnerLocale: AppLocale,
+        proficiencyLevel: AppProficiencyLevel
+    ) async throws -> String {
+        let learnerTranslationLanguage = learnerTranslationPromptLabel(for: learnerLocale)
+        let guidance = storyGuidance(for: proficiencyLevel)
+
         do {
             let wordList = words.map(\.word).joined(separator: ", ")
             return try await callProvider(
-                prompt: "Write a short, natural story in \(targetLanguage) (max 150 words) using these words naturally: \(wordList). After the story, add an English translation under a heading 'English:'.",
+                prompt: "Write a short, natural story in \(targetLanguage) (max 150 words) using these words naturally: \(wordList).\n" +
+                "\(guidance)\n" +
+                "After the story, add a \(learnerTranslationLanguage) translation under a heading 'Translation:'.",
                 temperature: 0.6
             )
         } catch {

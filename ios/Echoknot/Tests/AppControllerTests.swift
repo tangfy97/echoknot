@@ -213,6 +213,44 @@ final class AppControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testResetAllDataClearsStateAndShowsWalkthrough() async {
+        let store = MockStateStore(loadStateResult: .default)
+        var seededSettings = AppSettings.default
+        seededSettings.onboardingSeen = true
+        seededSettings.targetLanguage = "French"
+        let state = TestFixtures.state(
+            vocab: [TestFixtures.word(id: "w1", word: "bonjour", createdAt: 100)],
+            settings: seededSettings,
+            recentEchos: [
+                EchoStory(
+                    id: "e1",
+                    language: "French",
+                    sourceStory: "Bonjour!",
+                    englishStory: "Hello!",
+                    selectedWordIDs: ["w1"],
+                    selectedWords: ["bonjour"],
+                    createdAt: 100
+                )
+            ],
+            favoriteEchos: []
+        )
+        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: state)
+
+        controller.resetAllData()
+
+        await waitUntil {
+            await store.recordedSaves().count == 1
+        }
+
+        XCTAssertTrue(controller.vocab.isEmpty)
+        XCTAssertTrue(controller.recentEchos.isEmpty)
+        XCTAssertTrue(controller.favoriteEchos.isEmpty)
+        XCTAssertEqual(controller.settings, .default)
+        XCTAssertTrue(controller.showWalkthrough)
+        XCTAssertEqual(controller.currentScreen, .dashboard)
+    }
+
+    @MainActor
     func testMarkAIQuotaExceededPersists() async {
         let store = MockStateStore(loadStateResult: .default)
         let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: .default)

@@ -256,11 +256,17 @@ actor AppStorage: AppStateStore {
     private func normalize(_ state: PersistedState?) -> PersistedState {
         guard let state else { return .default }
 
-        let language = UIHelpers.learningLanguageOptions.contains(state.settings.targetLanguage)
+        let language = UIHelpers.isSupportedLearningLanguage(state.settings.targetLanguage)
             ? state.settings.targetLanguage
             : AppSettings.default.targetLanguage
-        let normalizedRecentEchos = normalizedUniqueEchos(state.recentEchos, maxCount: 3)
-        let normalizedFavoriteEchos = normalizedUniqueEchos(state.favoriteEchos, maxCount: 5)
+        let normalizedRecentEchos = hydrateEchoSelectionWords(
+            normalizedUniqueEchos(state.recentEchos, maxCount: 3),
+            vocab: state.vocab
+        )
+        let normalizedFavoriteEchos = hydrateEchoSelectionWords(
+            normalizedUniqueEchos(state.favoriteEchos, maxCount: 5),
+            vocab: state.vocab
+        )
 
         return PersistedState(
             vocab: state.vocab,
@@ -271,7 +277,10 @@ actor AppStorage: AppStateStore {
                 onboardingSeen: state.settings.onboardingSeen,
                 showStoryCard: state.settings.showStoryCard,
                 reliabilityNotesSeen: state.settings.reliabilityNotesSeen,
-                appLanguage: state.settings.appLanguage
+                appLanguage: state.settings.appLanguage,
+                fontScale: state.settings.fontScale,
+                proficiencyLevel: state.settings.proficiencyLevel,
+                themeMode: state.settings.themeMode
             ),
             recentEchos: normalizedRecentEchos,
             favoriteEchos: normalizedFavoriteEchos
@@ -293,5 +302,19 @@ actor AppStorage: AppStateStore {
         }
 
         return unique
+    }
+
+    private func hydrateEchoSelectionWords(_ echos: [EchoStory], vocab: [WordEntry]) -> [EchoStory] {
+        let wordsByID = Dictionary(uniqueKeysWithValues: vocab.map { ($0.id, $0.word) })
+
+        return echos.map { echo in
+            guard echo.selectedWords.isEmpty, !echo.selectedWordIDs.isEmpty else {
+                return echo
+            }
+
+            var hydrated = echo
+            hydrated.selectedWords = echo.selectedWordIDs.compactMap { wordsByID[$0] }
+            return hydrated
+        }
     }
 }

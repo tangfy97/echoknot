@@ -11,14 +11,20 @@ struct RootContainerView: View {
                 .safeAreaPadding(.top, 4)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
 
+            themeModeButton
+
             floatingAddButton
 
             if controller.showWalkthrough {
                 WalkthroughOverlayView(
                     locale: controller.locale,
                     currentTargetLanguage: controller.settings.targetLanguage,
+                    currentProficiencyLevel: controller.settings.proficiencyLevel,
                     onSetTargetLanguage: { language in
                         controller.updateSettings { $0.targetLanguage = language }
+                    },
+                    onSetProficiencyLevel: { level in
+                        controller.updateSettings { $0.proficiencyLevel = level }
                     },
                     onClose: controller.closeWalkthrough,
                     onNavigate: controller.setScreen
@@ -27,9 +33,11 @@ struct RootContainerView: View {
             }
         }
         .font(.system(.body, design: .rounded))
+        .preferredColorScheme(controller.settings.themeMode.preferredColorScheme)
+        .dynamicTypeSize(controller.settings.fontScale.dynamicTypeSize)
         .foregroundStyle(AppTheme.textPrimary)
         .animation(.easeInOut(duration: 0.2), value: controller.showWalkthrough)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .safeAreaInset(edge: .bottom, spacing: 6) {
             AppNavigationBar(screen: $controller.currentScreen, locale: controller.locale)
         }
         .task {
@@ -54,6 +62,7 @@ struct RootContainerView: View {
             AddWordView(
                 aiQuotaExceeded: controller.settings.aiQuotaExceeded,
                 targetLanguage: controller.settings.targetLanguage,
+                proficiencyLevel: controller.settings.proficiencyLevel,
                 locale: controller.locale,
                 onAdd: { draft in
                     controller.addWord(draft)
@@ -67,6 +76,7 @@ struct RootContainerView: View {
                 vocab: controller.vocab,
                 aiQuotaExceeded: controller.settings.aiQuotaExceeded,
                 targetLanguage: controller.settings.targetLanguage,
+                proficiencyLevel: controller.settings.proficiencyLevel,
                 recentEchos: controller.recentEchos,
                 favoriteEchos: controller.favoriteEchos,
                 locale: controller.locale,
@@ -102,10 +112,46 @@ struct RootContainerView: View {
                 onSaveAppLanguage: { lang in
                     controller.updateSettings { $0.appLanguage = lang }
                 },
+                onSaveFontScale: { scale in
+                    controller.updateSettings { $0.fontScale = scale }
+                },
+                onSaveProficiencyLevel: { level in
+                    controller.updateSettings { $0.proficiencyLevel = level }
+                },
                 onExportKnots: {
                     format in controller.exportKnots(format: format)
-                }
+                },
+                onResetAllData: controller.resetAllData
             )
+        }
+    }
+
+    private var themeModeButton: some View {
+        VStack {
+            HStack {
+                Spacer()
+                Button {
+                    controller.updateSettings {
+                        $0.themeMode = $0.themeMode == .light ? .dark : .light
+                    }
+                } label: {
+                    Image(systemName: controller.settings.themeMode == .light ? "sun.max.fill" : "moon.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(controller.settings.themeMode == .light ? AppTheme.orangeStrong : AppTheme.textPrimary)
+                        .frame(width: 38, height: 38)
+                        .liquidPill(cornerRadius: 12)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    I18n.t(
+                        controller.locale,
+                        controller.settings.themeMode == .light ? "theme_switch_to_dark" : "theme_switch_to_light"
+                    )
+                )
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            Spacer()
         }
     }
 
@@ -136,7 +182,7 @@ struct RootContainerView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.trailing, 18)
-                .padding(.bottom, 82)
+                .padding(.bottom, 88)
             }
         }
     }
@@ -151,13 +197,13 @@ struct RootContainerView: View {
             .ignoresSafeArea()
 
             Circle()
-                .fill(Color.white.opacity(0.35))
+                .fill(AppTheme.glowPrimary)
                 .frame(width: 340, height: 340)
                 .blur(radius: 40)
                 .offset(x: -130, y: -240)
 
             Circle()
-                .fill(AppTheme.orange.opacity(0.14))
+                .fill(AppTheme.glowAccent)
                 .frame(width: 300, height: 300)
                 .blur(radius: 36)
                 .offset(x: 150, y: 250)

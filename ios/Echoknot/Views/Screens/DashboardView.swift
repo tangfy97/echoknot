@@ -20,15 +20,17 @@ struct DashboardView: View {
     @State private var showDeleteDialog = false
     @State private var exportShareItem: DashboardExportShareItem?
     @State private var showExportError = false
+    private var denseListMode: Bool { vocab.count >= 80 }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(I18n.t(locale, "header_home_title"))
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .font(AppTheme.pageHeaderFont)
+                        .tracking(0.4)
                     Text(I18n.t(locale, "header_home_subtitle", ["count": vocab.count]))
-                        .font(.subheadline)
+                        .font(AppTheme.pageSubtitleFont)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
 
@@ -197,7 +199,7 @@ struct DashboardView: View {
     }
 
     private func groupSection(group: String, entries: [WordEntry]) -> some View {
-        LazyVStack(alignment: .leading, spacing: 7) {
+        LazyVStack(alignment: .leading, spacing: 6) {
             Text(group.uppercased())
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textSecondary)
@@ -236,10 +238,17 @@ struct DashboardView: View {
                     }
                 }
                 .padding(10)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background {
+                    let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    if denseListMode {
+                        shape.fill(AppTheme.cardBackground.opacity(0.9))
+                    } else {
+                        shape.fill(.ultraThinMaterial)
+                    }
+                }
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(Color.white.opacity(0.62), lineWidth: 1)
+                        .stroke(denseListMode ? Color.white.opacity(0.42) : Color.white.opacity(0.62), lineWidth: 1)
                 )
                 .contentShape(Rectangle())
                 .onTapGesture {
@@ -280,7 +289,20 @@ struct DashboardView: View {
             Image(systemName: systemName)
                 .foregroundStyle(AppTheme.textSecondary)
                 .padding(7)
-                .liquidPill(cornerRadius: 8)
+                .background(
+                    Group {
+                        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        if denseListMode {
+                            shape.fill(Color.white.opacity(0.48))
+                        } else {
+                            shape.fill(.ultraThinMaterial)
+                        }
+                    }
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(denseListMode ? Color.white.opacity(0.40) : Color.white.opacity(0.55), lineWidth: 1)
+                )
         }
         .buttonStyle(.plain)
     }
@@ -293,7 +315,20 @@ struct DashboardView: View {
             .lineLimit(1)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .liquidPill(cornerRadius: 999)
+            .background(
+                Group {
+                    let shape = Capsule(style: .continuous)
+                    if denseListMode {
+                        shape.fill(Color.white.opacity(0.48))
+                    } else {
+                        shape.fill(.ultraThinMaterial)
+                    }
+                }
+            )
+            .overlay(
+                Capsule(style: .continuous)
+                    .stroke(denseListMode ? Color.white.opacity(0.38) : Color.white.opacity(0.55), lineWidth: 1)
+            )
     }
 }
 

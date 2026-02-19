@@ -1,6 +1,6 @@
 # Echoknot iOS Beta Release Checklist
 
-Last updated: February 16, 2026
+Last updated: February 19, 2026
 
 ## 1. Build and packaging
 
@@ -16,10 +16,21 @@ Last updated: February 16, 2026
 - [x] App launches without login and supports local-only usage.
 - [x] Knots and settings persist across launches.
 - [x] Export knots + favorite echos is available from Settings and generates structured JSON.
+- [x] Settings includes a destructive "Start over" action to wipe local data and reset first-run state.
 - [x] Language tags are shown for knots in lists/selectors.
-- [x] Target-language knot words are orange while English translations remain black.
+- [x] Learning language options follow locale rules:
+  - English UI hides `English`
+  - Chinese UI (`zh-CN`, `zh-TW`) hides `Chinese`
+  - `Chinese` label is explicit as Simplified (Mainland China)
+- [x] Swedish is available as a learning language.
+- [x] CEFR learning levels (`A2`, `B1-B2`, `C1`) are selectable in onboarding and settings.
+- [x] AI auto-fill and Echo generation prompts are constrained by selected CEFR level.
+- [x] App supports explicit Light/Dark mode with top-right sun/moon quick toggle.
+- [x] Key page headers use consistent Scandinavian-style typography.
+- [x] Knot connector symbol remains readable in dark mode.
+- [x] Target-language knot words are orange while learner-translation words remain highly readable in both themes.
 - [x] Sample sentence rendering is italic with knot-term highlight.
-- [x] Quick select options are compact chips and capped to 5 selections for quick actions.
+- [x] Quick select options are compact chips and capped to 5 selections for quick actions (includes "From today").
 
 ## 3. Data reliability (local-first)
 
@@ -51,7 +62,7 @@ Last updated: February 16, 2026
 - [x] XCTest target (`EchoknotIOSTests`) configured in `project.yml`.
 - [x] Unit test suite added for storage, controller, helpers, and smoke rendering.
 - [x] `build-for-testing` passes for test target compilation.
-- [x] Full `xcodebuild test` pass completed on iOS Simulator (`iPhone 17`, February 16, 2026).
+- [x] Full `xcodebuild test` pass completed on iOS Simulator (`iPhone 17`, February 19, 2026).
 - [x] Coverage gate met (`92.11%` app line coverage from latest local xcresult).
 
 ## 7. App Store Connect pre-submit actions

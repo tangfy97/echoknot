@@ -34,6 +34,7 @@ struct KnotLinkedPairView: View {
 struct KnotTieSymbol: View {
     let size: CGFloat
     let color: Color
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ZStack {
@@ -43,7 +44,7 @@ struct KnotTieSymbol: View {
             RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
                 .stroke(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.78), Color.white.opacity(0.26)],
+                        colors: [AppTheme.glassStrokeStrong, AppTheme.glassStrokeSoft],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -51,15 +52,16 @@ struct KnotTieSymbol: View {
                 )
 
             RoundedRectangle(cornerRadius: size * 0.4, style: .continuous)
-                .stroke(color.opacity(0.18), lineWidth: 0.5)
+                .stroke(color.opacity(colorScheme == .dark ? 0.30 : 0.18), lineWidth: 0.5)
 
-            Text("♾️")
-                .font(.system(size: size, weight: .regular, design: .rounded))
-                .shadow(color: color.opacity(0.18), radius: 1.4, x: 0, y: 0.8)
+            Text("∞")
+                .font(.system(size: size * 0.96, weight: .semibold, design: .rounded))
+                .foregroundStyle(colorScheme == .dark ? AppTheme.orange : color)
+                .shadow(color: (colorScheme == .dark ? AppTheme.orange : color).opacity(colorScheme == .dark ? 0.38 : 0.18), radius: 1.4, x: 0, y: 0.8)
         }
         .overlay(alignment: .top) {
             Capsule(style: .continuous)
-                .fill(Color.white.opacity(0.45))
+                .fill(AppTheme.glassStrokeSoft)
                 .frame(width: size * 0.66, height: 1)
                 .offset(y: size * 0.08)
         }
