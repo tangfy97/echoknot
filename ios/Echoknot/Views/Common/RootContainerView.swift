@@ -52,6 +52,8 @@ struct RootContainerView: View {
             DashboardView(
                 vocab: controller.vocab,
                 showRecentPreview: controller.settings.showRecentPreview,
+                recentKnotsLimit: controller.settings.recentKnotsVisibleCount,
+                allKnotsCollapsedLimit: controller.settings.allKnotsCollapsedCount,
                 locale: controller.locale,
                 onDelete: controller.deleteWord,
                 onExportKnots: { format in
@@ -117,6 +119,12 @@ struct RootContainerView: View {
                 },
                 onSaveProficiencyLevel: { level in
                     controller.updateSettings { $0.proficiencyLevel = level }
+                },
+                onSaveRecentKnotsLimit: { count in
+                    controller.updateSettings { $0.recentKnotsVisibleCount = count }
+                },
+                onSaveAllKnotsCollapsedLimit: { count in
+                    controller.updateSettings { $0.allKnotsCollapsedCount = count }
                 },
                 onExportKnots: {
                     format in controller.exportKnots(format: format)

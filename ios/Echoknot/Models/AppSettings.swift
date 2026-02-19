@@ -78,6 +78,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var fontScale: AppFontScale
     var proficiencyLevel: AppProficiencyLevel
     var themeMode: AppThemeMode
+    var recentKnotsVisibleCount: Int
+    var allKnotsCollapsedCount: Int
 
     init(
         targetLanguage: String,
@@ -89,7 +91,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         appLanguage: AppLanguagePreference,
         fontScale: AppFontScale,
         proficiencyLevel: AppProficiencyLevel,
-        themeMode: AppThemeMode
+        themeMode: AppThemeMode,
+        recentKnotsVisibleCount: Int,
+        allKnotsCollapsedCount: Int
     ) {
         self.targetLanguage = targetLanguage
         self.aiQuotaExceeded = aiQuotaExceeded
@@ -101,6 +105,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.fontScale = fontScale
         self.proficiencyLevel = proficiencyLevel
         self.themeMode = themeMode
+        self.recentKnotsVisibleCount = recentKnotsVisibleCount
+        self.allKnotsCollapsedCount = allKnotsCollapsedCount
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -114,6 +120,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         case fontScale
         case proficiencyLevel
         case themeMode
+        case recentKnotsVisibleCount
+        case allKnotsCollapsedCount
     }
 
     init(from decoder: Decoder) throws {
@@ -130,6 +138,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         fontScale = try container.decodeIfPresent(AppFontScale.self, forKey: .fontScale) ?? defaults.fontScale
         proficiencyLevel = try container.decodeIfPresent(AppProficiencyLevel.self, forKey: .proficiencyLevel) ?? defaults.proficiencyLevel
         themeMode = try container.decodeIfPresent(AppThemeMode.self, forKey: .themeMode) ?? defaults.themeMode
+        recentKnotsVisibleCount = try container.decodeIfPresent(Int.self, forKey: .recentKnotsVisibleCount) ?? defaults.recentKnotsVisibleCount
+        allKnotsCollapsedCount = try container.decodeIfPresent(Int.self, forKey: .allKnotsCollapsedCount) ?? defaults.allKnotsCollapsedCount
     }
 
     static let `default` = AppSettings(
@@ -142,7 +152,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         appLanguage: .system,
         fontScale: .standard,
         proficiencyLevel: .beginnerA2,
-        themeMode: .light
+        themeMode: .light,
+        recentKnotsVisibleCount: 1,
+        allKnotsCollapsedCount: 5
     )
 }
 

@@ -70,6 +70,14 @@ enum AppTheme {
         light: UIColor(white: 0, alpha: 0.08),
         dark: UIColor(white: 0, alpha: 0.35)
     )
+    static let storyHighlightBackground = dynamicColor(
+        light: UIColor(white: 1, alpha: 0.66),
+        dark: UIColor(red: 1.00, green: 0.67, blue: 0.28, alpha: 0.32)
+    )
+    static let storyHighlightForeground = dynamicColor(
+        light: UIColor(red: 0.82, green: 0.36, blue: 0.07, alpha: 1),
+        dark: UIColor(red: 1.00, green: 0.88, blue: 0.70, alpha: 1)
+    )
 
     private static func dynamicColor(light: UIColor, dark: UIColor) -> Color {
         Color(UIColor { traits in

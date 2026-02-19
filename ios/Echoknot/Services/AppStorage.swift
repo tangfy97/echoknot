@@ -259,6 +259,8 @@ actor AppStorage: AppStateStore {
         let language = UIHelpers.isSupportedLearningLanguage(state.settings.targetLanguage)
             ? state.settings.targetLanguage
             : AppSettings.default.targetLanguage
+        let normalizedRecentKnotsCount = max(1, min(5, state.settings.recentKnotsVisibleCount))
+        let normalizedAllKnotsCollapsedCount = max(5, min(30, state.settings.allKnotsCollapsedCount))
         let normalizedRecentEchos = hydrateEchoSelectionWords(
             normalizedUniqueEchos(state.recentEchos, maxCount: 3),
             vocab: state.vocab
@@ -280,7 +282,9 @@ actor AppStorage: AppStateStore {
                 appLanguage: state.settings.appLanguage,
                 fontScale: state.settings.fontScale,
                 proficiencyLevel: state.settings.proficiencyLevel,
-                themeMode: state.settings.themeMode
+                themeMode: state.settings.themeMode,
+                recentKnotsVisibleCount: normalizedRecentKnotsCount,
+                allKnotsCollapsedCount: normalizedAllKnotsCollapsedCount
             ),
             recentEchos: normalizedRecentEchos,
             favoriteEchos: normalizedFavoriteEchos

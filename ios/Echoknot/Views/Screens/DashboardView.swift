@@ -9,6 +9,8 @@ struct DashboardView: View {
 
     let vocab: [WordEntry]
     let showRecentPreview: Bool
+    var recentKnotsLimit: Int = 1
+    var allKnotsCollapsedLimit: Int = 5
     let locale: AppLocale
     let onDelete: (String) -> Void
     let onExportKnots: (AppController.ExportFormat) -> URL?
@@ -20,7 +22,27 @@ struct DashboardView: View {
     @State private var showDeleteDialog = false
     @State private var exportShareItem: DashboardExportShareItem?
     @State private var showExportError = false
+    @State private var isAllKnotsExpanded = false
     private var denseListMode: Bool { vocab.count >= 80 }
+    private var effectiveRecentKnotsLimit: Int { max(1, min(5, recentKnotsLimit)) }
+    private var effectiveAllKnotsCollapsedLimit: Int { max(5, min(30, allKnotsCollapsedLimit)) }
+    private var canExpandAllKnots: Bool { vocab.count > effectiveAllKnotsCollapsedLimit }
+    private var hiddenAllKnotsCount: Int { max(vocab.count - effectiveAllKnotsCollapsedLimit, 0) }
+
+    private var visibleGroupedRows: [(String, [WordEntry])] {
+        guard !isAllKnotsExpanded else { return groupedRows }
+        var remaining = effectiveAllKnotsCollapsedLimit
+        var result: [(String, [WordEntry])] = []
+
+        for (group, entries) in groupedRows where remaining > 0 {
+            let slice = Array(entries.prefix(remaining))
+            guard !slice.isEmpty else { continue }
+            result.append((group, slice))
+            remaining -= slice.count
+        }
+
+        return result
+    }
 
     var body: some View {
         ScrollView {
@@ -107,7 +129,7 @@ struct DashboardView: View {
                 }
             }
 
-            ForEach(Array(vocab.prefix(3))) { entry in
+            ForEach(Array(vocab.prefix(effectiveRecentKnotsLimit))) { entry in
                 Button {
                     selectedEntry = entry
                 } label: {
@@ -159,9 +181,32 @@ struct DashboardView: View {
                 HStack(spacing: 6) {
                     Text(I18n.t(locale, "all_knots"))
                         .font(.headline)
-                    InfoHintView(label: I18n.t(locale, "all_knots"), text: I18n.t(locale, "hint_all_knots"))
+                    if canExpandAllKnots {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                isAllKnotsExpanded.toggle()
+                            }
+                        } label: {
+                            Image(systemName: isAllKnotsExpanded ? "chevron.up" : "chevron.down")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 5)
+                                .liquidPill(cornerRadius: 8)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(
+                            I18n.t(locale, isAllKnotsExpanded ? "dashboard_collapse_all_knots" : "dashboard_expand_all_knots")
+                        )
+                    }
                 }
                 Spacer()
+                Picker("", selection: $groupBy) {
+                    Text(I18n.t(locale, "by_date")).tag(GroupBy.date)
+                    Text(I18n.t(locale, "by_anchor")).tag(GroupBy.anchor)
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 220)
                 Menu {
                     Button {
                         exportKnots(.json)
@@ -181,16 +226,17 @@ struct DashboardView: View {
                         .liquidPill(cornerRadius: 10)
                 }
                 .disabled(vocab.isEmpty)
-                Picker("", selection: $groupBy) {
-                    Text(I18n.t(locale, "by_date")).tag(GroupBy.date)
-                    Text(I18n.t(locale, "by_anchor")).tag(GroupBy.anchor)
-                }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 220)
+                InfoHintView(label: I18n.t(locale, "all_knots"), text: I18n.t(locale, "hint_all_knots"))
+            }
+
+            if canExpandAllKnots, !isAllKnotsExpanded {
+                Text(I18n.t(locale, "dashboard_more_count", ["count": hiddenAllKnotsCount]))
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
             }
 
             LazyVStack(alignment: .leading, spacing: 10) {
-                ForEach(groupedRows, id: \.0) { group, entries in
+                ForEach(visibleGroupedRows, id: \.0) { group, entries in
                     groupSection(group: group, entries: entries)
                 }
             }

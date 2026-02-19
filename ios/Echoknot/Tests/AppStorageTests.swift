@@ -197,7 +197,7 @@ final class AppStorageTests: XCTestCase {
         XCTAssertEqual(loaded, state)
     }
 
-    func testLoadLegacySettingsWithoutFontScaleAndProficiencyDefaultsCorrectly() async throws {
+    func testLoadLegacySettingsWithoutDisplayAndThemeDefaultsCorrectly() async throws {
         let defaults = isolatedUserDefaults()
         let directory = try makeTempDirectory()
         let storage = AppStorage(userDefaults: defaults, baseDirectoryURL: directory)
@@ -229,5 +229,7 @@ final class AppStorageTests: XCTestCase {
         XCTAssertEqual(loaded.settings.fontScale, .standard)
         XCTAssertEqual(loaded.settings.proficiencyLevel, .beginnerA2)
         XCTAssertEqual(loaded.settings.themeMode, .light)
+        XCTAssertEqual(loaded.settings.recentKnotsVisibleCount, 1)
+        XCTAssertEqual(loaded.settings.allKnotsCollapsedCount, 5)
     }
 }

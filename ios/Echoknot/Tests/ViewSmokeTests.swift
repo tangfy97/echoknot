@@ -47,6 +47,8 @@ final class ViewSmokeTests: XCTestCase {
         let view = DashboardView(
             vocab: sampleEntries,
             showRecentPreview: true,
+            recentKnotsLimit: 1,
+            allKnotsCollapsedLimit: 5,
             locale: .en,
             onDelete: { _ in },
             onExportKnots: { _ in nil }
@@ -119,6 +121,8 @@ final class ViewSmokeTests: XCTestCase {
             onSaveAppLanguage: { _ in },
             onSaveFontScale: { _ in },
             onSaveProficiencyLevel: { _ in },
+            onSaveRecentKnotsLimit: { _ in },
+            onSaveAllKnotsCollapsedLimit: { _ in },
             onExportKnots: { _ in nil },
             onResetAllData: {}
         )

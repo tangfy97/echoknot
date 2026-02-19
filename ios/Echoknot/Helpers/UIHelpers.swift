@@ -237,8 +237,8 @@ enum UIHelpers {
                   let upper = AttributedString.Index(swiftRange.upperBound, within: attributed) else {
                 return
             }
-            attributed[lower..<upper].backgroundColor = AppTheme.orange.opacity(0.28)
-            attributed[lower..<upper].foregroundColor = AppTheme.orangeStrong
+            attributed[lower..<upper].backgroundColor = AppTheme.storyHighlightBackground
+            attributed[lower..<upper].foregroundColor = AppTheme.storyHighlightForeground
             attributed[lower..<upper].font = .system(size: 15, weight: .semibold, design: .rounded).italic()
         }
 
@@ -261,8 +261,8 @@ enum UIHelpers {
                       let upper = AttributedString.Index(swiftRange.upperBound, within: attributed) else {
                     return
                 }
-                attributed[lower..<upper].backgroundColor = Color.white.opacity(0.66)
-                attributed[lower..<upper].foregroundColor = AppTheme.orangeStrong
+                attributed[lower..<upper].backgroundColor = AppTheme.storyHighlightBackground
+                attributed[lower..<upper].foregroundColor = AppTheme.storyHighlightForeground
                 attributed[lower..<upper].font = .system(size: 15, weight: .semibold, design: .rounded)
             }
         }

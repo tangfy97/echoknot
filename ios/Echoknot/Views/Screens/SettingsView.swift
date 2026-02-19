@@ -17,6 +17,8 @@ struct SettingsView: View {
     let onSaveAppLanguage: (AppLanguagePreference) -> Void
     let onSaveFontScale: (AppFontScale) -> Void
     let onSaveProficiencyLevel: (AppProficiencyLevel) -> Void
+    let onSaveRecentKnotsLimit: (Int) -> Void
+    let onSaveAllKnotsCollapsedLimit: (Int) -> Void
     let onExportKnots: (AppController.ExportFormat) -> URL?
     let onResetAllData: () -> Void
 
@@ -92,6 +94,28 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(I18n.t(locale, "settings_dashboard_layout"))
                         .font(.headline)
+
+                    inlineSettingsPickerRow(
+                        title: I18n.t(locale, "settings_recent_knots_count"),
+                        selectedText: String(settings.recentKnotsVisibleCount)
+                    ) {
+                        ForEach([1, 2, 3, 4, 5], id: \.self) { count in
+                            Button(String(count)) {
+                                onSaveRecentKnotsLimit(count)
+                            }
+                        }
+                    }
+
+                    inlineSettingsPickerRow(
+                        title: I18n.t(locale, "settings_all_knots_count"),
+                        selectedText: String(settings.allKnotsCollapsedCount)
+                    ) {
+                        ForEach([5, 10, 15, 20, 30], id: \.self) { count in
+                            Button(String(count)) {
+                                onSaveAllKnotsCollapsedLimit(count)
+                            }
+                        }
+                    }
 
                     toggleRow(
                         title: I18n.t(locale, "settings_recent_preview"),
@@ -275,6 +299,29 @@ struct SettingsView: View {
         }
         .padding(11)
         .liquidPill(cornerRadius: 12)
+    }
+
+    @ViewBuilder
+    private func inlineSettingsPickerRow<MenuContent: View>(title: String, selectedText: String, @ViewBuilder menu: () -> MenuContent) -> some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+            Spacer()
+            Menu {
+                menu()
+            } label: {
+                HStack(spacing: 6) {
+                    Text(selectedText)
+                        .font(.footnote)
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.semibold))
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .liquidPill(cornerRadius: 10)
+            }
+            .foregroundStyle(AppTheme.textPrimary)
+        }
     }
 
     private var exportCard: some View {
