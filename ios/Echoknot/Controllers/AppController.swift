@@ -177,6 +177,20 @@ final class AppController: ObservableObject {
         return true
     }
 
+    func deleteEcho(id: String) {
+        markStateMutation()
+        recentEchos.removeAll { $0.id == id }
+        favoriteEchos.removeAll { $0.id == id }
+        persist()
+    }
+
+    func deleteAllEchos() {
+        markStateMutation()
+        recentEchos = []
+        favoriteEchos = []
+        persist()
+    }
+
     func exportAllKnots() -> URL? {
         exportKnots(format: .json)
     }

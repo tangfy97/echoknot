@@ -124,7 +124,8 @@ final class AIServiceTests: XCTestCase {
             words: words,
             targetLanguage: "Dutch",
             learnerLocale: .en,
-            proficiencyLevel: .intermediateB1B2
+            proficiencyLevel: .intermediateB1B2,
+            sentenceLimit: 5
         )
         XCTAssertTrue(story.contains("English:"))
     }
@@ -159,7 +160,8 @@ final class AIServiceTests: XCTestCase {
                 words: [],
                 targetLanguage: "Dutch",
                 learnerLocale: .en,
-                proficiencyLevel: .advancedC1
+                proficiencyLevel: .advancedC1,
+                sentenceLimit: 5
             )
             XCTFail("Expected failure")
         } catch {

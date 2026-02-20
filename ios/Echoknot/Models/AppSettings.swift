@@ -80,6 +80,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     var themeMode: AppThemeMode
     var recentKnotsVisibleCount: Int
     var allKnotsCollapsedCount: Int
+    var echoSentenceLimit: Int
 
     init(
         targetLanguage: String,
@@ -93,7 +94,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         proficiencyLevel: AppProficiencyLevel,
         themeMode: AppThemeMode,
         recentKnotsVisibleCount: Int,
-        allKnotsCollapsedCount: Int
+        allKnotsCollapsedCount: Int,
+        echoSentenceLimit: Int
     ) {
         self.targetLanguage = targetLanguage
         self.aiQuotaExceeded = aiQuotaExceeded
@@ -107,6 +109,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.themeMode = themeMode
         self.recentKnotsVisibleCount = recentKnotsVisibleCount
         self.allKnotsCollapsedCount = allKnotsCollapsedCount
+        self.echoSentenceLimit = echoSentenceLimit
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -122,6 +125,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         case themeMode
         case recentKnotsVisibleCount
         case allKnotsCollapsedCount
+        case echoSentenceLimit
     }
 
     init(from decoder: Decoder) throws {
@@ -140,6 +144,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         themeMode = try container.decodeIfPresent(AppThemeMode.self, forKey: .themeMode) ?? defaults.themeMode
         recentKnotsVisibleCount = try container.decodeIfPresent(Int.self, forKey: .recentKnotsVisibleCount) ?? defaults.recentKnotsVisibleCount
         allKnotsCollapsedCount = try container.decodeIfPresent(Int.self, forKey: .allKnotsCollapsedCount) ?? defaults.allKnotsCollapsedCount
+        echoSentenceLimit = try container.decodeIfPresent(Int.self, forKey: .echoSentenceLimit) ?? defaults.echoSentenceLimit
     }
 
     static let `default` = AppSettings(
@@ -154,7 +159,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         proficiencyLevel: .beginnerA2,
         themeMode: .light,
         recentKnotsVisibleCount: 1,
-        allKnotsCollapsedCount: 5
+        allKnotsCollapsedCount: 5,
+        echoSentenceLimit: 5
     )
 }
 

@@ -412,4 +412,63 @@ final class AppControllerTests: XCTestCase {
         XCTAssertFalse(controller.toggleFavoriteEcho(id: echoes[5].id))
         XCTAssertEqual(controller.favoriteEchos.count, 5)
     }
+
+    @MainActor
+    func testDeleteEchoRemovesFromRecentAndFavoritesAndPersists() async {
+        let echo = EchoStory(
+            id: "e1",
+            language: "Norwegian",
+            sourceStory: "Det var koselig.",
+            englishStory: "It was cozy.",
+            selectedWordIDs: ["w1"],
+            selectedWords: ["koselig"],
+            createdAt: 10
+        )
+        let other = EchoStory(
+            id: "e2",
+            language: "Dutch",
+            sourceStory: "Het was gezellig.",
+            englishStory: "It was cozy.",
+            selectedWordIDs: ["w2"],
+            selectedWords: ["gezellig"],
+            createdAt: 20
+        )
+        let initial = TestFixtures.state(vocab: [], settings: .default, recentEchos: [other, echo], favoriteEchos: [echo])
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: initial)
+
+        controller.deleteEcho(id: "e1")
+
+        await waitUntil {
+            await store.recordedSaves().count == 1
+        }
+
+        XCTAssertEqual(controller.recentEchos.map(\.id), ["e2"])
+        XCTAssertTrue(controller.favoriteEchos.isEmpty)
+    }
+
+    @MainActor
+    func testDeleteAllEchosClearsRecentAndFavoritesAndPersists() async {
+        let echo = EchoStory(
+            id: "e1",
+            language: "Norwegian",
+            sourceStory: "Det var koselig.",
+            englishStory: "It was cozy.",
+            selectedWordIDs: ["w1"],
+            selectedWords: ["koselig"],
+            createdAt: 10
+        )
+        let initial = TestFixtures.state(vocab: [], settings: .default, recentEchos: [echo], favoriteEchos: [echo])
+        let store = MockStateStore(loadStateResult: .default)
+        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: initial)
+
+        controller.deleteAllEchos()
+
+        await waitUntil {
+            await store.recordedSaves().count == 1
+        }
+
+        XCTAssertTrue(controller.recentEchos.isEmpty)
+        XCTAssertTrue(controller.favoriteEchos.isEmpty)
+    }
 }

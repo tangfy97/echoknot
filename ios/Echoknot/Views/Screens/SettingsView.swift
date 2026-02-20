@@ -17,6 +17,7 @@ struct SettingsView: View {
     let onSaveAppLanguage: (AppLanguagePreference) -> Void
     let onSaveFontScale: (AppFontScale) -> Void
     let onSaveProficiencyLevel: (AppProficiencyLevel) -> Void
+    let onSaveEchoSentenceLimit: (Int) -> Void
     let onSaveRecentKnotsLimit: (Int) -> Void
     let onSaveAllKnotsCollapsedLimit: (Int) -> Void
     let onExportKnots: (AppController.ExportFormat) -> URL?
@@ -33,28 +34,7 @@ struct SettingsView: View {
                     .font(AppTheme.pageHeaderFont)
                     .tracking(0.4)
 
-                settingsPickerRow(
-                    title: learningLanguageTitle,
-                    selectedText: UIHelpers.learningLanguageLabel(settings.targetLanguage, locale: locale)
-                ) {
-                    ForEach(UIHelpers.learningLanguageOptions(for: locale, include: settings.targetLanguage), id: \.self) { language in
-                        Button(UIHelpers.learningLanguageLabel(language, locale: locale)) {
-                            onSaveLanguage(language)
-                        }
-                    }
-                }
-
-                HStack(alignment: .top, spacing: 7) {
-                    Text("•")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .padding(.top, 1)
-                    Text(I18n.t(locale, "settings_learning_language_note"))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .flatCard()
+                learningLanguageCard
 
                 settingsPickerRow(
                     title: I18n.t(locale, "settings_app_language"),
@@ -73,6 +53,17 @@ struct SettingsView: View {
                     ForEach(AppProficiencyLevel.allCases, id: \.self) { level in
                         Button(proficiencyLevelLabel(level)) {
                             onSaveProficiencyLevel(level)
+                        }
+                    }
+                }
+
+                settingsPickerRow(
+                    title: I18n.t(locale, "settings_echo_sentence_limit"),
+                    selectedText: I18n.t(locale, "settings_echo_sentence_limit_value", ["count": settings.echoSentenceLimit])
+                ) {
+                    ForEach(Array(5 ... 10), id: \.self) { count in
+                        Button(I18n.t(locale, "settings_echo_sentence_limit_value", ["count": count])) {
+                            onSaveEchoSentenceLimit(count)
                         }
                     }
                 }
@@ -278,6 +269,48 @@ struct SettingsView: View {
                 .liquidPill(cornerRadius: 10)
             }
             .foregroundStyle(AppTheme.textPrimary)
+        }
+        .flatCard()
+    }
+
+    private var learningLanguageCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text(learningLanguageTitle)
+                    .font(.headline)
+                Spacer()
+                Menu {
+                    ForEach(UIHelpers.learningLanguageOptions(for: locale, include: settings.targetLanguage), id: \.self) { language in
+                        Button(UIHelpers.learningLanguageLabel(language, locale: locale)) {
+                            onSaveLanguage(language)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(UIHelpers.learningLanguageLabel(settings.targetLanguage, locale: locale))
+                            .font(.footnote)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .liquidPill(cornerRadius: 10)
+                }
+                .foregroundStyle(AppTheme.textPrimary)
+            }
+
+            HStack(alignment: .top, spacing: 7) {
+                Text("•")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .padding(.top, 1)
+                Text(I18n.t(locale, "settings_learning_language_note"))
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .flatCard()
     }

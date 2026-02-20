@@ -261,6 +261,7 @@ actor AppStorage: AppStateStore {
             : AppSettings.default.targetLanguage
         let normalizedRecentKnotsCount = max(1, min(5, state.settings.recentKnotsVisibleCount))
         let normalizedAllKnotsCollapsedCount = max(5, min(30, state.settings.allKnotsCollapsedCount))
+        let normalizedEchoSentenceLimit = max(5, min(10, state.settings.echoSentenceLimit))
         let normalizedRecentEchos = hydrateEchoSelectionWords(
             normalizedUniqueEchos(state.recentEchos, maxCount: 3),
             vocab: state.vocab
@@ -284,7 +285,8 @@ actor AppStorage: AppStateStore {
                 proficiencyLevel: state.settings.proficiencyLevel,
                 themeMode: state.settings.themeMode,
                 recentKnotsVisibleCount: normalizedRecentKnotsCount,
-                allKnotsCollapsedCount: normalizedAllKnotsCollapsedCount
+                allKnotsCollapsedCount: normalizedAllKnotsCollapsedCount,
+                echoSentenceLimit: normalizedEchoSentenceLimit
             ),
             recentEchos: normalizedRecentEchos,
             favoriteEchos: normalizedFavoriteEchos

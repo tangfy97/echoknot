@@ -5,7 +5,10 @@ struct DashboardView: View {
     enum GroupBy: String {
         case date
         case anchor
+        case language
     }
+
+    private static let allLanguageFilterToken = "__all_languages__"
 
     let vocab: [WordEntry]
     let showRecentPreview: Bool
@@ -23,11 +26,91 @@ struct DashboardView: View {
     @State private var exportShareItem: DashboardExportShareItem?
     @State private var showExportError = false
     @State private var isAllKnotsExpanded = false
+    @State private var selectedLanguageFilter = Self.allLanguageFilterToken
+    @State private var selectedDateFilterStartMs: Int64?
+    @State private var knotSearchText = ""
     private var denseListMode: Bool { vocab.count >= 40 }
     private var effectiveRecentKnotsLimit: Int { max(1, min(5, recentKnotsLimit)) }
     private var effectiveAllKnotsCollapsedLimit: Int { max(5, min(30, allKnotsCollapsedLimit)) }
-    private var canExpandAllKnots: Bool { vocab.count > effectiveAllKnotsCollapsedLimit }
-    private var hiddenAllKnotsCount: Int { max(vocab.count - effectiveAllKnotsCollapsedLimit, 0) }
+    private var filteredKnotCount: Int { groupedRows.reduce(0) { $0 + $1.1.count } }
+    private var canExpandAllKnots: Bool { filteredKnotCount > effectiveAllKnotsCollapsedLimit }
+    private var hiddenAllKnotsCount: Int { max(filteredKnotCount - effectiveAllKnotsCollapsedLimit, 0) }
+
+    private var languageCounts: [String: Int] {
+        Dictionary(grouping: vocab, by: \.language).mapValues(\.count)
+    }
+
+    private var availableLanguages: [String] {
+        Array(Set(vocab.map(\.language)))
+            .sorted { lhs, rhs in
+                UIHelpers.learningLanguageLabel(lhs, locale: locale)
+                    .localizedStandardCompare(UIHelpers.learningLanguageLabel(rhs, locale: locale)) == .orderedAscending
+            }
+    }
+
+    private var dateCountsByStartMs: [Int64: Int] {
+        var counts: [Int64: Int] = [:]
+        for entry in vocab {
+            let dayStart = startOfDayMs(for: entry.createdAt)
+            counts[dayStart, default: 0] += 1
+        }
+        return counts
+    }
+
+    private var availableDateStartValues: [Int64] {
+        dateCountsByStartMs.keys.sorted(by: >)
+    }
+
+    private var selectedLanguageFilterLabel: String {
+        guard selectedLanguageFilter != Self.allLanguageFilterToken else {
+            return I18n.t(locale, "dashboard_filter_all_languages")
+        }
+        return UIHelpers.learningLanguageLabel(selectedLanguageFilter, locale: locale)
+    }
+
+    private var selectedDateFilterLabel: String {
+        guard let selectedDateFilterStartMs else {
+            return I18n.t(locale, "dashboard_filter_all_dates")
+        }
+        return UIHelpers.formatDate(selectedDateFilterStartMs, locale: locale)
+    }
+
+    private var hasActiveAllKnotsFilters: Bool {
+        selectedLanguageFilter != Self.allLanguageFilterToken || selectedDateFilterStartMs != nil || !knotSearchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var filteredVocab: [WordEntry] {
+        let trimmedQuery = knotSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lowercaseQuery = trimmedQuery.lowercased()
+        let dateRange = selectedDateRangeMs
+
+        return vocab.filter { entry in
+            if selectedLanguageFilter != Self.allLanguageFilterToken, entry.language != selectedLanguageFilter {
+                return false
+            }
+
+            if let dateRange {
+                let createdAt = entry.createdAt
+                if createdAt < dateRange.lowerBound || createdAt >= dateRange.upperBound {
+                    return false
+                }
+            }
+
+            guard !lowercaseQuery.isEmpty else { return true }
+            return entry.word.lowercased().contains(lowercaseQuery)
+                || entry.translation.lowercased().contains(lowercaseQuery)
+                || (entry.context?.lowercased().contains(lowercaseQuery) ?? false)
+                || (entry.sampleUsage?.lowercased().contains(lowercaseQuery) ?? false)
+        }
+    }
+
+    private var selectedDateRangeMs: Range<Int64>? {
+        guard let selectedDateFilterStartMs else { return nil }
+        let startDate = Date(timeIntervalSince1970: TimeInterval(selectedDateFilterStartMs) / 1000)
+        let endDate = Calendar.current.date(byAdding: .day, value: 1, to: startDate) ?? startDate.addingTimeInterval(86_400)
+        let endMs = Int64(endDate.timeIntervalSince1970 * 1000)
+        return selectedDateFilterStartMs ..< endMs
+    }
 
     private var visibleGroupedRows: [(String, [WordEntry])] {
         guard !isAllKnotsExpanded else { return groupedRows }
@@ -105,6 +188,9 @@ struct DashboardView: View {
             Text(I18n.t(locale, "settings_export_failed_body"))
         }
         .onAppear {
+            if groupedRows.isEmpty, groupBy == .date, availableLanguages.count >= 3 {
+                groupBy = .language
+            }
             recomputeGroups()
         }
         .onChange(of: groupBy) { _, _ in
@@ -114,6 +200,15 @@ struct DashboardView: View {
             recomputeGroups()
         }
         .onChange(of: locale) { _, _ in
+            recomputeGroups()
+        }
+        .onChange(of: selectedLanguageFilter) { _, _ in
+            recomputeGroups()
+        }
+        .onChange(of: selectedDateFilterStartMs) { _, _ in
+            recomputeGroups()
+        }
+        .onChange(of: knotSearchText) { _, _ in
             recomputeGroups()
         }
     }
@@ -214,12 +309,6 @@ struct DashboardView: View {
                     }
                 }
                 Spacer()
-                Picker("", selection: $groupBy) {
-                    Text(I18n.t(locale, "by_date")).tag(GroupBy.date)
-                    Text(I18n.t(locale, "by_anchor")).tag(GroupBy.anchor)
-                }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 220)
                 Menu {
                     Button {
                         exportKnots(.json)
@@ -242,15 +331,100 @@ struct DashboardView: View {
                 InfoHintView(label: I18n.t(locale, "all_knots"), text: I18n.t(locale, "hint_all_knots"))
             }
 
+            Picker("", selection: $groupBy) {
+                Text(I18n.t(locale, "by_date")).tag(GroupBy.date)
+                Text(I18n.t(locale, "by_anchor")).tag(GroupBy.anchor)
+                Text(I18n.t(locale, "dashboard_group_by_language")).tag(GroupBy.language)
+            }
+            .pickerStyle(.segmented)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    Menu {
+                        Button(I18n.t(locale, "dashboard_filter_all_languages")) {
+                            selectedLanguageFilter = Self.allLanguageFilterToken
+                        }
+                        ForEach(availableLanguages, id: \.self) { language in
+                            let label = UIHelpers.learningLanguageLabel(language, locale: locale)
+                            let count = languageCounts[language] ?? 0
+                            Button("\(label) (\(count))") {
+                                selectedLanguageFilter = language
+                            }
+                        }
+                    } label: {
+                        filterPill(
+                            title: I18n.t(locale, "dashboard_filter_language"),
+                            selectedValue: selectedLanguageFilterLabel
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    Menu {
+                        Button(I18n.t(locale, "dashboard_filter_all_dates")) {
+                            selectedDateFilterStartMs = nil
+                        }
+                        ForEach(availableDateStartValues, id: \.self) { dateStart in
+                            let dateLabel = UIHelpers.formatDate(dateStart, locale: locale)
+                            let count = dateCountsByStartMs[dateStart] ?? 0
+                            Button("\(dateLabel) (\(count))") {
+                                selectedDateFilterStartMs = dateStart
+                            }
+                        }
+                    } label: {
+                        filterPill(
+                            title: I18n.t(locale, "dashboard_filter_date"),
+                            selectedValue: selectedDateFilterLabel
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    if hasActiveAllKnotsFilters {
+                        Button {
+                            clearAllKnotsFilters()
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .padding(8)
+                                .liquidPill(cornerRadius: 10)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(I18n.t(locale, "dashboard_clear_filters"))
+                    }
+                }
+            }
+
+            searchRow(
+                placeholder: I18n.t(locale, "dashboard_search_placeholder"),
+                text: $knotSearchText
+            )
+
+            Text(
+                I18n.t(
+                    locale,
+                    "dashboard_showing_filtered",
+                    ["shown": filteredKnotCount, "total": vocab.count]
+                )
+            )
+            .font(.caption)
+            .foregroundStyle(AppTheme.textSecondary)
+
             if canExpandAllKnots, !isAllKnotsExpanded {
                 Text(I18n.t(locale, "dashboard_more_count", ["count": hiddenAllKnotsCount]))
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
             }
 
-            LazyVStack(alignment: .leading, spacing: 10) {
-                ForEach(visibleGroupedRows, id: \.0) { group, entries in
-                    groupSection(group: group, entries: entries)
+            if visibleGroupedRows.isEmpty {
+                Text(I18n.t(locale, "dashboard_no_filtered_results"))
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .padding(.vertical, 6)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(visibleGroupedRows, id: \.0) { group, entries in
+                        groupSection(group: group, entries: entries)
+                    }
                 }
             }
         }
@@ -259,7 +433,7 @@ struct DashboardView: View {
 
     private func groupSection(group: String, entries: [WordEntry]) -> some View {
         LazyVStack(alignment: .leading, spacing: 6) {
-            Text(group.uppercased())
+            Text(group)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textSecondary)
 
@@ -323,14 +497,24 @@ struct DashboardView: View {
         var order: [String] = []
         let noAnchorLabel = I18n.t(locale, "no_memory_anchor")
 
-        for entry in vocab {
+        for entry in filteredVocab {
             let rawAnchor = UIHelpers.getAnchor(entry)
-            let key: String = groupBy == .date
-                ? UIHelpers.formatDate(entry.createdAt, locale: locale)
-                : (rawAnchor == "No anchor" ? noAnchorLabel : rawAnchor)
+            let key: String
+            switch groupBy {
+            case .date:
+                key = UIHelpers.formatDate(entry.createdAt, locale: locale)
+            case .anchor:
+                key = rawAnchor == "No anchor" ? noAnchorLabel : rawAnchor
+            case .language:
+                key = UIHelpers.learningLanguageLabel(entry.language, locale: locale)
+            }
 
             if map[key] == nil { order.append(key) }
             map[key, default: []].append(entry)
+        }
+
+        if groupBy == .language {
+            order.sort { $0.localizedStandardCompare($1) == .orderedAscending }
         }
 
         groupedRows = order.map { ($0, map[$0] ?? []) }
@@ -342,6 +526,64 @@ struct DashboardView: View {
             return
         }
         exportShareItem = DashboardExportShareItem(url: fileURL)
+    }
+
+    private func clearAllKnotsFilters() {
+        selectedLanguageFilter = Self.allLanguageFilterToken
+        selectedDateFilterStartMs = nil
+        knotSearchText = ""
+    }
+
+    private func startOfDayMs(for timestamp: Int64) -> Int64 {
+        let date = Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
+        let startOfDay = Calendar.current.startOfDay(for: date)
+        return Int64(startOfDay.timeIntervalSince1970 * 1000)
+    }
+
+    @ViewBuilder
+    private func filterPill(title: String, selectedValue: String) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
+            Text(selectedValue)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .liquidPill(cornerRadius: 10)
+    }
+
+    @ViewBuilder
+    private func searchRow(placeholder: String, text: Binding<String>) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
+            TextField(placeholder, text: text)
+                .textInputAutocapitalization(.never)
+                .disableAutocorrection(true)
+                .font(.footnote)
+
+            if !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Button {
+                    text.wrappedValue = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .liquidPill(cornerRadius: 10)
     }
 
     @ViewBuilder

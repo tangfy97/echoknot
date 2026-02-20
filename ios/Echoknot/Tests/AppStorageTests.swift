@@ -231,5 +231,6 @@ final class AppStorageTests: XCTestCase {
         XCTAssertEqual(loaded.settings.themeMode, .light)
         XCTAssertEqual(loaded.settings.recentKnotsVisibleCount, 1)
         XCTAssertEqual(loaded.settings.allKnotsCollapsedCount, 5)
+        XCTAssertEqual(loaded.settings.echoSentenceLimit, 5)
     }
 }

@@ -79,12 +79,15 @@ struct RootContainerView: View {
                 aiQuotaExceeded: controller.settings.aiQuotaExceeded,
                 targetLanguage: controller.settings.targetLanguage,
                 proficiencyLevel: controller.settings.proficiencyLevel,
+                echoSentenceLimit: controller.settings.echoSentenceLimit,
                 recentEchos: controller.recentEchos,
                 favoriteEchos: controller.favoriteEchos,
                 locale: controller.locale,
                 onQuotaExceeded: controller.markAIQuotaExceeded,
                 onSaveGeneratedEcho: controller.saveGeneratedEcho,
                 onToggleFavoriteEcho: controller.toggleFavoriteEcho,
+                onDeleteEcho: controller.deleteEcho,
+                onDeleteAllEchos: controller.deleteAllEchos,
                 initialEcho: controller.recentEchos.first(where: { $0.language == controller.settings.targetLanguage }) ?? controller.recentEchos.first
             )
         case .settings:
@@ -119,6 +122,9 @@ struct RootContainerView: View {
                 },
                 onSaveProficiencyLevel: { level in
                     controller.updateSettings { $0.proficiencyLevel = level }
+                },
+                onSaveEchoSentenceLimit: { count in
+                    controller.updateSettings { $0.echoSentenceLimit = count }
                 },
                 onSaveRecentKnotsLimit: { count in
                     controller.updateSettings { $0.recentKnotsVisibleCount = count }

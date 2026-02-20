@@ -520,14 +520,23 @@ enum AIService {
         }
     }
 
-    private static func storyGuidance(for proficiencyLevel: AppProficiencyLevel) -> String {
+    private static func storyGuidance(for proficiencyLevel: AppProficiencyLevel, sentenceLimit: Int) -> String {
+        let normalizedSentenceLimit = max(5, min(10, sentenceLimit))
+        let sentenceConstraint = "Hard constraint: the story body must use at most \(normalizedSentenceLimit) sentences."
+
         switch proficiencyLevel {
         case .beginnerA2:
-            return "Write at CEFR A2 (Beginner): simple grammar, concrete words, short sentences, no uncommon idioms, target 60-90 words."
+            let minWords = normalizedSentenceLimit * 8
+            let maxWords = normalizedSentenceLimit * 12
+            return "Write at CEFR A2 (Beginner): simple grammar, concrete words, short sentences, no uncommon idioms, target \(minWords)-\(maxWords) words. \(sentenceConstraint)"
         case .intermediateB1B2:
-            return "Write at CEFR B1-B2 (Intermediate): mostly common vocabulary with some varied structures, target 90-120 words."
+            let minWords = normalizedSentenceLimit * 10
+            let maxWords = normalizedSentenceLimit * 16
+            return "Write at CEFR B1-B2 (Intermediate): mostly common vocabulary with some varied structures, target \(minWords)-\(maxWords) words. \(sentenceConstraint)"
         case .advancedC1:
-            return "Write at CEFR C1 (Advanced): fluent style, nuanced expressions, complex structures where natural, target 110-150 words."
+            let minWords = normalizedSentenceLimit * 12
+            let maxWords = normalizedSentenceLimit * 20
+            return "Write at CEFR C1 (Advanced): fluent style, nuanced expressions, complex structures where natural, target \(minWords)-\(maxWords) words. \(sentenceConstraint)"
         }
     }
 
@@ -578,16 +587,19 @@ enum AIService {
         words: [WordEntry],
         targetLanguage: String,
         learnerLocale: AppLocale,
-        proficiencyLevel: AppProficiencyLevel
+        proficiencyLevel: AppProficiencyLevel,
+        sentenceLimit: Int
     ) async throws -> String {
         let learnerTranslationLanguage = learnerTranslationPromptLabel(for: learnerLocale)
-        let guidance = storyGuidance(for: proficiencyLevel)
+        let normalizedSentenceLimit = max(5, min(10, sentenceLimit))
+        let guidance = storyGuidance(for: proficiencyLevel, sentenceLimit: normalizedSentenceLimit)
 
         do {
             let wordList = words.map(\.word).joined(separator: ", ")
             return try await callProvider(
-                prompt: "Write a short, natural story in \(targetLanguage) (max 150 words) using these words naturally: \(wordList).\n" +
+                prompt: "Write a short, natural story in \(targetLanguage) using these words naturally: \(wordList).\n" +
                 "\(guidance)\n" +
+                "Use no more than \(normalizedSentenceLimit) sentences in the story body.\n" +
                 "After the story, add a \(learnerTranslationLanguage) translation under a heading 'Translation:'.",
                 temperature: 0.6
             )

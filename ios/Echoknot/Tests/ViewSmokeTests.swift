@@ -121,6 +121,7 @@ final class ViewSmokeTests: XCTestCase {
             onSaveAppLanguage: { _ in },
             onSaveFontScale: { _ in },
             onSaveProficiencyLevel: { _ in },
+            onSaveEchoSentenceLimit: { _ in },
             onSaveRecentKnotsLimit: { _ in },
             onSaveAllKnotsCollapsedLimit: { _ in },
             onExportKnots: { _ in nil },
