@@ -20,14 +20,19 @@ struct AppNavigationBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             ForEach(items) { item in
                 navButton(item)
             }
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 5)
-        .background(.ultraThinMaterial, in: Capsule(style: .continuous))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 9)
+        .background(.regularMaterial, in: Capsule(style: .continuous))
+        .overlay(
+            Capsule(style: .continuous)
+                .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.24))
+                .allowsHitTesting(false)
+        )
         .overlay(
             Capsule(style: .continuous)
                 .stroke(
@@ -36,13 +41,14 @@ struct AppNavigationBar: View {
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 1
+                    lineWidth: 1.2
                 )
+                .allowsHitTesting(false)
         )
-        .shadow(color: AppTheme.glassShadow, radius: 20, x: 0, y: 8)
-        .padding(.horizontal, 22)
+        .shadow(color: AppTheme.glassShadow, radius: 22, x: 0, y: 8)
+        .padding(.horizontal, 18)
         .padding(.top, 2)
-        .padding(.bottom, 3)
+        .padding(.bottom, 4)
         .animation(.spring(response: 0.34, dampingFraction: 0.82), value: screen)
     }
 
@@ -55,23 +61,23 @@ struct AppNavigationBar: View {
             HStack(spacing: 7) {
                 ZStack {
                     Circle()
-                        .fill(isActive ? Color.white.opacity(colorScheme == .dark ? 0.24 : 0.48) : Color.clear)
-                        .frame(width: 21, height: 21)
+                        .fill(isActive ? Color.white.opacity(colorScheme == .dark ? 0.28 : 0.52) : Color.clear)
+                        .frame(width: 30, height: 30)
                     Image(systemName: item.icon)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 20, weight: .semibold))
                 }
 
                 if isActive {
                     Text(item.title.uppercased())
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
                         .tracking(0.6)
                         .lineLimit(1)
                         .transition(.opacity.combined(with: .scale(scale: 0.95)))
                 }
             }
             .foregroundStyle(isActive ? AppTheme.orangeStrong : AppTheme.textSecondary)
-            .padding(.horizontal, isActive ? 10 : 9)
-            .padding(.vertical, 7)
+            .padding(.horizontal, isActive ? 12 : 10)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
             .background(
                 Capsule(style: .continuous)

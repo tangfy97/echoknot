@@ -3,6 +3,10 @@ import SwiftUI
 struct EchoView: View {
     private static let allLanguageFilterToken = "__all_languages__"
 
+    private enum InputField: Hashable {
+        case knotSearch
+    }
+
     let vocab: [WordEntry]
     let aiQuotaExceeded: Bool
     let targetLanguage: String
@@ -32,6 +36,7 @@ struct EchoView: View {
     @State private var knotLanguageFilter = Self.allLanguageFilterToken
     @State private var knotSearchText = ""
     @State private var savedEchoLanguageFilter = Self.allLanguageFilterToken
+    @FocusState private var focusedField: InputField?
 
     init(
         vocab: [WordEntry],
@@ -174,16 +179,20 @@ struct EchoView: View {
     }
 
     private var filteredOrderedEntries: [WordEntry] {
-        let trimmedQuery = knotSearchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(knotSearchText)
         return orderedEntries.filter { entry in
             if knotLanguageFilter != Self.allLanguageFilterToken, entry.language != knotLanguageFilter {
                 return false
             }
-            guard !trimmedQuery.isEmpty else { return true }
-            return entry.word.lowercased().contains(trimmedQuery)
-                || entry.translation.lowercased().contains(trimmedQuery)
-                || (entry.context?.lowercased().contains(trimmedQuery) ?? false)
-                || (entry.sampleUsage?.lowercased().contains(trimmedQuery) ?? false)
+            return UIHelpers.matchesFirstLetterQuery(
+                normalizedQuery: normalizedQuery,
+                fields: [
+                    entry.word,
+                    entry.translation,
+                    entry.context ?? "",
+                    entry.sampleUsage ?? ""
+                ]
+            )
         }
     }
 
@@ -387,23 +396,26 @@ struct EchoView: View {
                                     }
                                 }
                             } label: {
-                                filterPill(
-                                    title: I18n.t(locale, "echo_filter_language"),
+                                compactFilterPill(
+                                    systemImage: "globe",
                                     selectedValue: selectedSavedEchoLanguageFilterLabel
                                 )
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(
+                                "\(I18n.t(locale, "echo_filter_language")): \(selectedSavedEchoLanguageFilterLabel)"
+                            )
                             Button(role: .destructive) {
                                 showDeleteAllEchosDialog = true
                             } label: {
-                                Label(I18n.t(locale, "echo_delete_all"), systemImage: "trash")
+                                Image(systemName: "trash")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.red)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 7)
+                                    .padding(9)
                                     .liquidPill(cornerRadius: 999)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(I18n.t(locale, "echo_delete_all"))
                         }
 
                         if !filteredFavoriteEchos.isEmpty {
@@ -526,7 +538,12 @@ struct EchoView: View {
                                 Text(I18n.t(locale, "echo_story_heading").uppercased())
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(AppTheme.textSecondary)
-                                StoryContentView(story: parsedStory.source, highlightedWords: storyHighlightTerms, locale: locale)
+                                StoryContentView(
+                                    story: parsedStory.source,
+                                    highlightedWords: storyHighlightTerms,
+                                    locale: locale,
+                                    style: .source
+                                )
                             }
                             .flatCard()
 
@@ -535,7 +552,11 @@ struct EchoView: View {
                                     Text(I18n.t(locale, "echo_translation_heading").uppercased())
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(AppTheme.textSecondary)
-                                    StoryContentView(story: parsedStory.translation, locale: locale)
+                                    StoryContentView(
+                                        story: parsedStory.translation,
+                                        locale: locale,
+                                        style: .translation
+                                    )
                                 }
                                 .flatCard()
                             }
@@ -544,10 +565,21 @@ struct EchoView: View {
                 }
                 .flatCard()
             }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                focusedField = nil
+            }
             .padding(.horizontal, 16)
             .padding(.top, 14)
             .padding(.bottom, 24)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .simultaneousGesture(
+            TapGesture().onEnded {
+                focusedField = nil
+            },
+            including: .subviews
+        )
         .onAppear {
             rebuildCaches()
             if activeEcho == nil {
@@ -833,6 +865,25 @@ struct EchoView: View {
     }
 
     @ViewBuilder
+    private func compactFilterPill(systemImage: String, selectedValue: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: systemImage)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
+            Text(selectedValue)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .liquidPill(cornerRadius: 10)
+    }
+
+    @ViewBuilder
     private func searchRow(placeholder: String, text: Binding<String>) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
@@ -842,6 +893,7 @@ struct EchoView: View {
                 .textInputAutocapitalization(.never)
                 .disableAutocorrection(true)
                 .font(.footnote)
+                .focused($focusedField, equals: .knotSearch)
 
             if !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Button {
@@ -1038,14 +1090,48 @@ private struct WrappingChipLayout: Layout {
 }
 
 private struct StoryContentView: View {
+    enum Style {
+        case source
+        case translation
+
+        var bodyFont: Font {
+            switch self {
+            case .source:
+                return .system(.body, design: .rounded)
+            case .translation:
+                return .system(.body, design: .rounded)
+            }
+        }
+
+        var headingFont: Font {
+            switch self {
+            case .source:
+                return .system(.headline, design: .rounded)
+            case .translation:
+                return .system(.headline, design: .rounded)
+            }
+        }
+
+        var isItalic: Bool {
+            switch self {
+            case .source:
+                return false
+            case .translation:
+                return true
+            }
+        }
+    }
+
     let story: String
     let highlightedWords: [String]
     let locale: AppLocale
+    let style: Style
 
-    init(story: String, highlightedWords: [String] = [], locale: AppLocale) {
+    init(story: String, highlightedWords: [String] = [], locale: AppLocale, style: Style = .source) {
         self.story = story
         self.highlightedWords = highlightedWords
         self.locale = locale
+        self.style = style
     }
 
     var body: some View {
@@ -1059,18 +1145,47 @@ private struct StoryContentView: View {
                     Spacer().frame(height: 6)
                 } else if trimmed.range(of: "^#{1,6}\\s+", options: .regularExpression) != nil {
                     Text(UIHelpers.normalizedMarkdownLine(trimmed))
-                        .font(.headline)
+                        .font(style.headingFont)
+                        .storyStyleItalic(style.isItalic)
                 } else if let bullet = trimmed.range(of: "^[-*]\\s+(.+)$", options: .regularExpression) {
                     let content = trimmed[bullet].replacingOccurrences(of: "^[-*]\\s+", with: "", options: .regularExpression)
                     HStack(alignment: .top, spacing: 8) {
                         Text("•")
                             .foregroundStyle(AppTheme.textSecondary)
-                        Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(content), normalizedTerms: normalizedTerms))
+                            .font(style.bodyFont)
+                        Text(
+                            UIHelpers.highlightedString(
+                                UIHelpers.normalizedMarkdownLine(content),
+                                normalizedTerms: normalizedTerms,
+                                useHighlightFont: !style.isItalic
+                            )
+                        )
+                            .font(style.bodyFont)
+                            .storyStyleItalic(style.isItalic)
                     }
                 } else {
-                    Text(UIHelpers.highlightedString(UIHelpers.normalizedMarkdownLine(trimmed), normalizedTerms: normalizedTerms))
+                    Text(
+                        UIHelpers.highlightedString(
+                            UIHelpers.normalizedMarkdownLine(trimmed),
+                            normalizedTerms: normalizedTerms,
+                            useHighlightFont: !style.isItalic
+                        )
+                    )
+                        .font(style.bodyFont)
+                        .storyStyleItalic(style.isItalic)
                 }
             }
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func storyStyleItalic(_ enabled: Bool) -> some View {
+        if enabled {
+            self.italic()
+        } else {
+            self
         }
     }
 }

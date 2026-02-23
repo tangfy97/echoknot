@@ -77,6 +77,30 @@ final class I18nAndUIHelpersTests: XCTestCase {
         XCTAssertFalse(zhOptions.contains("Chinese"))
     }
 
+    func testMatchesFirstLetterQueryMatchesTokenPrefix() {
+        XCTAssertTrue(
+            UIHelpers.matchesFirstLetterQuery(
+                "v",
+                fields: ["vän", "hello there"]
+            )
+        )
+        XCTAssertTrue(
+            UIHelpers.matchesFirstLetterQuery(
+                "tr",
+                fields: ["no match", "train station"]
+            )
+        )
+    }
+
+    func testMatchesFirstLetterQueryRejectsMiddleSubstringOnly() {
+        XCTAssertFalse(
+            UIHelpers.matchesFirstLetterQuery(
+                "ain",
+                fields: ["train station", "hello world"]
+            )
+        )
+    }
+
     func testChineseLearningLabelClearlyStatesSimplifiedMainland() {
         XCTAssertEqual(UIHelpers.learningLanguageLabel("Chinese", locale: .en), "Chinese (Simplified, Mainland China)")
         XCTAssertEqual(UIHelpers.learningLanguageLabel("Chinese", locale: .zhCN), "中文（简体，中国大陆）")

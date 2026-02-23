@@ -136,6 +136,25 @@ enum UIHelpers {
         learningLanguageFlags[language] ?? "🌍"
     }
 
+    static func matchesFirstLetterQuery(_ query: String, fields: [String]) -> Bool {
+        let normalizedQuery = normalizedFirstLetterQuery(query)
+        return matchesFirstLetterQuery(normalizedQuery: normalizedQuery, fields: fields)
+    }
+
+    static func matchesFirstLetterQuery(normalizedQuery: String, fields: [String]) -> Bool {
+        guard !normalizedQuery.isEmpty else { return true }
+
+        for field in fields where fieldHasPrefixMatch(field, normalizedQuery: normalizedQuery) {
+            return true
+        }
+
+        return false
+    }
+
+    static func normalizedFirstLetterQuery(_ query: String) -> String {
+        normalizedSearchTerm(query)
+    }
+
     static func contextHints(for locale: AppLocale) -> [String] {
         switch locale {
         case .zhCN:
@@ -258,11 +277,11 @@ enum UIHelpers {
         return attributed
     }
 
-    static func highlightedString(_ text: String, terms: [String]) -> AttributedString {
-        highlightedString(text, normalizedTerms: normalizedHighlightTerms(terms))
+    static func highlightedString(_ text: String, terms: [String], useHighlightFont: Bool = true) -> AttributedString {
+        highlightedString(text, normalizedTerms: normalizedHighlightTerms(terms), useHighlightFont: useHighlightFont)
     }
 
-    static func highlightedString(_ text: String, normalizedTerms: [String]) -> AttributedString {
+    static func highlightedString(_ text: String, normalizedTerms: [String], useHighlightFont: Bool = true) -> AttributedString {
         var attributed = AttributedString(text)
         for term in normalizedTerms {
             guard let regex = inflectedRegex(for: term) else { continue }
@@ -276,7 +295,9 @@ enum UIHelpers {
                 }
                 attributed[lower..<upper].backgroundColor = AppTheme.storyHighlightBackground
                 attributed[lower..<upper].foregroundColor = AppTheme.storyHighlightForeground
-                attributed[lower..<upper].font = .system(size: 15, weight: .semibold, design: .rounded)
+                if useHighlightFont {
+                    attributed[lower..<upper].font = .system(size: 15, weight: .semibold, design: .rounded)
+                }
             }
         }
 
@@ -314,6 +335,25 @@ enum UIHelpers {
         }
         inflectedRegexCache.setObject(regex, forKey: cacheKey)
         return regex
+    }
+
+    private static func normalizedSearchTerm(_ value: String) -> String {
+        value
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .lowercased()
+    }
+
+    private static func fieldHasPrefixMatch(_ field: String, normalizedQuery: String) -> Bool {
+        let normalizedField = normalizedSearchTerm(field)
+        guard !normalizedField.isEmpty else { return false }
+
+        if normalizedField.hasPrefix(normalizedQuery) {
+            return true
+        }
+
+        let tokens = normalizedField.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+        return tokens.contains { $0.hasPrefix(normalizedQuery) }
     }
 
     private static func cachedFormatter(for locale: AppLocale, includeTime: Bool) -> DateFormatter {

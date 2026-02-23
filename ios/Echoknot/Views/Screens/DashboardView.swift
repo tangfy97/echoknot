@@ -8,6 +8,10 @@ struct DashboardView: View {
         case language
     }
 
+    private enum InputField: Hashable {
+        case knotSearch
+    }
+
     private static let allLanguageFilterToken = "__all_languages__"
 
     let vocab: [WordEntry]
@@ -29,6 +33,7 @@ struct DashboardView: View {
     @State private var selectedLanguageFilter = Self.allLanguageFilterToken
     @State private var selectedDateFilterStartMs: Int64?
     @State private var knotSearchText = ""
+    @FocusState private var focusedField: InputField?
     private var denseListMode: Bool { vocab.count >= 40 }
     private var effectiveRecentKnotsLimit: Int { max(1, min(5, recentKnotsLimit)) }
     private var effectiveAllKnotsCollapsedLimit: Int { max(5, min(30, allKnotsCollapsedLimit)) }
@@ -80,9 +85,8 @@ struct DashboardView: View {
     }
 
     private var filteredVocab: [WordEntry] {
-        let trimmedQuery = knotSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let lowercaseQuery = trimmedQuery.lowercased()
         let dateRange = selectedDateRangeMs
+        let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(knotSearchText)
 
         return vocab.filter { entry in
             if selectedLanguageFilter != Self.allLanguageFilterToken, entry.language != selectedLanguageFilter {
@@ -96,11 +100,15 @@ struct DashboardView: View {
                 }
             }
 
-            guard !lowercaseQuery.isEmpty else { return true }
-            return entry.word.lowercased().contains(lowercaseQuery)
-                || entry.translation.lowercased().contains(lowercaseQuery)
-                || (entry.context?.lowercased().contains(lowercaseQuery) ?? false)
-                || (entry.sampleUsage?.lowercased().contains(lowercaseQuery) ?? false)
+            return UIHelpers.matchesFirstLetterQuery(
+                normalizedQuery: normalizedQuery,
+                fields: [
+                    entry.word,
+                    entry.translation,
+                    entry.context ?? "",
+                    entry.sampleUsage ?? ""
+                ]
+            )
         }
     }
 
@@ -158,10 +166,21 @@ struct DashboardView: View {
                     allKnotsSection
                 }
             }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                focusedField = nil
+            }
             .padding(.horizontal, 16)
             .padding(.top, 14)
             .padding(.bottom, 24)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .simultaneousGesture(
+            TapGesture().onEnded {
+                focusedField = nil
+            },
+            including: .subviews
+        )
         .sheet(item: $selectedEntry) { entry in
             KnotDetailSheet(entry: entry, locale: locale, onDelete: onDelete)
         }
@@ -239,7 +258,7 @@ struct DashboardView: View {
                                         source: entry.word,
                                         target: entry.translation,
                                         sourceFont: .subheadline.weight(.semibold),
-                                        targetFont: .subheadline,
+                                        targetFont: .subheadline.weight(.semibold),
                                         sourceColor: AppTheme.orange,
                                         targetColor: AppTheme.textPrimary,
                                         lineLimit: 1,
@@ -569,6 +588,7 @@ struct DashboardView: View {
                 .textInputAutocapitalization(.never)
                 .disableAutocorrection(true)
                 .font(.footnote)
+                .focused($focusedField, equals: .knotSearch)
 
             if !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Button {
