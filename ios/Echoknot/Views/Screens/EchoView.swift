@@ -467,7 +467,8 @@ struct EchoView: View {
                             .foregroundStyle(.white)
                         }
                         .buttonStyle(.plain)
-                        .allowsHitTesting(canGenerate)
+                        .disabled(!canGenerate)
+                        .opacity(canGenerate ? 1 : 0.52)
 
                         Button {
                             showCostPopover.toggle()

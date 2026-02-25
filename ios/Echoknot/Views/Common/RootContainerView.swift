@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootContainerView: View {
     @ObservedObject var controller: AppController
+    @State private var addOriginScreen: AppController.Screen = .dashboard
 
     var body: some View {
         ZStack {
@@ -11,9 +12,13 @@ struct RootContainerView: View {
                 .safeAreaPadding(.top, 4)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
 
-            themeModeButton
+            if shouldShowThemeModeButton {
+                themeModeButton
+            }
 
-            floatingAddButton
+            if shouldShowFloatingAddButton {
+                floatingAddButton
+            }
 
             if controller.showWalkthrough {
                 WalkthroughOverlayView(
@@ -68,10 +73,12 @@ struct RootContainerView: View {
                 locale: controller.locale,
                 onAdd: { draft in
                     controller.addWord(draft)
-                    controller.setScreen(.dashboard)
+                    controller.setScreen(resolveAddDismissScreen())
                 },
                 onQuotaExceeded: controller.markAIQuotaExceeded,
-                onBack: { controller.setScreen(.dashboard) }
+                onBack: {
+                    controller.setScreen(resolveAddDismissScreen())
+                }
             )
         case .echo:
             EchoView(
@@ -175,7 +182,7 @@ struct RootContainerView: View {
             HStack {
                 Spacer()
                 Button {
-                    controller.setScreen(.add)
+                    openAdd()
                 } label: {
                     ZStack {
                         Circle()
@@ -195,10 +202,28 @@ struct RootContainerView: View {
                     .shadow(color: AppTheme.orange.opacity(0.35), radius: 12, x: 0, y: 5)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(I18n.t(controller.locale, "add_title"))
                 .padding(.trailing, 18)
                 .padding(.bottom, 88)
             }
         }
+    }
+
+    private var shouldShowThemeModeButton: Bool {
+        !controller.showWalkthrough
+    }
+
+    private var shouldShowFloatingAddButton: Bool {
+        !controller.showWalkthrough && (controller.currentScreen == .dashboard || controller.currentScreen == .echo)
+    }
+
+    private func openAdd() {
+        addOriginScreen = controller.currentScreen
+        controller.setScreen(.add)
+    }
+
+    private func resolveAddDismissScreen() -> AppController.Screen {
+        addOriginScreen == .add ? .dashboard : addOriginScreen
     }
 
     private var background: some View {

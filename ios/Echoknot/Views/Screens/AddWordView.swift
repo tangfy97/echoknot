@@ -187,8 +187,8 @@ struct AddWordView: View {
                         .foregroundStyle(.white)
                     }
                     .buttonStyle(.plain)
-                    .allowsHitTesting(canCapture)
-                    .opacity(isSubmitting ? 0.82 : 1)
+                    .disabled(!canCapture)
+                    .opacity(canCapture ? (isSubmitting ? 0.82 : 1) : 0.52)
                 }
                 .contentShape(Rectangle())
                 .onTapGesture {

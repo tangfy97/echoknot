@@ -33,6 +33,7 @@ struct DashboardView: View {
     @State private var selectedLanguageFilter = Self.allLanguageFilterToken
     @State private var selectedDateFilterStartMs: Int64?
     @State private var knotSearchText = ""
+    @State private var groupRecomputeTask: Task<Void, Never>?
     @FocusState private var focusedField: InputField?
     private var denseListMode: Bool { vocab.count >= 40 }
     private var effectiveRecentKnotsLimit: Int { max(1, min(5, recentKnotsLimit)) }
@@ -210,25 +211,29 @@ struct DashboardView: View {
             if groupedRows.isEmpty, groupBy == .date, availableLanguages.count >= 3 {
                 groupBy = .language
             }
-            recomputeGroups()
+            recomputeGroupsImmediately()
         }
         .onChange(of: groupBy) { _, _ in
-            recomputeGroups()
+            recomputeGroupsImmediately()
         }
         .onChange(of: vocab) { _, _ in
-            recomputeGroups()
+            recomputeGroupsImmediately()
         }
         .onChange(of: locale) { _, _ in
-            recomputeGroups()
+            recomputeGroupsImmediately()
         }
         .onChange(of: selectedLanguageFilter) { _, _ in
-            recomputeGroups()
+            recomputeGroupsImmediately()
         }
         .onChange(of: selectedDateFilterStartMs) { _, _ in
-            recomputeGroups()
+            recomputeGroupsImmediately()
         }
         .onChange(of: knotSearchText) { _, _ in
-            recomputeGroups()
+            scheduleSearchRecompute()
+        }
+        .onDisappear {
+            groupRecomputeTask?.cancel()
+            groupRecomputeTask = nil
         }
     }
 
@@ -537,6 +542,24 @@ struct DashboardView: View {
         }
 
         groupedRows = order.map { ($0, map[$0] ?? []) }
+    }
+
+    private func recomputeGroupsImmediately() {
+        groupRecomputeTask?.cancel()
+        groupRecomputeTask = nil
+        recomputeGroups()
+    }
+
+    private func scheduleSearchRecompute() {
+        groupRecomputeTask?.cancel()
+        groupRecomputeTask = Task {
+            try? await Task.sleep(nanoseconds: 140_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                recomputeGroups()
+                groupRecomputeTask = nil
+            }
+        }
     }
 
     private func exportKnots(_ format: AppController.ExportFormat) {

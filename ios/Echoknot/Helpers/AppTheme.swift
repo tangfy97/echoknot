@@ -96,12 +96,22 @@ enum AppTheme {
 
 struct LiquidGlassCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     var cornerRadius: CGFloat = 16
 
     func body(content: Content) -> some View {
         content
             .padding(14)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .background(
+                Group {
+                    let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    if reduceTransparency {
+                        shape.fill(AppTheme.cardBackground.opacity(colorScheme == .dark ? 1 : 0.95))
+                    } else {
+                        shape.fill(.ultraThinMaterial)
+                    }
+                }
+            )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .stroke(
@@ -124,11 +134,21 @@ struct LiquidGlassCardModifier: ViewModifier {
 
 struct LiquidGlassPillModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     var cornerRadius: CGFloat = 12
 
     func body(content: Content) -> some View {
         content
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .background(
+                Group {
+                    let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    if reduceTransparency {
+                        shape.fill(AppTheme.cardBackground.opacity(colorScheme == .dark ? 1 : 0.95))
+                    } else {
+                        shape.fill(.ultraThinMaterial)
+                    }
+                }
+            )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .stroke(AppTheme.glassPillStroke, lineWidth: colorScheme == .dark ? 1.1 : 1)
