@@ -9,12 +9,11 @@ struct RootContainerView: View {
             background
 
             currentScreenView
+                .id(controller.currentScreen)
+                .transition(.opacity)
                 .safeAreaPadding(.top, 4)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
-
-            if shouldShowThemeModeButton {
-                themeModeButton
-            }
+                .animation(.easeInOut(duration: 0.18), value: controller.currentScreen)
 
             if shouldShowFloatingAddButton {
                 floatingAddButton
@@ -63,6 +62,9 @@ struct RootContainerView: View {
                 onDelete: controller.deleteWord,
                 onExportKnots: { format in
                     controller.exportKnots(format: format)
+                },
+                onEdit: { id, draft in
+                    controller.editWord(id, updatedDraft: draft)
                 }
             )
         case .add:
@@ -124,6 +126,9 @@ struct RootContainerView: View {
                 onSaveAppLanguage: { lang in
                     controller.updateSettings { $0.appLanguage = lang }
                 },
+                onSaveThemeMode: { mode in
+                    controller.updateSettings { $0.themeMode = mode }
+                },
                 onSaveFontScale: { scale in
                     controller.updateSettings { $0.fontScale = scale }
                 },
@@ -139,40 +144,11 @@ struct RootContainerView: View {
                 onSaveAllKnotsCollapsedLimit: { count in
                     controller.updateSettings { $0.allKnotsCollapsedCount = count }
                 },
-                onExportKnots: {
-                    format in controller.exportKnots(format: format)
+                onExportKnots: { format in
+                    controller.exportKnots(format: format)
                 },
                 onResetAllData: controller.resetAllData
             )
-        }
-    }
-
-    private var themeModeButton: some View {
-        VStack {
-            HStack {
-                Spacer()
-                Button {
-                    controller.updateSettings {
-                        $0.themeMode = $0.themeMode == .light ? .dark : .light
-                    }
-                } label: {
-                    Image(systemName: controller.settings.themeMode == .light ? "sun.max.fill" : "moon.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(controller.settings.themeMode == .light ? AppTheme.orangeStrong : AppTheme.textPrimary)
-                        .frame(width: 38, height: 38)
-                        .liquidPill(cornerRadius: 12)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(
-                    I18n.t(
-                        controller.locale,
-                        controller.settings.themeMode == .light ? "theme_switch_to_dark" : "theme_switch_to_light"
-                    )
-                )
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            Spacer()
         }
     }
 
@@ -207,10 +183,6 @@ struct RootContainerView: View {
                 .padding(.bottom, 88)
             }
         }
-    }
-
-    private var shouldShowThemeModeButton: Bool {
-        !controller.showWalkthrough
     }
 
     private var shouldShowFloatingAddButton: Bool {

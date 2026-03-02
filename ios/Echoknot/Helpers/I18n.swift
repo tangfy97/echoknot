@@ -186,7 +186,18 @@ enum I18n {
             "hint_memory_anchor": "Anchors are real moments where you heard or used the word. They improve recall more than isolated memorization.",
             "hint_quick_select": "Use shortcuts to avoid sending your entire vocabulary. This keeps costs predictable and output focused.",
             "footer_copyright": "© TangSpark. Made with ❤️ from 🇳🇴.",
-            "footer_website": "Website: {{url}}"
+            "footer_website": "Website: {{url}}",
+            "tags": "Tags",
+            "add_tag_placeholder": "Add tag…",
+            "modal_tags": "Tags",
+            "modal_translation": "Translation",
+            "edit_knot": "Edit",
+            "save_changes": "Save",
+            "copied": "Copied!",
+            "dashboard_filter_tag": "Tag",
+            "dashboard_filter_all_tags": "All tags",
+            "settings_theme": "Appearance",
+            "settings_theme_desc": "Choose light or dark mode for the app."
         ],
         .zhCN: [
             "nav_knots": "词结",
@@ -366,7 +377,18 @@ enum I18n {
             "hint_memory_anchor": "记忆场景来自真实时刻，比孤立背词更容易长期记住。",
             "hint_quick_select": "用快捷方式避免一次发送整个词库，能更好控制成本并提升生成质量。",
             "footer_copyright": "© TangSpark。来自🇳🇴，用❤️打造。",
-            "footer_website": "官网：{{url}}"
+            "footer_website": "官网：{{url}}",
+            "tags": "标签",
+            "add_tag_placeholder": "添加标签…",
+            "modal_tags": "标签",
+            "modal_translation": "翻译",
+            "edit_knot": "编辑",
+            "save_changes": "保存",
+            "copied": "已复制！",
+            "dashboard_filter_tag": "标签",
+            "dashboard_filter_all_tags": "全部标签",
+            "settings_theme": "外观",
+            "settings_theme_desc": "选择浅色或深色模式。"
         ],
         .zhTW: [
             "nav_knots": "詞結",
@@ -546,7 +568,18 @@ enum I18n {
             "hint_memory_anchor": "記憶情境來自真實時刻，比孤立背詞更容易長期記住。",
             "hint_quick_select": "用快捷方式避免一次送出整個詞庫，能更好控制成本，也能提升生成品質。",
             "footer_copyright": "© TangSpark。來自🇳🇴，用❤️打造。",
-            "footer_website": "官網：{{url}}"
+            "footer_website": "官網：{{url}}",
+            "tags": "標籤",
+            "add_tag_placeholder": "新增標籤…",
+            "modal_tags": "標籤",
+            "modal_translation": "翻譯",
+            "edit_knot": "編輯",
+            "save_changes": "儲存",
+            "copied": "已複製！",
+            "dashboard_filter_tag": "標籤",
+            "dashboard_filter_all_tags": "全部標籤",
+            "settings_theme": "外觀",
+            "settings_theme_desc": "選擇淺色或深色模式。"
         ]
     ]
 

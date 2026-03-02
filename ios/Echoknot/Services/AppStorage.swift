@@ -263,7 +263,7 @@ actor AppStorage: AppStateStore {
         let normalizedAllKnotsCollapsedCount = max(5, min(30, state.settings.allKnotsCollapsedCount))
         let normalizedEchoSentenceLimit = max(5, min(10, state.settings.echoSentenceLimit))
         let normalizedRecentEchos = hydrateEchoSelectionWords(
-            normalizedUniqueEchos(state.recentEchos, maxCount: 3),
+            normalizedUniqueEchos(state.recentEchos, maxCount: 5),
             vocab: state.vocab
         )
         let normalizedFavoriteEchos = hydrateEchoSelectionWords(

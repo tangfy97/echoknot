@@ -15,6 +15,7 @@ struct SettingsView: View {
     let onHideStoryCard: () -> Void
     let onDismissReliabilityNote: () -> Void
     let onSaveAppLanguage: (AppLanguagePreference) -> Void
+    let onSaveThemeMode: (AppThemeMode) -> Void
     let onSaveFontScale: (AppFontScale) -> Void
     let onSaveProficiencyLevel: (AppProficiencyLevel) -> Void
     let onSaveEchoSentenceLimit: (Int) -> Void
@@ -44,6 +45,15 @@ struct SettingsView: View {
                     Button(I18n.t(locale, "lang_english")) { onSaveAppLanguage(.en) }
                     Button(I18n.t(locale, "lang_zh_cn")) { onSaveAppLanguage(.zhCN) }
                     Button(I18n.t(locale, "lang_zh_tw")) { onSaveAppLanguage(.zhTW) }
+                }
+
+                settingsPickerRow(
+                    title: I18n.t(locale, "settings_theme"),
+                    selectedText: themeModeLabel(settings.themeMode)
+                ) {
+                    ForEach(AppThemeMode.allCases, id: \.self) { mode in
+                        Button(themeModeLabel(mode)) { onSaveThemeMode(mode) }
+                    }
                 }
 
                 settingsPickerRow(
@@ -481,6 +491,13 @@ struct SettingsView: View {
             return I18n.t(locale, "settings_font_scale_large")
         case .largest:
             return I18n.t(locale, "settings_font_scale_largest")
+        }
+    }
+
+    private func themeModeLabel(_ mode: AppThemeMode) -> String {
+        switch mode {
+        case .light: return I18n.t(locale, "theme_light")
+        case .dark:  return I18n.t(locale, "theme_dark")
         }
     }
 

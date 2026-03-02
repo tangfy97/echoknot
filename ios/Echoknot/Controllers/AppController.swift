@@ -137,6 +137,34 @@ final class AppController: ObservableObject {
         persist()
     }
 
+    func editWord(_ id: String, updatedDraft: WordDraft) {
+        markStateMutation()
+        guard let idx = vocab.firstIndex(where: { $0.id == id }) else { return }
+        let old = vocab[idx]
+
+        func trimmed(_ s: String) -> String? {
+            let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            return t.isEmpty ? nil : t
+        }
+
+        let trimWord = updatedDraft.word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimWord.isEmpty else { return }
+
+        vocab[idx] = WordEntry(
+            id: old.id,
+            word: trimWord,
+            translation: trimmed(updatedDraft.translation) ?? "...",
+            sampleUsage: trimmed(updatedDraft.sampleUsage),
+            sampleUsageTranslation: trimmed(updatedDraft.sampleUsageTranslation),
+            context: trimmed(updatedDraft.context),
+            language: old.language,
+            createdAt: old.createdAt,
+            tags: updatedDraft.tags.compactMap { trimmed($0) },
+            aiExpansion: old.aiExpansion
+        )
+        persist()
+    }
+
     @discardableResult
     func saveGeneratedEcho(story: String, language: String, selectedWords: [WordEntry]) -> EchoStory {
         markStateMutation()
@@ -506,7 +534,7 @@ final class AppController: ObservableObject {
     }
 
     private static func normalizedRecentEchos(_ echos: [EchoStory]) -> [EchoStory] {
-        normalizedUniqueEchos(echos, maxCount: 3)
+        normalizedUniqueEchos(echos, maxCount: 5)
     }
 
     private static func normalizedFavoriteEchos(_ echos: [EchoStory]) -> [EchoStory] {
