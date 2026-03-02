@@ -235,21 +235,6 @@ struct EchoView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 6) {
-                        Text(I18n.t(locale, "echo_quick_select"))
-                            .font(.headline)
-                        InfoHintView(label: I18n.t(locale, "echo_quick_select"), text: I18n.t(locale, "hint_quick_select"))
-                    }
-
-                    FlowButtonLayout {
-                        quickButton(I18n.t(locale, "echo_recent5"), action: selectRecent)
-                        quickButton(I18n.t(locale, "echo_today"), action: selectToday)
-                        quickButton(I18n.t(locale, "echo_yesterday"), action: selectYesterday)
-                    }
-                }
-                .flatCard()
-
-                VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         HStack(spacing: 6) {
                             Text(I18n.t(locale, "echo_choose_knots"))
@@ -272,10 +257,25 @@ struct EchoView: View {
                             }
                         }
                         Spacer()
-                        Text(I18n.t(locale, "echo_selected_count", ["count": selectedWords.count]))
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
+                        HStack(spacing: 6) {
+                            Text(I18n.t(locale, "echo_selected_count", ["count": selectedWords.count]))
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.textSecondary)
+                            InfoHintView(label: I18n.t(locale, "echo_quick_select"), text: I18n.t(locale, "hint_quick_select"))
+                        }
                     }
+
+                    FlowButtonLayout {
+                        quickButton(I18n.t(locale, "echo_recent5"), action: selectRecent)
+                        quickButton(I18n.t(locale, "echo_today"), action: selectToday)
+                        quickButton(I18n.t(locale, "echo_yesterday"), action: selectYesterday)
+                        quickButton(I18n.t(locale, "echo_random5"), action: selectRandom)
+                        if !selected.isEmpty {
+                            quickButton(I18n.t(locale, "echo_clear"), isAnchor: false, action: clearSelection)
+                        }
+                    }
+
+                    Divider().opacity(0.35)
 
                     HStack(spacing: 8) {
                         Menu {
@@ -493,10 +493,6 @@ struct EchoView: View {
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
 
-                    Text(I18n.t(locale, "echo_generate_hint"))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-
                     if let parsedStory {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
@@ -684,6 +680,18 @@ struct EchoView: View {
             limit: 5,
             preferredLanguage: activeSelectionLanguage ?? targetLanguage
         )
+    }
+
+    private func selectRandom() {
+        let language = activeSelectionLanguage ?? targetLanguage
+        let candidates = filteredOrderedEntries
+            .filter { $0.language == language }
+            .shuffled()
+        selected = Set(candidates.prefix(5).map(\.id))
+    }
+
+    private func clearSelection() {
+        selected = []
     }
 
     private func rebuildCaches() {

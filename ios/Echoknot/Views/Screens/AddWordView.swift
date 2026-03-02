@@ -22,6 +22,8 @@ struct AddWordView: View {
     @State private var sampleUsage = ""
     @State private var sampleUsageTranslation = ""
     @State private var context = ""
+    @State private var tags: [String] = []
+    @State private var newTagText = ""
     @State private var isAutoFilling = false
     @State private var isSubmitting = false
     @State private var errorMessage: String?
@@ -167,6 +169,60 @@ struct AddWordView: View {
                 }
                 .flatCard()
 
+                // Tags section
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(I18n.t(locale, "tags").uppercased())
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
+
+                    if !tags.isEmpty {
+                        FlowHintLayout(items: tags) { tag in
+                            HStack(spacing: 4) {
+                                Text(tag)
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.textPrimary)
+                                Button {
+                                    tags.removeAll { $0 == tag }
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .liquidPill(cornerRadius: 999)
+                        }
+                    }
+
+                    HStack(spacing: 8) {
+                        TextField(
+                            "",
+                            text: $newTagText,
+                            prompt: Text(I18n.t(locale, "add_tag_placeholder"))
+                                .foregroundStyle(AppTheme.textSecondary)
+                        )
+                        .font(.subheadline)
+                        .submitLabel(.done)
+                        .onSubmit { commitNewTag() }
+
+                        if !newTagText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Button { commitNewTag() } label: {
+                                Image(systemName: "plus.circle.fill")
+                                    .font(.system(size: 17))
+                                    .foregroundStyle(AppTheme.orange)
+                            }
+                            .buttonStyle(.plain)
+                            .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                    .animation(.easeInOut(duration: 0.14), value: newTagText.isEmpty)
+                }
+                .flatCard()
+
                     Button {
                         submit()
                     } label: {
@@ -245,7 +301,8 @@ struct AddWordView: View {
             sampleUsage: sampleUsage,
             sampleUsageTranslation: sampleUsageTranslation,
             context: context,
-            language: targetLanguage
+            language: targetLanguage,
+            tags: tags
         ) else { return }
 
         isSubmitting = true
@@ -263,6 +320,8 @@ struct AddWordView: View {
             sampleUsage = ""
             sampleUsageTranslation = ""
             context = ""
+            tags = []
+            newTagText = ""
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.82) {
@@ -272,6 +331,16 @@ struct AddWordView: View {
             captureAnimationProgress = 0
             isSubmitting = false
         }
+    }
+
+    private func commitNewTag() {
+        let tag = newTagText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !tag.isEmpty, !tags.contains(tag) else {
+            newTagText = ""
+            return
+        }
+        tags.append(tag)
+        newTagText = ""
     }
 
     private func applyHint(_ hint: String) {

@@ -21,6 +21,7 @@ struct DashboardView: View {
     let locale: AppLocale
     let onDelete: (String) -> Void
     let onExportKnots: (AppController.ExportFormat) -> URL?
+    var onEdit: ((String, WordDraft) -> Void)? = nil
 
     @State private var groupBy: GroupBy = .date
     @State private var groupedRows: [(String, [WordEntry])] = []
@@ -32,6 +33,7 @@ struct DashboardView: View {
     @State private var isAllKnotsExpanded = false
     @State private var selectedLanguageFilter = Self.allLanguageFilterToken
     @State private var selectedDateFilterStartMs: Int64?
+    @State private var selectedTagFilter = ""
     @State private var knotSearchText = ""
     @State private var groupRecomputeTask: Task<Void, Never>?
     @FocusState private var focusedField: InputField?
@@ -52,6 +54,11 @@ struct DashboardView: View {
                 UIHelpers.learningLanguageLabel(lhs, locale: locale)
                     .localizedStandardCompare(UIHelpers.learningLanguageLabel(rhs, locale: locale)) == .orderedAscending
             }
+    }
+
+    private var availableTags: [String] {
+        let allTags = vocab.flatMap(\.tags)
+        return Array(Set(allTags)).sorted()
     }
 
     private var dateCountsByStartMs: [Int64: Int] {
@@ -81,13 +88,23 @@ struct DashboardView: View {
         return UIHelpers.formatDate(selectedDateFilterStartMs, locale: locale)
     }
 
+    private var selectedTagFilterLabel: String {
+        selectedTagFilter.isEmpty
+            ? I18n.t(locale, "dashboard_filter_all_tags")
+            : selectedTagFilter
+    }
+
     private var hasActiveAllKnotsFilters: Bool {
-        selectedLanguageFilter != Self.allLanguageFilterToken || selectedDateFilterStartMs != nil || !knotSearchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        selectedLanguageFilter != Self.allLanguageFilterToken
+            || selectedDateFilterStartMs != nil
+            || !knotSearchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !selectedTagFilter.isEmpty
     }
 
     private var filteredVocab: [WordEntry] {
         let dateRange = selectedDateRangeMs
         let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(knotSearchText)
+        let trimmedTag = selectedTagFilter.trimmingCharacters(in: .whitespacesAndNewlines)
 
         return vocab.filter { entry in
             if selectedLanguageFilter != Self.allLanguageFilterToken, entry.language != selectedLanguageFilter {
@@ -99,6 +116,10 @@ struct DashboardView: View {
                 if createdAt < dateRange.lowerBound || createdAt >= dateRange.upperBound {
                     return false
                 }
+            }
+
+            if !trimmedTag.isEmpty, !entry.tags.contains(trimmedTag) {
+                return false
             }
 
             return UIHelpers.matchesFirstLetterQuery(
@@ -183,7 +204,7 @@ struct DashboardView: View {
             including: .subviews
         )
         .sheet(item: $selectedEntry) { entry in
-            KnotDetailSheet(entry: entry, locale: locale, onDelete: onDelete)
+            KnotDetailSheet(entry: entry, locale: locale, onDelete: onDelete, onEdit: onEdit)
         }
         .sheet(item: $exportShareItem) { item in
             DashboardShareSheet(activityItems: [item.url])
@@ -213,24 +234,13 @@ struct DashboardView: View {
             }
             recomputeGroupsImmediately()
         }
-        .onChange(of: groupBy) { _, _ in
-            recomputeGroupsImmediately()
-        }
-        .onChange(of: vocab) { _, _ in
-            recomputeGroupsImmediately()
-        }
-        .onChange(of: locale) { _, _ in
-            recomputeGroupsImmediately()
-        }
-        .onChange(of: selectedLanguageFilter) { _, _ in
-            recomputeGroupsImmediately()
-        }
-        .onChange(of: selectedDateFilterStartMs) { _, _ in
-            recomputeGroupsImmediately()
-        }
-        .onChange(of: knotSearchText) { _, _ in
-            scheduleSearchRecompute()
-        }
+        .onChange(of: groupBy) { _, _ in recomputeGroupsImmediately() }
+        .onChange(of: vocab) { _, _ in recomputeGroupsImmediately() }
+        .onChange(of: locale) { _, _ in recomputeGroupsImmediately() }
+        .onChange(of: selectedLanguageFilter) { _, _ in recomputeGroupsImmediately() }
+        .onChange(of: selectedDateFilterStartMs) { _, _ in recomputeGroupsImmediately() }
+        .onChange(of: selectedTagFilter) { _, _ in recomputeGroupsImmediately() }
+        .onChange(of: knotSearchText) { _, _ in scheduleSearchRecompute() }
         .onDisappear {
             groupRecomputeTask?.cancel()
             groupRecomputeTask = nil
@@ -402,6 +412,25 @@ struct DashboardView: View {
                     }
                     .buttonStyle(.plain)
 
+                    if !availableTags.isEmpty {
+                        Menu {
+                            Button(I18n.t(locale, "dashboard_filter_all_tags")) {
+                                selectedTagFilter = ""
+                            }
+                            ForEach(availableTags, id: \.self) { tag in
+                                Button(tag) {
+                                    selectedTagFilter = tag
+                                }
+                            }
+                        } label: {
+                            filterPill(
+                                title: I18n.t(locale, "dashboard_filter_tag"),
+                                selectedValue: selectedTagFilterLabel
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+
                     if hasActiveAllKnotsFilters {
                         Button {
                             clearAllKnotsFilters()
@@ -423,20 +452,16 @@ struct DashboardView: View {
                 text: $knotSearchText
             )
 
-            Text(
-                I18n.t(
-                    locale,
-                    "dashboard_showing_filtered",
-                    ["shown": filteredKnotCount, "total": vocab.count]
+            if hasActiveAllKnotsFilters {
+                Text(
+                    I18n.t(
+                        locale,
+                        "dashboard_showing_filtered",
+                        ["shown": filteredKnotCount, "total": vocab.count]
+                    )
                 )
-            )
-            .font(.caption)
-            .foregroundStyle(AppTheme.textSecondary)
-
-            if canExpandAllKnots, !isAllKnotsExpanded {
-                Text(I18n.t(locale, "dashboard_more_count", ["count": hiddenAllKnotsCount]))
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
             }
 
             if visibleGroupedRows.isEmpty {
@@ -462,39 +487,28 @@ struct DashboardView: View {
                 .foregroundStyle(AppTheme.textSecondary)
 
             ForEach(entries) { entry in
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            KnotLinkedPairView(
-                                source: entry.word,
-                                target: entry.translation,
-                                sourceFont: .subheadline.weight(.semibold),
-                                targetFont: .subheadline.weight(.semibold),
-                                sourceColor: AppTheme.orange,
-                                targetColor: AppTheme.textPrimary,
-                                lineLimit: 1,
-                                symbolSize: 12,
-                                useLiquidGlassConnector: !denseListMode
-                            )
-                            languageBadge(for: entry)
-                        }
-
-                        Text("\((entry.context?.isEmpty == false ? entry.context! : I18n.t(locale, "no_memory_anchor"))) · \(UIHelpers.formatTime(entry.createdAt, locale: locale))")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    iconButton(systemName: "eye") {
-                        selectedEntry = entry
+                VStack(alignment: .leading, spacing: 5) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        KnotLinkedPairView(
+                            source: entry.word,
+                            target: entry.translation,
+                            sourceFont: .subheadline.weight(.semibold),
+                            targetFont: .subheadline.weight(.semibold),
+                            sourceColor: AppTheme.orange,
+                            targetColor: AppTheme.textPrimary,
+                            lineLimit: 1,
+                            symbolSize: 12,
+                            useLiquidGlassConnector: !denseListMode
+                        )
+                        languageBadge(for: entry)
                     }
 
-                    iconButton(systemName: "trash") {
-                        deleteCandidateID = entry.id
-                        showDeleteDialog = true
-                    }
+                    Text("\((entry.context?.isEmpty == false ? entry.context! : I18n.t(locale, "no_memory_anchor"))) · \(UIHelpers.formatTime(entry.createdAt, locale: locale))")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(1)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
                 .background {
                     let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -511,6 +525,21 @@ struct DashboardView: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     selectedEntry = entry
+                }
+                .contextMenu {
+                    if onEdit != nil {
+                        Button {
+                            selectedEntry = entry
+                        } label: {
+                            Label(I18n.t(locale, "edit_knot"), systemImage: "pencil")
+                        }
+                    }
+                    Button(role: .destructive) {
+                        deleteCandidateID = entry.id
+                        showDeleteDialog = true
+                    } label: {
+                        Label(I18n.t(locale, "delete"), systemImage: "trash")
+                    }
                 }
             }
         }
@@ -573,6 +602,7 @@ struct DashboardView: View {
     private func clearAllKnotsFilters() {
         selectedLanguageFilter = Self.allLanguageFilterToken
         selectedDateFilterStartMs = nil
+        selectedTagFilter = ""
         knotSearchText = ""
     }
 
@@ -627,30 +657,6 @@ struct DashboardView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .liquidPill(cornerRadius: 10)
-    }
-
-    @ViewBuilder
-    private func iconButton(systemName: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .foregroundStyle(AppTheme.textSecondary)
-                .padding(7)
-                .background(
-                    Group {
-                        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        if denseListMode {
-                            shape.fill(Color.white.opacity(0.48))
-                        } else {
-                            shape.fill(.ultraThinMaterial)
-                        }
-                    }
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(denseListMode ? Color.white.opacity(0.40) : Color.white.opacity(0.55), lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder
