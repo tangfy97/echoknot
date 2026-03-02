@@ -20,32 +20,36 @@ struct AppNavigationBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(items) { item in
-                navButton(item)
+        HStack {
+            Spacer(minLength: 0)
+            HStack(spacing: 2) {
+                ForEach(items) { item in
+                    navButton(item)
+                }
             }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 6)
+            .background(.regularMaterial, in: Capsule(style: .continuous))
+            .overlay(
+                Capsule(style: .continuous)
+                    .stroke(
+                        colorScheme == .dark
+                            ? Color.white.opacity(0.12)
+                            : Color.white.opacity(0.55),
+                        lineWidth: 1
+                    )
+                    .allowsHitTesting(false)
+            )
+            .shadow(
+                color: Color.black.opacity(colorScheme == .dark ? 0.28 : 0.09),
+                radius: 14, x: 0, y: 5
+            )
+            .animation(.spring(response: 0.30, dampingFraction: 0.80), value: screen)
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 7)
-        .background(.regularMaterial, in: Capsule(style: .continuous))
-        .overlay(
-            Capsule(style: .continuous)
-                .stroke(
-                    colorScheme == .dark
-                        ? Color.white.opacity(0.12)
-                        : Color.white.opacity(0.55),
-                    lineWidth: 1
-                )
-                .allowsHitTesting(false)
-        )
-        .shadow(
-            color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.10),
-            radius: 16, x: 0, y: 6
-        )
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 24)
         .padding(.top, 2)
         .padding(.bottom, 4)
-        .animation(.spring(response: 0.30, dampingFraction: 0.80), value: screen)
     }
 
     @ViewBuilder
@@ -70,16 +74,16 @@ struct AppNavigationBar: View {
                     ? AppTheme.orangeStrong
                     : AppTheme.textSecondary.opacity(0.70)
             )
-            .padding(.horizontal, isActive ? 14 : 12)
+            .padding(.horizontal, isActive ? 14 : 0)
             .padding(.vertical, 9)
-            .frame(maxWidth: .infinity)
+            // Fixed width for inactive (icon-only) — prevents any capsule fill from becoming circular
+            .frame(width: isActive ? nil : 48, alignment: .center)
             .background(
                 Capsule(style: .continuous)
+                    // Orange-tinted background only for active; inactive has no fill → no dark-mode circle
                     .fill(
                         isActive
-                            ? (colorScheme == .dark
-                                ? Color.white.opacity(0.14)
-                                : Color.white.opacity(0.72))
+                            ? AppTheme.orange.opacity(colorScheme == .dark ? 0.22 : 0.12)
                             : Color.clear
                     )
             )

@@ -293,6 +293,9 @@ struct DashboardView: View {
                             Text(UIHelpers.highlightedSampleSentence(usage, knot: entry.word))
                                 .lineLimit(2)
                         }
+                        if !entry.tags.isEmpty {
+                            knotTagRow(for: entry)
+                        }
                     }
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -507,6 +510,10 @@ struct DashboardView: View {
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
                         .lineLimit(1)
+
+                    if !entry.tags.isEmpty {
+                        knotTagRow(for: entry)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
@@ -681,6 +688,29 @@ struct DashboardView: View {
                 Capsule(style: .continuous)
                     .stroke(denseListMode ? Color.white.opacity(0.38) : Color.white.opacity(0.55), lineWidth: 1)
             )
+    }
+
+    /// Horizontal scrolling row of small tag pills shown inside a knot row
+    @ViewBuilder
+    private func knotTagRow(for entry: WordEntry) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 5) {
+                ForEach(entry.tags, id: \.self) { tag in
+                    Text(tag)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(AppTheme.orangeStrong.opacity(0.85))
+                        .lineLimit(1)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(AppTheme.orange.opacity(0.12), in: Capsule(style: .continuous))
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .stroke(AppTheme.orange.opacity(0.28), lineWidth: 1)
+                        )
+                }
+            }
+        }
+        .padding(.top, 1)
     }
 }
 

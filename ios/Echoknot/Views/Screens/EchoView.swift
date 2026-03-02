@@ -36,6 +36,7 @@ struct EchoView: View {
     @State private var knotLanguageFilter = Self.allLanguageFilterToken
     @State private var knotSearchText = ""
     @State private var savedEchoLanguageFilter = Self.allLanguageFilterToken
+    @State private var showTranslation = false
     @FocusState private var focusedField: InputField?
 
     init(
@@ -494,70 +495,7 @@ struct EchoView: View {
                         .foregroundStyle(AppTheme.textSecondary)
 
                     if let parsedStory {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                if let activeEcho {
-                                    Text(UIHelpers.learningLanguageLabel(activeEcho.language, locale: locale))
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(AppTheme.textSecondary)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 4)
-                                        .liquidPill(cornerRadius: 999)
-                                }
-
-                                Spacer()
-
-                                if let activeEcho, canToggleActiveFavorite {
-                                    Button {
-                                        toggleFavorite(activeEcho.id)
-                                    } label: {
-                                        Label(
-                                            activeEchoIsFavorite ? I18n.t(locale, "echo_unfavorite") : I18n.t(locale, "echo_favorite"),
-                                            systemImage: activeEchoIsFavorite ? "star.fill" : "star"
-                                        )
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(activeEchoIsFavorite ? AppTheme.orangeStrong : AppTheme.textPrimary)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 7)
-                                        .liquidPill(cornerRadius: 999)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-
-                            if let favoriteStatusText {
-                                Text(favoriteStatusText)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                            }
-
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(I18n.t(locale, "echo_story_heading").uppercased())
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(AppTheme.textSecondary)
-                                StoryContentView(
-                                    story: parsedStory.source,
-                                    highlightedWords: storyHighlightTerms,
-                                    locale: locale,
-                                    style: .source
-                                )
-                            }
-                            .flatCard()
-
-                            if !parsedStory.translation.isEmpty {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(I18n.t(locale, "echo_translation_heading").uppercased())
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(AppTheme.textSecondary)
-                                    StoryContentView(
-                                        story: parsedStory.translation,
-                                        locale: locale,
-                                        style: .translation
-                                    )
-                                }
-                                .flatCard()
-                            }
-                        }
+                        storyCard(parsedStory: parsedStory)
                     }
                 }
                 .flatCard()
@@ -600,6 +538,7 @@ struct EchoView: View {
             refreshStoryHighlightTerms()
         }
         .onChange(of: activeEcho?.id) { _, _ in
+            showTranslation = false
             refreshStoryHighlightTerms()
         }
         .onChange(of: locale) { _, _ in
@@ -633,6 +572,80 @@ struct EchoView: View {
         } message: {
             Text(I18n.t(locale, "echo_delete_all_confirm_body"))
         }
+    }
+
+    // MARK: – Story card with segmented Story / Translation toggle
+
+    @ViewBuilder
+    private func storyCard(parsedStory: (source: String, translation: String)) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+
+            // Header: language badge + favourite + delete
+            HStack(spacing: 8) {
+                if let activeEcho {
+                    Text(UIHelpers.learningLanguageLabel(activeEcho.language, locale: locale))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .liquidPill(cornerRadius: 999)
+                }
+
+                Spacer()
+
+                if let favoriteStatusText {
+                    Text(favoriteStatusText)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .transition(.opacity)
+                }
+
+                if let activeEcho, canToggleActiveFavorite {
+                    Button {
+                        toggleFavorite(activeEcho.id)
+                    } label: {
+                        Image(systemName: activeEchoIsFavorite ? "star.fill" : "star")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(activeEchoIsFavorite ? AppTheme.orangeStrong : AppTheme.textPrimary)
+                            .frame(width: 34, height: 34)
+                            .liquidPill(cornerRadius: 10)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(activeEchoIsFavorite ? I18n.t(locale, "echo_unfavorite") : I18n.t(locale, "echo_favorite"))
+                }
+            }
+
+            // Segmented picker (only shown when translation exists)
+            if !parsedStory.translation.isEmpty {
+                Picker("", selection: $showTranslation) {
+                    Text(I18n.t(locale, "echo_story_tab")).tag(false)
+                    Text(I18n.t(locale, "echo_translation_tab")).tag(true)
+                }
+                .pickerStyle(.segmented)
+            }
+
+            // Story content — animated crossfade on tab switch
+            Group {
+                if showTranslation {
+                    StoryContentView(
+                        story: parsedStory.translation,
+                        locale: locale,
+                        style: .translation
+                    )
+                    .transition(.opacity)
+                } else {
+                    StoryContentView(
+                        story: parsedStory.source,
+                        highlightedWords: storyHighlightTerms,
+                        locale: locale,
+                        style: .source
+                    )
+                    .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 0.16), value: showTranslation)
+        }
+        .flatCard()
     }
 
     private func toggleSelection(_ id: String) {

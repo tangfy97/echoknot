@@ -19,6 +19,10 @@ struct RootContainerView: View {
                 floatingAddButton
             }
 
+            if !controller.showWalkthrough {
+                floatingThemeButton
+            }
+
             if controller.showWalkthrough {
                 WalkthroughOverlayView(
                     locale: controller.locale,
@@ -182,6 +186,35 @@ struct RootContainerView: View {
                 .padding(.trailing, 18)
                 .padding(.bottom, 88)
             }
+        }
+    }
+
+    private var floatingThemeButton: some View {
+        VStack {
+            HStack {
+                Spacer()
+                Button {
+                    let current = controller.settings.themeMode
+                    controller.updateSettings { $0.themeMode = current == .light ? .dark : .light }
+                } label: {
+                    Image(systemName: controller.settings.themeMode == .light ? "moon.fill" : "sun.max.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .frame(width: 38, height: 38)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(Circle().stroke(Color.white.opacity(0.52), lineWidth: 1))
+                        .shadow(color: Color.black.opacity(0.10), radius: 8, x: 0, y: 3)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    controller.settings.themeMode == .light
+                        ? I18n.t(controller.locale, "theme_switch_to_dark")
+                        : I18n.t(controller.locale, "theme_switch_to_light")
+                )
+                .padding(.trailing, 16)
+            }
+            .padding(.top, 4)
+            Spacer()
         }
     }
 
