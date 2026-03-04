@@ -10,10 +10,13 @@ struct RootContainerView: View {
 
             currentScreenView
                 .id(controller.currentScreen)
-                .transition(.opacity)
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .offset(y: 8)),
+                    removal: .opacity
+                ))
                 .safeAreaPadding(.top, 4)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
-                .animation(.easeInOut(duration: 0.18), value: controller.currentScreen)
+                .animation(.spring(response: 0.32, dampingFraction: 0.88), value: controller.currentScreen)
 
             if shouldShowFloatingAddButton {
                 floatingAddButton
@@ -181,7 +184,7 @@ struct RootContainerView: View {
                     )
                     .shadow(color: AppTheme.orange.opacity(0.35), radius: 12, x: 0, y: 5)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SpringyButtonStyle(pressScale: 0.88))
                 .accessibilityLabel(I18n.t(controller.locale, "add_title"))
                 .padding(.trailing, 18)
                 .padding(.bottom, 88)
@@ -194,27 +197,48 @@ struct RootContainerView: View {
             HStack {
                 Spacer()
                 Button {
-                    let current = controller.settings.themeMode
-                    controller.updateSettings { $0.themeMode = current == .light ? .dark : .light }
+                    withAnimation(.spring(response: 0.30, dampingFraction: 0.70)) {
+                        let current = controller.settings.themeMode
+                        let next: AppThemeMode
+                        switch current {
+                        case .light:  next = .dark
+                        case .dark:   next = .system
+                        case .system: next = .light
+                        }
+                        controller.updateSettings { $0.themeMode = next }
+                    }
                 } label: {
-                    Image(systemName: controller.settings.themeMode == .light ? "moon.fill" : "sun.max.fill")
+                    Image(systemName: themeButtonIcon)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                         .frame(width: 38, height: 38)
                         .background(.ultraThinMaterial, in: Circle())
                         .overlay(Circle().stroke(Color.white.opacity(0.52), lineWidth: 1))
                         .shadow(color: Color.black.opacity(0.10), radius: 8, x: 0, y: 3)
+                        .animation(.spring(response: 0.28, dampingFraction: 0.72), value: controller.settings.themeMode)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(
-                    controller.settings.themeMode == .light
-                        ? I18n.t(controller.locale, "theme_switch_to_dark")
-                        : I18n.t(controller.locale, "theme_switch_to_light")
-                )
+                .buttonStyle(SpringyButtonStyle(pressScale: 0.90))
+                .accessibilityLabel(themeButtonAccessibilityLabel)
                 .padding(.trailing, 16)
             }
             .padding(.top, 4)
             Spacer()
+        }
+    }
+
+    private var themeButtonIcon: String {
+        switch controller.settings.themeMode {
+        case .light:  return "sun.max.fill"
+        case .dark:   return "moon.fill"
+        case .system: return "circle.lefthalf.filled"
+        }
+    }
+
+    private var themeButtonAccessibilityLabel: String {
+        switch controller.settings.themeMode {
+        case .light:  return I18n.t(controller.locale, "theme_switch_to_dark")
+        case .dark:   return I18n.t(controller.locale, "theme_switch_to_system")
+        case .system: return I18n.t(controller.locale, "theme_switch_to_light")
         }
     }
 

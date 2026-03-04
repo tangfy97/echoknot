@@ -30,12 +30,20 @@ enum AddWordDraftEngine {
 
     static func applyHint(_ hint: String, to context: String) -> String {
         let trimmedContext = context.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Toggle: if hint is already present, remove it cleanly
+        if trimmedContext.contains(hint) {
+            let parts = trimmedContext
+                .components(separatedBy: " · ")
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty && $0 != hint }
+            return parts.joined(separator: " · ")
+        }
+
+        // Not present: append
         if trimmedContext.isEmpty {
             return hint
         }
-        if context.contains(hint) {
-            return context
-        }
-        return context + " · " + hint
+        return trimmedContext + " · " + hint
     }
 }

@@ -170,6 +170,22 @@ struct LiquidGlassPillModifier: ViewModifier {
     }
 }
 
+// MARK: – Springy press interaction (Scandinavian tactility)
+
+/// Scales down gently on press — works on any Button.
+struct SpringyButtonStyle: ButtonStyle {
+    var pressScale: CGFloat = 0.94
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? pressScale : 1.0)
+            .animation(
+                .spring(response: 0.22, dampingFraction: 0.68),
+                value: configuration.isPressed
+            )
+    }
+}
+
 extension View {
     func flatCard() -> some View {
         modifier(LiquidGlassCardModifier())
@@ -177,5 +193,10 @@ extension View {
 
     func liquidPill(cornerRadius: CGFloat = 12) -> some View {
         modifier(LiquidGlassPillModifier(cornerRadius: cornerRadius))
+    }
+
+    /// Applies a gentle spring press scale — use instead of .buttonStyle(.plain) on primary actions.
+    func springyButton(pressScale: CGFloat = 0.94) -> some View {
+        buttonStyle(SpringyButtonStyle(pressScale: pressScale))
     }
 }

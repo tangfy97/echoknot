@@ -368,10 +368,23 @@ enum UIHelpers {
         }
 
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: localeIdentifier(for: locale))
-        formatter.dateStyle = includeTime ? .none : .short
-        formatter.timeStyle = includeTime ? .short : .none
         formatter.doesRelativeDateFormatting = false
+
+        if includeTime {
+            formatter.locale = Locale(identifier: localeIdentifier(for: locale))
+            formatter.dateStyle = .none
+            formatter.timeStyle = .short
+        } else {
+            // Explicit date format regardless of system locale:
+            // EN → DD/MM/YYYY (European standard), ZH → YYYY/MM/DD
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            switch locale {
+            case .en:
+                formatter.dateFormat = "dd/MM/yyyy"
+            case .zhCN, .zhTW:
+                formatter.dateFormat = "yyyy/MM/dd"
+            }
+        }
 
         if includeTime {
             timeFormatters[locale] = formatter
