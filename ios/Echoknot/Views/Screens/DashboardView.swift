@@ -248,7 +248,7 @@ struct DashboardView: View {
     }
 
     private var recentSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(I18n.t(locale, "recent_knots"))
                     .font(.headline)
@@ -260,64 +260,53 @@ struct DashboardView: View {
                     InfoHintView(label: I18n.t(locale, "recent_knots"), text: I18n.t(locale, "hint_recent_knots"))
                 }
             }
+            .padding(.bottom, 6)
 
-            ForEach(Array(vocab.prefix(effectiveRecentKnotsLimit))) { entry in
-                Button {
-                    selectedEntry = entry
-                } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 8) {
-                                    KnotLinkedPairView(
-                                        source: entry.word,
-                                        target: entry.translation,
-                                        sourceFont: .subheadline.weight(.semibold),
-                                        targetFont: .subheadline.weight(.semibold),
-                                        sourceColor: AppTheme.orange,
-                                        targetColor: AppTheme.textPrimary,
-                                        lineLimit: 1,
-                                        symbolSize: 12,
-                                        useLiquidGlassConnector: !denseListMode
-                                    )
-                                    Spacer(minLength: 4)
-                                    languageBadge(for: entry)
-                                }
-                            }
-                            Spacer()
-                            Text(UIHelpers.formatDate(entry.createdAt, locale: locale))
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textSecondary)
-                        }
-                        if let usage = entry.sampleUsage, !usage.isEmpty {
-                            Text(UIHelpers.highlightedSampleSentence(usage, knot: entry.word))
-                                .lineLimit(2)
-                        }
-                        if !entry.tags.isEmpty {
-                            knotTagRow(for: entry)
-                        }
-                    }
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        Group {
-                            let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            if denseListMode {
-                                shape.fill(AppTheme.cardBackground.opacity(0.9))
-                            } else {
-                                shape.fill(.ultraThinMaterial)
-                            }
-                        }
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(denseListMode ? Color.white.opacity(0.42) : Color.white.opacity(0.62), lineWidth: 1)
-                    )
+            ForEach(Array(vocab.prefix(effectiveRecentKnotsLimit).enumerated()), id: \.element.id) { index, entry in
+                recentKnotRow(for: entry)
+                if index < min(effectiveRecentKnotsLimit, vocab.count) - 1 {
+                    Divider().opacity(0.45)
                 }
-                .buttonStyle(.plain)
             }
         }
         .flatCard()
+    }
+
+    /// Flat row for the recent-knots section (no inner sub-card, divider-separated)
+    @ViewBuilder
+    private func recentKnotRow(for entry: WordEntry) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                KnotLinkedPairView(
+                    source: entry.word,
+                    target: entry.translation,
+                    sourceFont: .body.weight(.semibold),
+                    targetFont: .body,
+                    sourceColor: AppTheme.orange,
+                    targetColor: AppTheme.textPrimary,
+                    lineLimit: 1,
+                    symbolSize: 13,
+                    useLiquidGlassConnector: !denseListMode
+                )
+                Spacer(minLength: 4)
+                languageBadge(for: entry)
+            }
+            if let usage = entry.sampleUsage, !usage.isEmpty {
+                Text(UIHelpers.highlightedSampleSentence(usage, knot: entry.word))
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .lineLimit(2)
+            }
+            if !entry.tags.isEmpty {
+                knotTagRow(for: entry)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            selectedEntry = entry
+        }
     }
 
     private var allKnotsSection: some View {
@@ -473,7 +462,7 @@ struct DashboardView: View {
                     .foregroundStyle(AppTheme.textSecondary)
                     .padding(.vertical, 6)
             } else {
-                LazyVStack(alignment: .leading, spacing: 10) {
+                LazyVStack(alignment: .leading, spacing: 18) {
                     ForEach(visibleGroupedRows, id: \.0) { group, entries in
                         groupSection(group: group, entries: entries)
                     }
@@ -484,70 +473,76 @@ struct DashboardView: View {
     }
 
     private func groupSection(group: String, entries: [WordEntry]) -> some View {
-        LazyVStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(group)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textSecondary)
+                .padding(.bottom, 8)
 
-            ForEach(entries) { entry in
-                VStack(alignment: .leading, spacing: 5) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        KnotLinkedPairView(
-                            source: entry.word,
-                            target: entry.translation,
-                            sourceFont: .subheadline.weight(.semibold),
-                            targetFont: .subheadline.weight(.semibold),
-                            sourceColor: AppTheme.orange,
-                            targetColor: AppTheme.textPrimary,
-                            lineLimit: 1,
-                            symbolSize: 12,
-                            useLiquidGlassConnector: !denseListMode
-                        )
-                        languageBadge(for: entry)
-                    }
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                flatKnotRow(for: entry)
+                if index < entries.count - 1 {
+                    Divider().opacity(0.45)
+                }
+            }
+        }
+    }
 
-                    Text("\((entry.context?.isEmpty == false ? entry.context! : I18n.t(locale, "no_memory_anchor"))) · \(UIHelpers.formatTime(entry.createdAt, locale: locale))")
+    /// Flat knot row — no inner sub-card, just clean typography + dividers.
+    @ViewBuilder
+    private func flatKnotRow(for entry: WordEntry) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            KnotLinkedPairView(
+                source: entry.word,
+                target: entry.translation,
+                sourceFont: .body.weight(.semibold),
+                targetFont: .body,
+                sourceColor: AppTheme.orange,
+                targetColor: AppTheme.textPrimary,
+                lineLimit: 1,
+                symbolSize: 13,
+                useLiquidGlassConnector: !denseListMode
+            )
+            HStack(spacing: 5) {
+                languageBadge(for: entry)
+                if let ctx = entry.context, !ctx.isEmpty {
+                    Text("·")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.textSecondary)
+                    Text(ctx)
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
                         .lineLimit(1)
-
-                    if !entry.tags.isEmpty {
-                        knotTagRow(for: entry)
-                    }
+                        .truncationMode(.tail)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .background {
-                    let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    if denseListMode {
-                        shape.fill(AppTheme.cardBackground.opacity(0.9))
-                    } else {
-                        shape.fill(.ultraThinMaterial)
-                    }
-                }
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(denseListMode ? Color.white.opacity(0.42) : Color.white.opacity(0.62), lineWidth: 1)
-                )
-                .contentShape(Rectangle())
-                .onTapGesture {
+                Spacer(minLength: 0)
+                Text(UIHelpers.formatTime(entry.createdAt, locale: locale))
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+            if !entry.tags.isEmpty {
+                knotTagRow(for: entry)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            selectedEntry = entry
+        }
+        .contextMenu {
+            if onEdit != nil {
+                Button {
                     selectedEntry = entry
+                } label: {
+                    Label(I18n.t(locale, "edit_knot"), systemImage: "pencil")
                 }
-                .contextMenu {
-                    if onEdit != nil {
-                        Button {
-                            selectedEntry = entry
-                        } label: {
-                            Label(I18n.t(locale, "edit_knot"), systemImage: "pencil")
-                        }
-                    }
-                    Button(role: .destructive) {
-                        deleteCandidateID = entry.id
-                        showDeleteDialog = true
-                    } label: {
-                        Label(I18n.t(locale, "delete"), systemImage: "trash")
-                    }
-                }
+            }
+            Button(role: .destructive) {
+                deleteCandidateID = entry.id
+                showDeleteDialog = true
+            } label: {
+                Label(I18n.t(locale, "delete"), systemImage: "trash")
             }
         }
     }

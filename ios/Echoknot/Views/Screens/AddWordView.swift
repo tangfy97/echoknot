@@ -58,7 +58,7 @@ struct AddWordView: View {
                         .tracking(0.4)
                 }
 
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 6) {
                         Text(I18n.t(locale, "add_word_label").uppercased())
                             .font(.caption.weight(.semibold))
@@ -66,28 +66,33 @@ struct AddWordView: View {
                         InfoHintView(label: I18n.t(locale, "add_word_label"), text: I18n.t(locale, "hint_word"))
                     }
 
-                    HStack(spacing: 8) {
+                    HStack(alignment: .center, spacing: 10) {
                         TextField(
                             "",
                             text: $word,
                             prompt: Text(I18n.t(locale, "add_word_hint", ["language": UIHelpers.learningLanguageLabel(targetLanguage, locale: locale)]))
                                 .foregroundStyle(AppTheme.textSecondary)
                         )
-                            .font(.subheadline.weight(.semibold))
-                            .textFieldStyle(.plain)
-                            .frame(minHeight: 22, alignment: .center)
-                            .focused($focusedField, equals: .word)
+                        // Hero treatment: large, bold, orange — the word is the star
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(AppTheme.orange)
+                        .textFieldStyle(.plain)
+                        .focused($focusedField, equals: .word)
 
                         if !word.isEmpty {
                             Button {
                                 Task { await handleAutoFill() }
                             } label: {
-                                Image(systemName: "bolt.fill")
+                                Image(systemName: isAutoFilling ? "bolt.slash.fill" : "bolt.fill")
                                     .foregroundStyle(.white)
-                                    .padding(10)
-                                    .background((isAutoFilling || aiQuotaExceeded) ? AppTheme.cardBorder : AppTheme.orange, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .padding(11)
+                                    .background(
+                                        (isAutoFilling || aiQuotaExceeded) ? AppTheme.cardBorder : AppTheme.orange,
+                                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    )
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
                                             .stroke(Color.white.opacity(0.62), lineWidth: 1)
                                     )
                             }
@@ -101,7 +106,7 @@ struct AddWordView: View {
                             Image(systemName: "sparkles")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
-                                .frame(width: 36, height: 36)
+                                .frame(width: 38, height: 38)
                                 .liquidPill(cornerRadius: 12)
                         }
                         .buttonStyle(.plain)
@@ -112,12 +117,6 @@ struct AddWordView: View {
                             emphasis: aiQuotaExceeded ? I18n.t(locale, "settings_cost_quota") : nil
                         )
                     }
-                    .padding(12)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Color.white.opacity(0.62), lineWidth: 1)
-                    )
 
                     if aiQuotaExceeded {
                         Text(I18n.t(locale, "add_quota_paused"))
@@ -226,18 +225,18 @@ struct AddWordView: View {
                     Button {
                         submit()
                     } label: {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 9) {
                             Image(systemName: "plus")
-                                .font(.system(size: 15, weight: .bold))
+                                .font(.system(size: 16, weight: .bold))
                             Text(I18n.t(locale, "add_capture"))
                                 .font(.headline.weight(.bold))
                         }
-                        .shadow(color: Color.black.opacity(0.18), radius: 0, x: 0, y: 1)
+                        .shadow(color: Color.black.opacity(0.15), radius: 0, x: 0, y: 1)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .padding(.vertical, 15)
+                        .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .stroke(Color.white.opacity(0.65), lineWidth: 1)
                         )
                         .foregroundStyle(.white)
