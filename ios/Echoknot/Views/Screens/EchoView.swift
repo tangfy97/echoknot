@@ -270,7 +270,6 @@ struct EchoView: View {
                         quickButton(I18n.t(locale, "echo_recent5"), action: selectRecent)
                         quickButton(I18n.t(locale, "echo_today"), action: selectToday)
                         quickButton(I18n.t(locale, "echo_yesterday"), action: selectYesterday)
-                        quickButton(I18n.t(locale, "echo_random5"), action: selectRandom)
                         if !selected.isEmpty {
                             quickButton(I18n.t(locale, "echo_clear"), isAnchor: false, action: clearSelection)
                         }
@@ -693,14 +692,6 @@ struct EchoView: View {
             limit: 5,
             preferredLanguage: activeSelectionLanguage ?? targetLanguage
         )
-    }
-
-    private func selectRandom() {
-        let language = activeSelectionLanguage ?? targetLanguage
-        let candidates = filteredOrderedEntries
-            .filter { $0.language == language }
-            .shuffled()
-        selected = Set(candidates.prefix(5).map(\.id))
     }
 
     private func clearSelection() {
