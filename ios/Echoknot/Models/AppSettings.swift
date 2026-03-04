@@ -54,15 +54,16 @@ enum AppProficiencyLevel: String, Codable, CaseIterable, Sendable {
 }
 
 enum AppThemeMode: String, Codable, CaseIterable, Sendable {
+    case system
     case light
     case dark
 
-    var preferredColorScheme: ColorScheme {
+    /// Returns nil for `.system` so SwiftUI follows the device preference automatically.
+    var preferredColorScheme: ColorScheme? {
         switch self {
-        case .light:
-            return .light
-        case .dark:
-            return .dark
+        case .system: return nil
+        case .light:  return .light
+        case .dark:   return .dark
         }
     }
 }
@@ -157,7 +158,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         appLanguage: .system,
         fontScale: .standard,
         proficiencyLevel: .beginnerA2,
-        themeMode: .light,
+        themeMode: .system,
         recentKnotsVisibleCount: 1,
         allKnotsCollapsedCount: 5,
         echoSentenceLimit: 5

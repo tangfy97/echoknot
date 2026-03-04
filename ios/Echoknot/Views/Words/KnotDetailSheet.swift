@@ -91,14 +91,15 @@ struct KnotDetailSheet: View {
                     .buttonStyle(.plain)
                 }
 
-                Button(I18n.t(locale, "modal_close")) {
+                Button {
                     dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .frame(width: 30, height: 30)
+                        .liquidPill(cornerRadius: 10)
                 }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppTheme.textPrimary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .liquidPill(cornerRadius: 10)
                 .buttonStyle(.plain)
             }
         }
@@ -201,11 +202,15 @@ struct KnotDetailSheet: View {
     @ViewBuilder
     private var editHeader: some View {
         HStack {
-            Button(I18n.t(locale, "modal_close")) {
+            Button {
                 isEditing = false
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .frame(width: 30, height: 30)
+                    .liquidPill(cornerRadius: 10)
             }
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(AppTheme.textSecondary)
             .buttonStyle(.plain)
 
             Spacer()
@@ -218,7 +223,7 @@ struct KnotDetailSheet: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .background(AppTheme.orange, in: Capsule(style: .continuous))
-            .buttonStyle(.plain)
+            .springyButton()
         }
     }
 

@@ -151,15 +151,32 @@ struct AddWordView: View {
                     textEditorBox(text: $context, field: .context, placeholder: I18n.t(locale, "add_memory_anchor_placeholder"), minHeight: 92)
 
                     FlowHintLayout(items: contextHints) { hint in
-                        Button(hint) {
+                        let isActive = context.contains(hint)
+                        Button {
                             applyHint(hint)
+                        } label: {
+                            Text(hint)
+                                .font(.caption.weight(isActive ? .semibold : .regular))
+                                .foregroundStyle(isActive ? Color.white : AppTheme.textPrimary)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .background {
+                                    if isActive {
+                                        Capsule(style: .continuous).fill(AppTheme.orange)
+                                    } else {
+                                        Capsule(style: .continuous).fill(.ultraThinMaterial)
+                                    }
+                                }
+                                .overlay(
+                                    Capsule(style: .continuous)
+                                        .stroke(
+                                            isActive ? Color.white.opacity(0.45) : Color.white.opacity(0.55),
+                                            lineWidth: 1
+                                        )
+                                )
                         }
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .liquidPill(cornerRadius: 999)
-                        .buttonStyle(.plain)
+                        .buttonStyle(SpringyButtonStyle())
+                        .animation(.spring(response: 0.22, dampingFraction: 0.70), value: isActive)
                     }
 
                     Text(I18n.t(locale, "add_memory_anchor_quickpick"))
@@ -241,7 +258,7 @@ struct AddWordView: View {
                         )
                         .foregroundStyle(.white)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(SpringyButtonStyle(pressScale: 0.96))
                     .disabled(!canCapture)
                     .opacity(canCapture ? (isSubmitting ? 0.82 : 1) : 0.52)
                 }
@@ -418,6 +435,11 @@ private struct CaptureKnotAnimationView: View {
 private struct FlowHintLayout<Content: View>: View {
     let items: [String]
     let content: (String) -> Content
+
+    init(items: [String], @ViewBuilder content: @escaping (String) -> Content) {
+        self.items = items
+        self.content = content
+    }
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 8) {

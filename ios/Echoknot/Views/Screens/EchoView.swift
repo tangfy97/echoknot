@@ -467,7 +467,7 @@ struct EchoView: View {
                             )
                             .foregroundStyle(.white)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(SpringyButtonStyle(pressScale: 0.96))
                         .disabled(!canGenerate)
                         .opacity(canGenerate ? 1 : 0.52)
 

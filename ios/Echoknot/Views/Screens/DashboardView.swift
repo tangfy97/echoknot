@@ -474,10 +474,17 @@ struct DashboardView: View {
 
     private func groupSection(group: String, entries: [WordEntry]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(group)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-                .padding(.bottom, 8)
+            // Rule-line header — visually anchors each date/anchor/language group
+            HStack(spacing: 10) {
+                Text(group.uppercased())
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(AppTheme.orange.opacity(0.85))
+                    .fixedSize()
+                Rectangle()
+                    .fill(AppTheme.textSecondary.opacity(0.18))
+                    .frame(height: 1)
+            }
+            .padding(.bottom, 10)
 
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 flatKnotRow(for: entry)

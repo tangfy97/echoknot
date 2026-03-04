@@ -352,11 +352,15 @@ struct SettingsView: View {
                 Text(I18n.t(locale, "settings_reliability_title"))
                     .font(.headline)
                 Spacer()
-                Button(I18n.t(locale, "modal_close")) {
+                Button {
                     onDismissReliabilityNote()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .padding(8)
+                        .liquidPill(cornerRadius: 8)
                 }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
                 .buttonStyle(.plain)
             }
             Text(I18n.t(locale, "settings_reliability_body"))
@@ -546,8 +550,9 @@ struct SettingsView: View {
 
     private func themeModeLabel(_ mode: AppThemeMode) -> String {
         switch mode {
-        case .light: return I18n.t(locale, "theme_light")
-        case .dark:  return I18n.t(locale, "theme_dark")
+        case .system: return I18n.t(locale, "theme_system")
+        case .light:  return I18n.t(locale, "theme_light")
+        case .dark:   return I18n.t(locale, "theme_dark")
         }
     }
 
