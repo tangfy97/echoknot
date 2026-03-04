@@ -2,81 +2,91 @@ import SwiftUI
 import UIKit
 
 enum AppTheme {
+
+    // MARK: – Accent: terracotta amber (warm, earthy – replaces neon orange)
     static let orange = dynamicColor(
-        light: UIColor(red: 0.93, green: 0.47, blue: 0.16, alpha: 1),
-        dark: UIColor(red: 1.00, green: 0.60, blue: 0.24, alpha: 1)
+        light: UIColor(red: 0.80, green: 0.37, blue: 0.17, alpha: 1),   // #CC5E2B – rich terracotta
+        dark:  UIColor(red: 0.93, green: 0.53, blue: 0.29, alpha: 1)    // #ED874A – warm amber
     )
     static let orangeStrong = dynamicColor(
-        light: UIColor(red: 0.82, green: 0.36, blue: 0.07, alpha: 1),
-        dark: UIColor(red: 1.00, green: 0.72, blue: 0.34, alpha: 1)
+        light: UIColor(red: 0.66, green: 0.27, blue: 0.08, alpha: 1),   // #A84514
+        dark:  UIColor(red: 1.00, green: 0.68, blue: 0.42, alpha: 1)    // #FFAD6B
     )
 
+    // MARK: – Page background: warm linen / stone (replaces cold blue-grey)
     static let pageBackground = dynamicColor(
-        light: UIColor(red: 0.94, green: 0.95, blue: 0.97, alpha: 1),
-        dark: UIColor(red: 0.07, green: 0.09, blue: 0.12, alpha: 1)
+        light: UIColor(red: 0.97, green: 0.95, blue: 0.93, alpha: 1),   // #F7F2ED – warm linen
+        dark:  UIColor(red: 0.07, green: 0.09, blue: 0.12, alpha: 1)    // #121720
     )
     static let pageTop = dynamicColor(
-        light: UIColor(red: 0.95, green: 0.97, blue: 0.99, alpha: 1),
-        dark: UIColor(red: 0.09, green: 0.12, blue: 0.17, alpha: 1)
+        light: UIColor(red: 0.97, green: 0.95, blue: 0.94, alpha: 1),   // #F7F2F0 – warm linen top
+        dark:  UIColor(red: 0.09, green: 0.12, blue: 0.17, alpha: 1)    // #171E2B
     )
     static let pageBottom = dynamicColor(
-        light: UIColor(red: 0.90, green: 0.93, blue: 0.97, alpha: 1),
-        dark: UIColor(red: 0.05, green: 0.07, blue: 0.11, alpha: 1)
+        light: UIColor(red: 0.92, green: 0.88, blue: 0.84, alpha: 1),   // #EBE0D6 – warm stone
+        dark:  UIColor(red: 0.05, green: 0.07, blue: 0.11, alpha: 1)    // #0D121C
     )
 
+    // MARK: – Card surface: warm white tint
     static let cardBackground = dynamicColor(
-        light: UIColor(white: 1, alpha: 0.42),
-        dark: UIColor(white: 1, alpha: 0.09)
+        light: UIColor(red: 1.00, green: 0.98, blue: 0.96, alpha: 0.55), // warm-white tinted glass
+        dark:  UIColor(white: 1, alpha: 0.09)
     )
     static let cardBorder = dynamicColor(
         light: UIColor(white: 1, alpha: 0.62),
-        dark: UIColor(white: 1, alpha: 0.20)
+        dark:  UIColor(white: 1, alpha: 0.20)
     )
+
+    // MARK: – Text: warm near-black / warm off-white
     static let textPrimary = dynamicColor(
-        light: UIColor(red: 0.12, green: 0.15, blue: 0.21, alpha: 1),
-        dark: UIColor(red: 0.90, green: 0.93, blue: 0.98, alpha: 1)
+        light: UIColor(red: 0.13, green: 0.11, blue: 0.09, alpha: 1),   // #211C17 – warm near-black
+        dark:  UIColor(red: 0.92, green: 0.90, blue: 0.86, alpha: 1)    // #EBE6DB – warm off-white
     )
     static let textSecondary = dynamicColor(
-        light: UIColor(red: 0.34, green: 0.40, blue: 0.50, alpha: 1),
-        dark: UIColor(red: 0.66, green: 0.72, blue: 0.81, alpha: 1)
+        light: UIColor(red: 0.44, green: 0.38, blue: 0.32, alpha: 1),   // #705E52 – warm mid-tone
+        dark:  UIColor(red: 0.65, green: 0.61, blue: 0.56, alpha: 1)    // #A69C8F – warm grey
     )
 
+    // MARK: – Glow: apricot warmth (replaces cold blue-white)
     static let glowPrimary = dynamicColor(
-        light: UIColor(white: 1, alpha: 0.35),
-        dark: UIColor(red: 0.57, green: 0.66, blue: 0.82, alpha: 0.18)
+        light: UIColor(red: 0.99, green: 0.90, blue: 0.82, alpha: 0.65), // soft apricot
+        dark:  UIColor(red: 0.55, green: 0.50, blue: 0.44, alpha: 0.20)
     )
     static let glowAccent = dynamicColor(
-        light: UIColor(red: 0.93, green: 0.47, blue: 0.16, alpha: 0.14),
-        dark: UIColor(red: 1.00, green: 0.60, blue: 0.24, alpha: 0.22)
+        light: UIColor(red: 0.80, green: 0.37, blue: 0.17, alpha: 0.14),
+        dark:  UIColor(red: 0.93, green: 0.53, blue: 0.29, alpha: 0.22)
     )
 
+    // MARK: – Glass strokes
     static let glassStrokeStrong = dynamicColor(
         light: UIColor(white: 1, alpha: 0.85),
-        dark: UIColor(white: 1, alpha: 0.30)
+        dark:  UIColor(white: 1, alpha: 0.30)
     )
     static let glassStrokeSoft = dynamicColor(
-        light: UIColor(white: 1, alpha: 0.30),
-        dark: UIColor(white: 1, alpha: 0.10)
+        light: UIColor(white: 1, alpha: 0.28),
+        dark:  UIColor(white: 1, alpha: 0.10)
     )
     static let glassStrokeInner = dynamicColor(
-        light: UIColor(white: 1, alpha: 0.20),
-        dark: UIColor(white: 1, alpha: 0.12)
+        light: UIColor(white: 1, alpha: 0.18),
+        dark:  UIColor(white: 1, alpha: 0.12)
     )
     static let glassPillStroke = dynamicColor(
         light: UIColor(white: 1, alpha: 0.55),
-        dark: UIColor(white: 1, alpha: 0.26)
+        dark:  UIColor(white: 1, alpha: 0.26)
     )
     static let glassShadow = dynamicColor(
-        light: UIColor(white: 0, alpha: 0.08),
-        dark: UIColor(white: 0, alpha: 0.35)
+        light: UIColor(red: 0.20, green: 0.12, blue: 0.06, alpha: 0.07), // warm shadow tint
+        dark:  UIColor(white: 0, alpha: 0.35)
     )
+
+    // MARK: – Story highlight: warm amber tones
     static let storyHighlightBackground = dynamicColor(
-        light: UIColor(white: 1, alpha: 0.66),
-        dark: UIColor(red: 1.00, green: 0.67, blue: 0.28, alpha: 0.32)
+        light: UIColor(red: 1.00, green: 0.94, blue: 0.86, alpha: 0.92), // warm cream
+        dark:  UIColor(red: 0.93, green: 0.53, blue: 0.29, alpha: 0.32)
     )
     static let storyHighlightForeground = dynamicColor(
-        light: UIColor(red: 0.82, green: 0.36, blue: 0.07, alpha: 1),
-        dark: UIColor(red: 1.00, green: 0.88, blue: 0.70, alpha: 1)
+        light: UIColor(red: 0.66, green: 0.27, blue: 0.08, alpha: 1),
+        dark:  UIColor(red: 1.00, green: 0.88, blue: 0.70, alpha: 1)
     )
 
     private static func dynamicColor(light: UIColor, dark: UIColor) -> Color {
@@ -85,14 +95,18 @@ enum AppTheme {
         })
     }
 
+    // MARK: – Typography: Nordic editorial — serif for headers, system for body
+    /// Uses New York (serif) on device for an editorial, Nordic-magazine feel.
     static var pageHeaderFont: Font {
-        .custom("AvenirNext-DemiBold", size: 34, relativeTo: .largeTitle)
+        .system(size: 34, weight: .bold, design: .serif)
     }
 
     static var pageSubtitleFont: Font {
-        .custom("AvenirNext-Regular", size: 15, relativeTo: .subheadline)
+        .system(size: 15, weight: .regular)
     }
 }
+
+// MARK: – View modifiers
 
 struct LiquidGlassCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
@@ -101,7 +115,7 @@ struct LiquidGlassCardModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(14)
+            .padding(16)
             .background(
                 Group {
                     let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -128,7 +142,7 @@ struct LiquidGlassCardModifier: ViewModifier {
                     .stroke(AppTheme.glassStrokeInner, lineWidth: colorScheme == .dark ? 0.7 : 0.5)
                     .blur(radius: 0.2)
             )
-            .shadow(color: AppTheme.glassShadow, radius: colorScheme == .dark ? 20 : 16, x: 0, y: 8)
+            .shadow(color: AppTheme.glassShadow, radius: colorScheme == .dark ? 20 : 14, x: 0, y: 6)
     }
 }
 

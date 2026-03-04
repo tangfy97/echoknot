@@ -106,60 +106,19 @@ struct KnotDetailSheet: View {
 
     @ViewBuilder
     private var viewContent: some View {
-        HStack(spacing: 10) {
-            card(
-                label: I18n.t(locale, "modal_language"),
-                value: UIHelpers.learningLanguageLabel(entry.language, locale: locale)
-            )
-            card(
-                label: I18n.t(locale, "modal_captured"),
-                value: "\(UIHelpers.formatDate(entry.createdAt, locale: locale)) · \(UIHelpers.formatTime(entry.createdAt, locale: locale))"
-            )
-        }
+        // Single meta line replacing the two side-by-side Language/Date mini-cards
+        Text(
+            "\(UIHelpers.learningLanguageLabel(entry.language, locale: locale))  ·  \(UIHelpers.formatDate(entry.createdAt, locale: locale)),  \(UIHelpers.formatTime(entry.createdAt, locale: locale))"
+        )
+        .font(.caption)
+        .foregroundStyle(AppTheme.textSecondary)
 
-        if !entry.tags.isEmpty {
-            detailBlock(title: I18n.t(locale, "modal_tags")) {
-                FlowLayout(items: entry.tags) { tag in
-                    Text(tag)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .liquidPill(cornerRadius: 999)
-                }
-            }
-        }
-
-        detailBlock(title: I18n.t(locale, "modal_usage")) {
-            if let sample = entry.sampleUsage, !sample.isEmpty {
-                Text(UIHelpers.highlightedSampleSentence(sample, knot: entry.word))
-            } else {
-                Text(I18n.t(locale, "modal_no_sample"))
-            }
-            if let sampleTranslation = entry.sampleUsageTranslation, !sampleTranslation.isEmpty {
-                Text(sampleTranslation)
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-            }
-        }
-
-        detailBlock(title: I18n.t(locale, "modal_memory_anchor")) {
-            Text(entry.context?.isEmpty == false ? entry.context! : I18n.t(locale, "modal_no_anchor"))
-        }
-
-        if let expansion = entry.aiExpansion {
-            detailBlock(title: I18n.t(locale, "modal_ai_context")) {
-                Text(expansion.exampleSentence)
-                if let etymology = expansion.etymology, !etymology.isEmpty {
-                    Text(I18n.t(locale, "modal_etymology", ["value": etymology]))
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                if !expansion.synonyms.isEmpty {
-                    FlowLayout(items: expansion.synonyms) { synonym in
-                        Text(synonym)
+        // All detail content in one flatCard with internal dividers — dictionary-entry style
+        VStack(alignment: .leading, spacing: 0) {
+            if !entry.tags.isEmpty {
+                detailSection(title: I18n.t(locale, "modal_tags")) {
+                    FlowLayout(items: entry.tags) { tag in
+                        Text(tag)
                             .font(.caption)
                             .foregroundStyle(AppTheme.textPrimary)
                             .lineLimit(1)
@@ -169,8 +128,60 @@ struct KnotDetailSheet: View {
                             .liquidPill(cornerRadius: 999)
                     }
                 }
+                Divider().opacity(0.45)
+            }
+
+            detailSection(title: I18n.t(locale, "modal_usage")) {
+                if let sample = entry.sampleUsage, !sample.isEmpty {
+                    Text(UIHelpers.highlightedSampleSentence(sample, knot: entry.word))
+                } else {
+                    Text(I18n.t(locale, "modal_no_sample"))
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                if let sampleTranslation = entry.sampleUsageTranslation, !sampleTranslation.isEmpty {
+                    Text(sampleTranslation)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+
+            Divider().opacity(0.45)
+
+            detailSection(title: I18n.t(locale, "modal_memory_anchor")) {
+                let anchor = entry.context?.isEmpty == false ? entry.context! : nil
+                if let anchor {
+                    Text(anchor)
+                } else {
+                    Text(I18n.t(locale, "modal_no_anchor"))
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+
+            if let expansion = entry.aiExpansion {
+                Divider().opacity(0.45)
+                detailSection(title: I18n.t(locale, "modal_ai_context")) {
+                    Text(expansion.exampleSentence)
+                    if let etymology = expansion.etymology, !etymology.isEmpty {
+                        Text(I18n.t(locale, "modal_etymology", ["value": etymology]))
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                    if !expansion.synonyms.isEmpty {
+                        FlowLayout(items: expansion.synonyms) { synonym in
+                            Text(synonym)
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .liquidPill(cornerRadius: 999)
+                        }
+                    }
+                }
             }
         }
+        .flatCard()
 
         Button(role: .destructive) {
             confirmDelete = true
@@ -179,7 +190,7 @@ struct KnotDetailSheet: View {
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(Color.red.opacity(0.80), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Color.red.opacity(0.80), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
@@ -341,38 +352,25 @@ struct KnotDetailSheet: View {
 
     // MARK: - Sub-views
 
+    /// Dictionary-style section: label + content, used inside a grouped flatCard.
     @ViewBuilder
-    private func card(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label.uppercased())
+    private func detailSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased())
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textSecondary)
-            Text(value)
+            content()
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.textPrimary)
         }
-        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .flatCard()
+        .padding(.vertical, 12)
     }
 
     @ViewBuilder
     private func editBlock<Content: View>(label: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(label.uppercased())
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-            content()
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .flatCard()
-    }
-
-    @ViewBuilder
-    private func detailBlock<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased())
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textSecondary)
             content()

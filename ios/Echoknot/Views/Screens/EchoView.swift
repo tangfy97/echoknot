@@ -578,7 +578,7 @@ struct EchoView: View {
 
     @ViewBuilder
     private func storyCard(parsedStory: (source: String, translation: String)) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 16) {
 
             // Header: language badge + favourite + delete
             HStack(spacing: 8) {
@@ -1119,18 +1119,18 @@ private struct StoryContentView: View {
         var bodyFont: Font {
             switch self {
             case .source:
-                return .system(.body, design: .rounded)
+                return .system(.body, design: .serif)
             case .translation:
-                return .system(.body, design: .rounded)
+                return .system(.body, design: .default)
             }
         }
 
         var headingFont: Font {
             switch self {
             case .source:
-                return .system(.headline, design: .rounded)
+                return .system(.headline, design: .serif)
             case .translation:
-                return .system(.headline, design: .rounded)
+                return .system(.headline, design: .default)
             }
         }
 
@@ -1158,7 +1158,7 @@ private struct StoryContentView: View {
 
     var body: some View {
         let normalizedTerms = UIHelpers.normalizedHighlightTerms(highlightedWords + UIHelpers.terminologyTerms(for: locale))
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 11) {
             ForEach(Array(story.split(separator: "\n", omittingEmptySubsequences: false).enumerated()), id: \.offset) { _, rawLine in
                 let line = String(rawLine)
                 let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)

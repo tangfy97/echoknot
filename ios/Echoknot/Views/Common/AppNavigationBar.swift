@@ -13,7 +13,7 @@ struct AppNavigationBar: View {
 
     private var items: [NavItem] {
         [
-            NavItem(id: .dashboard, icon: "link",      title: I18n.t(locale, "nav_knots")),
+            NavItem(id: .dashboard, icon: "books.vertical", title: I18n.t(locale, "nav_knots")),
             NavItem(id: .echo,      icon: "sparkles",  title: I18n.t(locale, "nav_echo")),
             NavItem(id: .settings,  icon: "gearshape", title: I18n.t(locale, "nav_settings"))
         ]
