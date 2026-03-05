@@ -10,13 +10,13 @@ struct AddWordView: View {
     }
 
     let aiQuotaExceeded: Bool
-    let aiCallsRemaining: Int
+    let autoFillCallsRemaining: Int
     let targetLanguage: String
     let proficiencyLevel: AppProficiencyLevel
     let locale: AppLocale
     let onAdd: (WordDraft) -> Void
     let onQuotaExceeded: () -> Void
-    let onConsumeAIDailyCredit: () -> Void
+    let onConsumeAutoFillCredit: () -> Void
     let onBack: () -> Void
 
     @State private var word = ""
@@ -43,7 +43,7 @@ struct AddWordView: View {
         !isSubmitting && AddWordDraftEngine.canCapture(word: word, translation: translation, isAutoFilling: isAutoFilling)
     }
 
-    private var isDailyQuotaExceeded: Bool { aiCallsRemaining <= 0 }
+    private var isDailyQuotaExceeded: Bool { autoFillCallsRemaining <= 0 }
 
     var body: some View {
         ZStack {
@@ -131,8 +131,8 @@ struct AddWordView: View {
                         Text(I18n.t(locale, "add_quota_paused"))
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(AppTheme.orange)
-                    } else if aiCallsRemaining <= 3 {
-                        Text(I18n.t(locale, "ai_daily_remaining", ["count": aiCallsRemaining]))
+                    } else if autoFillCallsRemaining <= 5 {
+                        Text(I18n.t(locale, "ai_autofill_remaining", ["count": autoFillCallsRemaining]))
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(AppTheme.orange)
                     }
@@ -297,7 +297,7 @@ struct AddWordView: View {
         .alert(I18n.t(locale, "ai_daily_limit_title"), isPresented: $showDailyQuotaAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(I18n.t(locale, "ai_daily_limit_body", ["limit": AppSettings.dailyAICallLimit]))
+            Text(I18n.t(locale, "ai_autofill_limit_body", ["limit": AppSettings.dailyAutoFillLimit]))
         }
     }
 
@@ -321,7 +321,7 @@ struct AddWordView: View {
             translation = result.translation
             sampleUsage = result.sampleUsage
             sampleUsageTranslation = result.sampleUsageTranslation
-            onConsumeAIDailyCredit()
+            onConsumeAutoFillCredit()
         } catch {
             if AIService.isQuotaExceededError(error) {
                 onQuotaExceeded()

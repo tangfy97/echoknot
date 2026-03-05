@@ -205,12 +205,14 @@ enum I18n {
             "echo_story_tab": "Story",
             "echo_translation_tab": "Translation",
             "ai_daily_limit_title": "Daily limit reached",
-            "ai_daily_limit_body": "You've used all {{limit}} free AI actions for today. Come back tomorrow — your limit resets at midnight.",
-            "ai_daily_remaining": "{{count}} left today",
+            "ai_autofill_limit_body": "You've used all {{limit}} free auto-fills for today. Come back tomorrow — your limit resets at midnight.",
+            "ai_echo_limit_body": "You've used all {{limit}} free echo generates for today. Come back tomorrow — your limit resets at midnight.",
+            "ai_autofill_remaining": "{{count}} auto-fills left today",
+            "ai_echo_remaining": "{{count}} echoes left today",
             "settings_ai_usage": "AI usage",
-            "settings_ai_daily_actions": "Free actions used today",
-            "settings_ai_usage_resets": "You get {{limit}} free AI actions per day. Resets at midnight (local time).",
-            "settings_ai_usage_exhausted": "Daily limit reached — resets at midnight tonight."
+            "settings_ai_autofill_label": "Auto-fill",
+            "settings_ai_echo_label": "Echo generate",
+            "settings_ai_usage_caption": "Both limits reset at midnight (local time)."
         ],
         .zhCN: [
             "nav_knots": "词结",
@@ -409,12 +411,14 @@ enum I18n {
             "echo_story_tab": "故事正文",
             "echo_translation_tab": "翻译",
             "ai_daily_limit_title": "今日额度已用完",
-            "ai_daily_limit_body": "你今天的 {{limit}} 次免费 AI 额度已用完。明天再来——额度每天午夜重置。",
-            "ai_daily_remaining": "今日还剩 {{count}} 次",
+            "ai_autofill_limit_body": "你今天的 {{limit}} 次免费自动补全已用完。明天再来——额度每天午夜重置。",
+            "ai_echo_limit_body": "你今天的 {{limit}} 次免费回声生成已用完。明天再来——额度每天午夜重置。",
+            "ai_autofill_remaining": "今日还剩 {{count}} 次自动补全",
+            "ai_echo_remaining": "今日还剩 {{count}} 次回声生成",
             "settings_ai_usage": "今日 AI 使用情况",
-            "settings_ai_daily_actions": "今日已用次数",
-            "settings_ai_usage_resets": "免费额度：每天 {{limit}} 次，午夜（当地时间）重置。",
-            "settings_ai_usage_exhausted": "额度已用完，今晚午夜重置。"
+            "settings_ai_autofill_label": "自动补全",
+            "settings_ai_echo_label": "生成回声",
+            "settings_ai_usage_caption": "两项额度均在午夜（当地时间）重置。"
         ],
         .zhTW: [
             "nav_knots": "詞結",
@@ -613,12 +617,14 @@ enum I18n {
             "echo_story_tab": "故事正文",
             "echo_translation_tab": "翻譯",
             "ai_daily_limit_title": "今日額度已用完",
-            "ai_daily_limit_body": "你今天的 {{limit}} 次免費 AI 額度已用完。明天再來——額度每天午夜重置。",
-            "ai_daily_remaining": "今日還剩 {{count}} 次",
+            "ai_autofill_limit_body": "你今天的 {{limit}} 次免費自動補全已用完。明天再來——額度每天午夜重置。",
+            "ai_echo_limit_body": "你今天的 {{limit}} 次免費回聲生成已用完。明天再來——額度每天午夜重置。",
+            "ai_autofill_remaining": "今日還剩 {{count}} 次自動補全",
+            "ai_echo_remaining": "今日還剩 {{count}} 次回聲生成",
             "settings_ai_usage": "今日 AI 使用情況",
-            "settings_ai_daily_actions": "今日已用次數",
-            "settings_ai_usage_resets": "免費額度：每天 {{limit}} 次，午夜（當地時間）重置。",
-            "settings_ai_usage_exhausted": "額度已用完，今晚午夜重置。"
+            "settings_ai_autofill_label": "自動補全",
+            "settings_ai_echo_label": "生成回聲",
+            "settings_ai_usage_caption": "兩項額度均在午夜（當地時間）重置。"
         ]
     ]
 
