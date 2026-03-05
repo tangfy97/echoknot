@@ -25,7 +25,11 @@ It is your lived language trail.
 - Capture-first flow for words heard in real life.
 - Memory anchors to attach words to real moments.
 - Compact knot browser with grouping by date or anchor.
-- Echo story generation from selected knots (cost-aware flow).
+- Echo story generation from selected knots (minimum 3, maximum 8 per generation).
+- Free-plan AI guardrails for cost control:
+  - Daily auto-fill limit: `20`
+  - Daily echo generation limit: `6`
+  - Daily limits reset at local midnight.
 - First-time walk-through and in-context help hints.
 - Multilingual app UI:
   - English
@@ -45,6 +49,9 @@ AI features (auto-fill, echo story) run on **Groq**.
 - Designed for practical quality, not maximal model size.
 - Current default: `llama-3.1-8b-instant`.
 - Quota-aware behavior: when limits are hit, AI actions are disabled to avoid repeated failures.
+- Free-plan daily limits are enforced in-app for cost protection:
+  - `20` auto-fill calls/day
+  - `6` echo generation calls/day
 
 ## Language docs
 - English (this file)

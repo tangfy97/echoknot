@@ -57,6 +57,23 @@ Recent performance updates:
   - Dark-mode-aware knot connector symbol styling.
   - Consistent Scandinavian-style page headers across key screens.
 
+### Free-plan AI limits (current behavior)
+
+- Daily limits are enforced in `Models/AppSettings.swift`:
+  - `dailyAutoFillLimit = 20`
+  - `dailyEchoLimit = 6`
+- Daily counters are persisted in settings state:
+  - `dailyAutoFillCount`
+  - `dailyEchoCount`
+  - `dailyAICallDate` (`yyyy-MM-dd`, local timezone)
+- Counter rollover logic runs in `AppController.resetDailyAIQuotaIfNeeded()` and resets usage at local midnight.
+- Credits are consumed only after successful actions:
+  - Auto-fill success in `Views/Screens/AddWordView.swift` triggers `consumeAutoFillCredit()`
+  - Echo generation success in `Views/Screens/EchoView.swift` triggers `consumeEchoCredit()`
+- Echo generation input limits remain:
+  - At least 3 selected knots
+  - At most 8 selected knots per generation (`prefix(8)`)
+
 ## Build
 
 Generate project:
