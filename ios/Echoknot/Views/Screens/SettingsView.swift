@@ -8,8 +8,10 @@ struct SettingsView: View {
     let showReliabilityNote: Bool
     let knotCount: Int
     let favoriteEchoCount: Int
-    let dailyAICallsUsed: Int
-    let dailyAILimit: Int
+    let dailyAutoFillsUsed: Int
+    let dailyAutoFillLimit: Int
+    let dailyEchosUsed: Int
+    let dailyEchoLimit: Int
     let onSaveLanguage: (String) -> Void
     let onToggleRecentPreview: (Bool) -> Void
     let onToggleStoryCard: (Bool) -> Void
@@ -215,31 +217,48 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             cardSectionHeader(I18n.t(locale, "settings_ai_usage"))
 
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(I18n.t(locale, "settings_ai_daily_actions"))
-                        .font(.subheadline.weight(.medium))
-                    Spacer()
-                    Text("\(dailyAICallsUsed) / \(dailyAILimit)")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(dailyAICallsUsed >= dailyAILimit ? AppTheme.orange : AppTheme.textPrimary)
-                        .contentTransition(.numericText())
-                        .animation(.easeInOut(duration: 0.25), value: dailyAICallsUsed)
-                }
+            VStack(alignment: .leading, spacing: 14) {
+                // Auto-fill row
+                quotaRow(
+                    label: I18n.t(locale, "settings_ai_autofill_label"),
+                    used: dailyAutoFillsUsed,
+                    limit: dailyAutoFillLimit
+                )
 
-                ProgressView(value: Double(min(dailyAICallsUsed, dailyAILimit)), total: Double(dailyAILimit))
-                    .tint(dailyAICallsUsed >= dailyAILimit ? AppTheme.orange : AppTheme.orange.opacity(0.7))
-                    .animation(.easeInOut(duration: 0.4), value: dailyAICallsUsed)
+                // Echo generate row
+                quotaRow(
+                    label: I18n.t(locale, "settings_ai_echo_label"),
+                    used: dailyEchosUsed,
+                    limit: dailyEchoLimit
+                )
 
-                Text(dailyAICallsUsed >= dailyAILimit
-                    ? I18n.t(locale, "settings_ai_usage_exhausted")
-                    : I18n.t(locale, "settings_ai_usage_resets", ["limit": dailyAILimit]))
+                Text(I18n.t(locale, "settings_ai_usage_caption"))
                     .font(.caption)
-                    .foregroundStyle(dailyAICallsUsed >= dailyAILimit ? AppTheme.orange : AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textSecondary)
             }
             .padding(.vertical, 8)
         }
         .flatCard()
+    }
+
+    @ViewBuilder
+    private func quotaRow(label: String, used: Int, limit: Int) -> some View {
+        let exhausted = used >= limit
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(label)
+                    .font(.subheadline.weight(.medium))
+                Spacer()
+                Text("\(used) / \(limit)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(exhausted ? AppTheme.orange : AppTheme.textPrimary)
+                    .contentTransition(.numericText())
+                    .animation(.easeInOut(duration: 0.25), value: used)
+            }
+            ProgressView(value: Double(min(used, limit)), total: Double(limit))
+                .tint(exhausted ? AppTheme.orange : AppTheme.orange.opacity(0.7))
+                .animation(.easeInOut(duration: 0.4), value: used)
+        }
     }
 
     // MARK: – Card 4: Dashboard layout

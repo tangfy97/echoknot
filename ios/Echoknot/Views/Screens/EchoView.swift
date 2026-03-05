@@ -9,7 +9,7 @@ struct EchoView: View {
 
     let vocab: [WordEntry]
     let aiQuotaExceeded: Bool
-    let aiCallsRemaining: Int
+    let echoCallsRemaining: Int
     let targetLanguage: String
     let proficiencyLevel: AppProficiencyLevel
     let echoSentenceLimit: Int
@@ -17,7 +17,7 @@ struct EchoView: View {
     let favoriteEchos: [EchoStory]
     let locale: AppLocale
     let onQuotaExceeded: () -> Void
-    let onConsumeAIDailyCredit: () -> Void
+    let onConsumeEchoCredit: () -> Void
     let onSaveGeneratedEcho: (String, String, [WordEntry]) -> EchoStory
     let onToggleFavoriteEcho: (String) -> Bool
     let onDeleteEcho: (String) -> Void
@@ -45,7 +45,7 @@ struct EchoView: View {
     init(
         vocab: [WordEntry],
         aiQuotaExceeded: Bool,
-        aiCallsRemaining: Int = AppSettings.dailyAICallLimit,
+        echoCallsRemaining: Int = AppSettings.dailyEchoLimit,
         targetLanguage: String,
         proficiencyLevel: AppProficiencyLevel = .beginnerA2,
         echoSentenceLimit: Int = AppSettings.default.echoSentenceLimit,
@@ -53,7 +53,7 @@ struct EchoView: View {
         favoriteEchos: [EchoStory] = [],
         locale: AppLocale,
         onQuotaExceeded: @escaping () -> Void,
-        onConsumeAIDailyCredit: @escaping () -> Void = {},
+        onConsumeEchoCredit: @escaping () -> Void = {},
         onSaveGeneratedEcho: @escaping (String, String, [WordEntry]) -> EchoStory = { story, language, selectedWords in
             let parsed = UIHelpers.splitEchoStory(story)
             return EchoView.makePreviewEcho(
@@ -74,7 +74,7 @@ struct EchoView: View {
     ) {
         self.vocab = vocab
         self.aiQuotaExceeded = aiQuotaExceeded
-        self.aiCallsRemaining = aiCallsRemaining
+        self.echoCallsRemaining = echoCallsRemaining
         self.targetLanguage = targetLanguage
         self.proficiencyLevel = proficiencyLevel
         self.echoSentenceLimit = max(5, min(10, echoSentenceLimit))
@@ -82,7 +82,7 @@ struct EchoView: View {
         self.favoriteEchos = favoriteEchos
         self.locale = locale
         self.onQuotaExceeded = onQuotaExceeded
-        self.onConsumeAIDailyCredit = onConsumeAIDailyCredit
+        self.onConsumeEchoCredit = onConsumeEchoCredit
         self.onSaveGeneratedEcho = onSaveGeneratedEcho
         self.onToggleFavoriteEcho = onToggleFavoriteEcho
         self.onDeleteEcho = onDeleteEcho
@@ -144,10 +144,10 @@ struct EchoView: View {
     }
 
     private var canGenerate: Bool {
-        !(aiQuotaExceeded || loading || selectedWords.count < 3 || hasMixedLanguageSelection || aiCallsRemaining <= 0)
+        !(aiQuotaExceeded || loading || selectedWords.count < 3 || hasMixedLanguageSelection || echoCallsRemaining <= 0)
     }
 
-    private var isDailyQuotaExceeded: Bool { aiCallsRemaining <= 0 }
+    private var isDailyQuotaExceeded: Bool { echoCallsRemaining <= 0 }
 
     private var activeEchoIsFavorite: Bool {
         guard let activeEcho else { return false }
@@ -506,8 +506,8 @@ struct EchoView: View {
                         Text(I18n.t(locale, "ai_daily_limit_title"))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.orange)
-                    } else if aiCallsRemaining <= 3 {
-                        Text(I18n.t(locale, "ai_daily_remaining", ["count": aiCallsRemaining]))
+                    } else if echoCallsRemaining <= 2 {
+                        Text(I18n.t(locale, "ai_echo_remaining", ["count": echoCallsRemaining]))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.orange)
                     }
@@ -593,7 +593,7 @@ struct EchoView: View {
         .alert(I18n.t(locale, "ai_daily_limit_title"), isPresented: $showDailyQuotaAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(I18n.t(locale, "ai_daily_limit_body", ["limit": AppSettings.dailyAICallLimit]))
+            Text(I18n.t(locale, "ai_echo_limit_body", ["limit": AppSettings.dailyEchoLimit]))
         }
     }
 
@@ -979,7 +979,7 @@ struct EchoView: View {
             )
             activeEcho = onSaveGeneratedEcho(generatedStory, language, words)
             favoriteStatusText = nil
-            onConsumeAIDailyCredit()
+            onConsumeEchoCredit()
         } catch {
             let language = activeSelectionLanguage ?? targetLanguage
             if AIService.isQuotaExceededError(error) {

@@ -86,32 +86,41 @@ final class AppController: ObservableObject {
         return fmt.string(from: Date())
     }
 
-    /// Resets the daily counter when the stored date differs from today.
+    /// Resets both daily counters when the stored date differs from today.
     private func resetDailyAIQuotaIfNeeded() {
         let today = Self.todayDateString()
         guard settings.dailyAICallDate != today else { return }
-        settings.dailyAICallCount = 0
+        settings.dailyAutoFillCount = 0
+        settings.dailyEchoCount = 0
         settings.dailyAICallDate = today
         persist()
     }
 
-    /// True when the user has used all free AI actions for today.
-    var isDailyQuotaExceeded: Bool {
-        settings.dailyAICallCount >= AppSettings.dailyAICallLimit
+    /// Remaining free auto-fill credits for today (never negative).
+    var remainingDailyAutoFills: Int {
+        max(0, AppSettings.dailyAutoFillLimit - settings.dailyAutoFillCount)
     }
 
-    /// Remaining free AI actions for today (never negative).
-    var remainingDailyAICalls: Int {
-        max(0, AppSettings.dailyAICallLimit - settings.dailyAICallCount)
+    /// Remaining free Echo generate credits for today (never negative).
+    var remainingDailyEchos: Int {
+        max(0, AppSettings.dailyEchoLimit - settings.dailyEchoCount)
     }
 
-    /// Call after a successful user-initiated AI action (auto-fill, echo generate).
-    /// Background expansions should NOT call this.
-    func consumeAIDailyCredit() {
+    /// Call after a successful auto-fill (bolt button). Background expansions must NOT call this.
+    func consumeAutoFillCredit() {
         markStateMutation()
         resetDailyAIQuotaIfNeeded()
-        guard !isDailyQuotaExceeded else { return }
-        settings.dailyAICallCount += 1
+        guard remainingDailyAutoFills > 0 else { return }
+        settings.dailyAutoFillCount += 1
+        persist()
+    }
+
+    /// Call after a successful Echo story generation.
+    func consumeEchoCredit() {
+        markStateMutation()
+        resetDailyAIQuotaIfNeeded()
+        guard remainingDailyEchos > 0 else { return }
+        settings.dailyEchoCount += 1
         persist()
     }
 
