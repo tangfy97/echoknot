@@ -8,6 +8,8 @@ struct SettingsView: View {
     let showReliabilityNote: Bool
     let knotCount: Int
     let favoriteEchoCount: Int
+    let dailyAICallsUsed: Int
+    let dailyAILimit: Int
     let onSaveLanguage: (String) -> Void
     let onToggleRecentPreview: (Bool) -> Void
     let onToggleStoryCard: (Bool) -> Void
@@ -43,6 +45,9 @@ struct SettingsView: View {
 
                 // ── Card 3: Echo AI settings ─────────────────────────────
                 echoCard
+
+                // ── Card 3b: AI daily usage ───────────────────────────────
+                aiUsageCard
 
                 // ── Card 4: Dashboard layout ──────────────────────────────
                 dashboardLayoutCard
@@ -200,6 +205,39 @@ struct SettingsView: View {
                     }
                 }
             }
+        }
+        .flatCard()
+    }
+
+    // MARK: – Card 3b: AI daily usage
+
+    private var aiUsageCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            cardSectionHeader(I18n.t(locale, "settings_ai_usage"))
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(I18n.t(locale, "settings_ai_daily_actions"))
+                        .font(.subheadline.weight(.medium))
+                    Spacer()
+                    Text("\(dailyAICallsUsed) / \(dailyAILimit)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(dailyAICallsUsed >= dailyAILimit ? AppTheme.orange : AppTheme.textPrimary)
+                        .contentTransition(.numericText())
+                        .animation(.easeInOut(duration: 0.25), value: dailyAICallsUsed)
+                }
+
+                ProgressView(value: Double(min(dailyAICallsUsed, dailyAILimit)), total: Double(dailyAILimit))
+                    .tint(dailyAICallsUsed >= dailyAILimit ? AppTheme.orange : AppTheme.orange.opacity(0.7))
+                    .animation(.easeInOut(duration: 0.4), value: dailyAICallsUsed)
+
+                Text(dailyAICallsUsed >= dailyAILimit
+                    ? I18n.t(locale, "settings_ai_usage_exhausted")
+                    : I18n.t(locale, "settings_ai_usage_resets", ["limit": dailyAILimit]))
+                    .font(.caption)
+                    .foregroundStyle(dailyAICallsUsed >= dailyAILimit ? AppTheme.orange : AppTheme.textSecondary)
+            }
+            .padding(.vertical, 8)
         }
         .flatCard()
     }

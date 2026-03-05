@@ -69,6 +69,9 @@ enum AppThemeMode: String, Codable, CaseIterable, Sendable {
 }
 
 struct AppSettings: Codable, Equatable, Sendable {
+    /// Maximum number of user-initiated AI actions (auto-fill, echo generate) per day.
+    static let dailyAICallLimit: Int = 10
+
     var targetLanguage: String
     var aiQuotaExceeded: Bool
     var showRecentPreview: Bool
@@ -82,6 +85,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     var recentKnotsVisibleCount: Int
     var allKnotsCollapsedCount: Int
     var echoSentenceLimit: Int
+    /// Number of user-initiated AI calls made today.
+    var dailyAICallCount: Int
+    /// Local date string (yyyy-MM-dd) for the day `dailyAICallCount` was last reset.
+    var dailyAICallDate: String
 
     init(
         targetLanguage: String,
@@ -96,7 +103,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         themeMode: AppThemeMode,
         recentKnotsVisibleCount: Int,
         allKnotsCollapsedCount: Int,
-        echoSentenceLimit: Int
+        echoSentenceLimit: Int,
+        dailyAICallCount: Int = 0,
+        dailyAICallDate: String = ""
     ) {
         self.targetLanguage = targetLanguage
         self.aiQuotaExceeded = aiQuotaExceeded
@@ -111,6 +120,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.recentKnotsVisibleCount = recentKnotsVisibleCount
         self.allKnotsCollapsedCount = allKnotsCollapsedCount
         self.echoSentenceLimit = echoSentenceLimit
+        self.dailyAICallCount = dailyAICallCount
+        self.dailyAICallDate = dailyAICallDate
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -127,6 +138,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         case recentKnotsVisibleCount
         case allKnotsCollapsedCount
         case echoSentenceLimit
+        case dailyAICallCount
+        case dailyAICallDate
     }
 
     init(from decoder: Decoder) throws {
@@ -146,6 +159,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         recentKnotsVisibleCount = try container.decodeIfPresent(Int.self, forKey: .recentKnotsVisibleCount) ?? defaults.recentKnotsVisibleCount
         allKnotsCollapsedCount = try container.decodeIfPresent(Int.self, forKey: .allKnotsCollapsedCount) ?? defaults.allKnotsCollapsedCount
         echoSentenceLimit = try container.decodeIfPresent(Int.self, forKey: .echoSentenceLimit) ?? defaults.echoSentenceLimit
+        dailyAICallCount = try container.decodeIfPresent(Int.self, forKey: .dailyAICallCount) ?? defaults.dailyAICallCount
+        dailyAICallDate = try container.decodeIfPresent(String.self, forKey: .dailyAICallDate) ?? defaults.dailyAICallDate
     }
 
     static let `default` = AppSettings(
@@ -161,7 +176,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         themeMode: .system,
         recentKnotsVisibleCount: 1,
         allKnotsCollapsedCount: 5,
-        echoSentenceLimit: 5
+        echoSentenceLimit: 5,
+        dailyAICallCount: 0,
+        dailyAICallDate: ""
     )
 }
 

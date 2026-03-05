@@ -75,6 +75,46 @@ final class AppController: ObservableObject {
         persist()
     }
 
+    // MARK: – Daily AI quota
+
+    /// Today's date as a "yyyy-MM-dd" string in the device's local timezone.
+    private static func todayDateString() -> String {
+        let fmt = DateFormatter()
+        fmt.dateFormat = "yyyy-MM-dd"
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.timeZone = TimeZone.current
+        return fmt.string(from: Date())
+    }
+
+    /// Resets the daily counter when the stored date differs from today.
+    private func resetDailyAIQuotaIfNeeded() {
+        let today = Self.todayDateString()
+        guard settings.dailyAICallDate != today else { return }
+        settings.dailyAICallCount = 0
+        settings.dailyAICallDate = today
+        persist()
+    }
+
+    /// True when the user has used all free AI actions for today.
+    var isDailyQuotaExceeded: Bool {
+        settings.dailyAICallCount >= AppSettings.dailyAICallLimit
+    }
+
+    /// Remaining free AI actions for today (never negative).
+    var remainingDailyAICalls: Int {
+        max(0, AppSettings.dailyAICallLimit - settings.dailyAICallCount)
+    }
+
+    /// Call after a successful user-initiated AI action (auto-fill, echo generate).
+    /// Background expansions should NOT call this.
+    func consumeAIDailyCredit() {
+        markStateMutation()
+        resetDailyAIQuotaIfNeeded()
+        guard !isDailyQuotaExceeded else { return }
+        settings.dailyAICallCount += 1
+        persist()
+    }
+
     func closeWalkthrough(goToAdd: Bool) {
         markStateMutation()
         showWalkthrough = false
@@ -525,6 +565,8 @@ final class AppController: ObservableObject {
             showWalkthrough = !state.settings.onboardingSeen
         }
         initialized = true
+        // Roll over the daily counter if the device date has changed since last launch.
+        resetDailyAIQuotaIfNeeded()
     }
 
     private func markStateMutation() {

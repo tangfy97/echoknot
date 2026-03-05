@@ -77,6 +77,7 @@ struct RootContainerView: View {
         case .add:
             AddWordView(
                 aiQuotaExceeded: controller.settings.aiQuotaExceeded,
+                aiCallsRemaining: controller.remainingDailyAICalls,
                 targetLanguage: controller.settings.targetLanguage,
                 proficiencyLevel: controller.settings.proficiencyLevel,
                 locale: controller.locale,
@@ -85,6 +86,7 @@ struct RootContainerView: View {
                     controller.setScreen(resolveAddDismissScreen())
                 },
                 onQuotaExceeded: controller.markAIQuotaExceeded,
+                onConsumeAIDailyCredit: controller.consumeAIDailyCredit,
                 onBack: {
                     controller.setScreen(resolveAddDismissScreen())
                 }
@@ -93,6 +95,7 @@ struct RootContainerView: View {
             EchoView(
                 vocab: controller.vocab,
                 aiQuotaExceeded: controller.settings.aiQuotaExceeded,
+                aiCallsRemaining: controller.remainingDailyAICalls,
                 targetLanguage: controller.settings.targetLanguage,
                 proficiencyLevel: controller.settings.proficiencyLevel,
                 echoSentenceLimit: controller.settings.echoSentenceLimit,
@@ -100,6 +103,7 @@ struct RootContainerView: View {
                 favoriteEchos: controller.favoriteEchos,
                 locale: controller.locale,
                 onQuotaExceeded: controller.markAIQuotaExceeded,
+                onConsumeAIDailyCredit: controller.consumeAIDailyCredit,
                 onSaveGeneratedEcho: controller.saveGeneratedEcho,
                 onToggleFavoriteEcho: controller.toggleFavoriteEcho,
                 onDeleteEcho: controller.deleteEcho,
@@ -114,6 +118,8 @@ struct RootContainerView: View {
                 showReliabilityNote: !controller.settings.reliabilityNotesSeen,
                 knotCount: controller.vocab.count,
                 favoriteEchoCount: controller.favoriteEchos.count,
+                dailyAICallsUsed: controller.settings.dailyAICallCount,
+                dailyAILimit: AppSettings.dailyAICallLimit,
                 onSaveLanguage: { lang in
                     controller.updateSettings { $0.targetLanguage = lang }
                 },
