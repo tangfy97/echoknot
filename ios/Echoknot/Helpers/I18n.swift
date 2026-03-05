@@ -203,7 +203,14 @@ enum I18n {
             "settings_section_data": "Data",
             "settings_section_about": "About & Privacy",
             "echo_story_tab": "Story",
-            "echo_translation_tab": "Translation"
+            "echo_translation_tab": "Translation",
+            "ai_daily_limit_title": "Daily limit reached",
+            "ai_daily_limit_body": "You've used all {{limit}} free AI actions for today. Come back tomorrow — your limit resets at midnight.",
+            "ai_daily_remaining": "{{count}} left today",
+            "settings_ai_usage": "AI usage",
+            "settings_ai_daily_actions": "Free actions used today",
+            "settings_ai_usage_resets": "You get {{limit}} free AI actions per day. Resets at midnight (local time).",
+            "settings_ai_usage_exhausted": "Daily limit reached — resets at midnight tonight."
         ],
         .zhCN: [
             "nav_knots": "词结",
@@ -400,7 +407,14 @@ enum I18n {
             "settings_section_data": "数据",
             "settings_section_about": "关于与隐私",
             "echo_story_tab": "故事正文",
-            "echo_translation_tab": "翻译"
+            "echo_translation_tab": "翻译",
+            "ai_daily_limit_title": "今日额度已用完",
+            "ai_daily_limit_body": "你今天的 {{limit}} 次免费 AI 额度已用完。明天再来——额度每天午夜重置。",
+            "ai_daily_remaining": "今日还剩 {{count}} 次",
+            "settings_ai_usage": "今日 AI 使用情况",
+            "settings_ai_daily_actions": "今日已用次数",
+            "settings_ai_usage_resets": "免费额度：每天 {{limit}} 次，午夜（当地时间）重置。",
+            "settings_ai_usage_exhausted": "额度已用完，今晚午夜重置。"
         ],
         .zhTW: [
             "nav_knots": "詞結",
@@ -597,7 +611,14 @@ enum I18n {
             "settings_section_data": "資料",
             "settings_section_about": "關於與隱私",
             "echo_story_tab": "故事正文",
-            "echo_translation_tab": "翻譯"
+            "echo_translation_tab": "翻譯",
+            "ai_daily_limit_title": "今日額度已用完",
+            "ai_daily_limit_body": "你今天的 {{limit}} 次免費 AI 額度已用完。明天再來——額度每天午夜重置。",
+            "ai_daily_remaining": "今日還剩 {{count}} 次",
+            "settings_ai_usage": "今日 AI 使用情況",
+            "settings_ai_daily_actions": "今日已用次數",
+            "settings_ai_usage_resets": "免費額度：每天 {{limit}} 次，午夜（當地時間）重置。",
+            "settings_ai_usage_exhausted": "額度已用完，今晚午夜重置。"
         ]
     ]
 
