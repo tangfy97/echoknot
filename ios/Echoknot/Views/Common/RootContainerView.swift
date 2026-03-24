@@ -162,7 +162,51 @@ struct RootContainerView: View {
                 onExportKnots: { format in
                     controller.exportKnots(format: format)
                 },
-                onResetAllData: controller.resetAllData
+                onResetAllData: controller.resetAllData,
+                onOpenEchoLab: {
+                    controller.setScreen(.echoLab)
+                }
+            )
+        case .echoLab:
+            EchoLabView(
+                locale: controller.locale,
+                libraryItems: controller.echoLabLibrary,
+                recentRuns: controller.echoLabRuns,
+                knotBridge: EchoLabKnotBridge(
+                    hasKnot: { lemma in
+                        let normalized = lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                        guard !normalized.isEmpty else { return false }
+                        return controller.vocab.contains {
+                            $0.word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalized
+                        }
+                    },
+                    addKnot: { _, wordSurface, lemma, translation, sourceContext in
+                        let trimmedWord = lemma.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            ? wordSurface.trimmingCharacters(in: .whitespacesAndNewlines)
+                            : lemma.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let trimmedTranslation = translation.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !trimmedWord.isEmpty, !trimmedTranslation.isEmpty else { return false }
+
+                        controller.addWord(
+                            WordDraft(
+                                word: trimmedWord,
+                                translation: trimmedTranslation,
+                                sampleUsage: sourceContext,
+                                sampleUsageTranslation: "",
+                                context: sourceContext,
+                                language: "Dutch",
+                                tags: ["echo-lab"]
+                            )
+                        )
+                        return true
+                    }
+                ),
+                onSaveRun: controller.saveEchoLabRun,
+                onSaveSentenceToLibrary: controller.saveEchoLabSentenceToLibrary,
+                onDeleteLibraryItem: controller.deleteEchoLabLibraryItem,
+                onBack: {
+                    controller.setScreen(.settings)
+                }
             )
         }
     }

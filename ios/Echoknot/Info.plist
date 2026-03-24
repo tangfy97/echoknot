@@ -19,9 +19,23 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1</string>
+	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>ECHOLAB_ACCESS_CODE</key>
+	<string>$(ECHOLAB_ACCESS_CODE)</string>
+	<key>DUTCHLAB_ACCESS_CODE</key>
+	<string>$(DUTCHLAB_ACCESS_CODE)</string>
+	<key>ECHOLAB_AUDIO_FORMAT</key>
+	<string>$(ECHOLAB_AUDIO_FORMAT)</string>
+	<key>ECHOLAB_AUDIO_MODEL</key>
+	<string>$(ECHOLAB_AUDIO_MODEL)</string>
+	<key>ECHOLAB_AUDIO_VOICE</key>
+	<string>$(ECHOLAB_AUDIO_VOICE)</string>
+	<key>ECHOLAB_SENTENCE_MODEL</key>
+	<string>$(ECHOLAB_SENTENCE_MODEL)</string>
+	<key>ECHOLAB_TRANSCRIBE_MODEL</key>
+	<string>$(ECHOLAB_TRANSCRIBE_MODEL)</string>
 	<key>GROQ_API_KEY</key>
 	<string>$(GROQ_API_KEY)</string>
 	<key>GROQ_CHAT_COMPLETIONS_URL</key>
@@ -32,6 +46,12 @@
 	<array>
 		<string>https</string>
 	</array>
+	<key>OPENROUTER_API_KEY</key>
+	<string>$(OPENROUTER_API_KEY)</string>
+	<key>OPENROUTER_BASE_URL</key>
+	<string>$(OPENROUTER_BASE_URL)</string>
+	<key>OPENROUTER_CHAT_COMPLETIONS_URL</key>
+	<string>$(OPENROUTER_CHAT_COMPLETIONS_URL)</string>
 	<key>QWEN_API_KEY</key>
 	<string>$(QWEN_API_KEY)</string>
 	<key>QWEN_BASE_URL</key>

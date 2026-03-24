@@ -20,8 +20,10 @@
 		6757E7D68291457DACE4A2C0 /* AddWordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20B7BAC8BE2FA324A7CB852 /* AddWordView.swift */; };
 		6BECC514D8D71357231EF284 /* ViewSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 812AAF4029F22B750737552C /* ViewSmokeTests.swift */; };
 		6DA91555956795FF59CC653C /* AppFooterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B48C8985E0D0BD742DEE7EA7 /* AppFooterView.swift */; };
+		717D65AD943268450653720F /* EchoLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 902AB36A27176993B9390D54 /* EchoLabView.swift */; };
 		72E22C75A4A3129FA369CB9D /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C16709698B1DB9309E76BB2 /* AppSettings.swift */; };
 		7E77158B2B923F0E2CAA66F4 /* WordEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 522D346BA51BAC3854C8D2AB /* WordEntry.swift */; };
+		8A6A1E653FF3994722618F7C /* EchoLabAIServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E8B05FFFB1543834F611C4D /* EchoLabAIServiceTests.swift */; };
 		8B1395BB842BF5810D9A0A66 /* AppStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09EB8516A969440F53311E5B /* AppStorageTests.swift */; };
 		8F2BBDF782F5CA10976EA443 /* I18n.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35119F9F9E951482D2AE654 /* I18n.swift */; };
 		93E39F31BDDA1ED5C003F040 /* AppControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9D14872D66A291C78B733C /* AppControllerTests.swift */; };
@@ -34,8 +36,10 @@
 		C94A4C5AED18205B823DD759 /* MockURLProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD84E06D09E04DE2D36D9433 /* MockURLProtocol.swift */; };
 		CF7E1F75EB964830B548EA1E /* AIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CB200982C9F35933BE52B9C /* AIClient.swift */; };
 		D128ED5EA59F753BE91628D7 /* AppStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 224DE99DF5DC0C550893C4EE /* AppStorage.swift */; };
+		DAB90376C1574B4D8CB9D95C /* EchoLabAIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8F4D8D7C6B243B028ADA1EB /* EchoLabAIService.swift */; };
 		DE80B9F76B83E5A119C709F0 /* RootContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2CD8622C60C1B6737C8CAE /* RootContainerView.swift */; };
 		DF647B71F58B656E0CD88208 /* EchoSelectionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9431C71BCDC290EEBED9134 /* EchoSelectionEngineTests.swift */; };
+		E411587F44EE9B96B2DED519 /* EchoLabModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 493CD8C58CA84E8F4E5C3F15 /* EchoLabModels.swift */; };
 		E461DA972D588E10FE802021 /* EchoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D094DD6CCBDC9F87280A66 /* EchoView.swift */; };
 		E7BBE02A57723CEA46A9CE51 /* I18nAndUIHelpersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 497E42803C678435F7D6C8AA /* I18nAndUIHelpersTests.swift */; };
 		E87800BA8CB1AB0DC0A105A2 /* EchoSelectionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADFC426548645B66618D892E /* EchoSelectionEngine.swift */; };
@@ -61,8 +65,10 @@
 		191B7C3144D6A3DE65F3E3CE /* AppNavigationBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigationBar.swift; sourceTree = "<group>"; };
 		21D094DD6CCBDC9F87280A66 /* EchoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoView.swift; sourceTree = "<group>"; };
 		224DE99DF5DC0C550893C4EE /* AppStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStorage.swift; sourceTree = "<group>"; };
-		3618767349B1767648AA12C2 /* EchoknotIOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EchoknotIOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2E8B05FFFB1543834F611C4D /* EchoLabAIServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoLabAIServiceTests.swift; sourceTree = "<group>"; };
+		3618767349B1767648AA12C2 /* EchoknotIOSTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EchoknotIOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		449D20544D52EA469B6CF503 /* AddWordDraftEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddWordDraftEngineTests.swift; sourceTree = "<group>"; };
+		493CD8C58CA84E8F4E5C3F15 /* EchoLabModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoLabModels.swift; sourceTree = "<group>"; };
 		497E42803C678435F7D6C8AA /* I18nAndUIHelpersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = I18nAndUIHelpersTests.swift; sourceTree = "<group>"; };
 		4CB200982C9F35933BE52B9C /* AIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIClient.swift; sourceTree = "<group>"; };
 		4FE59D0B6C7EC44C218A8B2D /* AIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIService.swift; sourceTree = "<group>"; };
@@ -78,6 +84,7 @@
 		812AAF4029F22B750737552C /* ViewSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewSmokeTests.swift; sourceTree = "<group>"; };
 		85E9CE0BE66BECD518F9BD66 /* UIHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIHelpers.swift; sourceTree = "<group>"; };
 		87C8AE09ABD9AFBF8899AF6A /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		902AB36A27176993B9390D54 /* EchoLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoLabView.swift; sourceTree = "<group>"; };
 		93E4CCA0A3348123B5AD6E70 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9E9D14872D66A291C78B733C /* AppControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppControllerTests.swift; sourceTree = "<group>"; };
 		A3DD5D4B76A35E78E45FD4DB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -89,6 +96,7 @@
 		B48C8985E0D0BD742DEE7EA7 /* AppFooterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFooterView.swift; sourceTree = "<group>"; };
 		B694E22060B8183D67619F96 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B9431C71BCDC290EEBED9134 /* EchoSelectionEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoSelectionEngineTests.swift; sourceTree = "<group>"; };
+		C8F4D8D7C6B243B028ADA1EB /* EchoLabAIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoLabAIService.swift; sourceTree = "<group>"; };
 		CD84E06D09E04DE2D36D9433 /* MockURLProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockURLProtocol.swift; sourceTree = "<group>"; };
 		D35119F9F9E951482D2AE654 /* I18n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = I18n.swift; sourceTree = "<group>"; };
 		E20B7BAC8BE2FA324A7CB852 /* AddWordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddWordView.swift; sourceTree = "<group>"; };
@@ -104,6 +112,7 @@
 			children = (
 				E20B7BAC8BE2FA324A7CB852 /* AddWordView.swift */,
 				7000B9B60EC6193F77DF1CD5 /* DashboardView.swift */,
+				902AB36A27176993B9390D54 /* EchoLabView.swift */,
 				21D094DD6CCBDC9F87280A66 /* EchoView.swift */,
 				A3DD5D4B76A35E78E45FD4DB /* SettingsView.swift */,
 			);
@@ -157,6 +166,7 @@
 				AFCB5CEEBCC6D8D0E8C211CF /* AIServiceTests.swift */,
 				9E9D14872D66A291C78B733C /* AppControllerTests.swift */,
 				09EB8516A969440F53311E5B /* AppStorageTests.swift */,
+				2E8B05FFFB1543834F611C4D /* EchoLabAIServiceTests.swift */,
 				B9431C71BCDC290EEBED9134 /* EchoSelectionEngineTests.swift */,
 				497E42803C678435F7D6C8AA /* I18nAndUIHelpersTests.swift */,
 				CD84E06D09E04DE2D36D9433 /* MockURLProtocol.swift */,
@@ -202,6 +212,7 @@
 				4FE59D0B6C7EC44C218A8B2D /* AIService.swift */,
 				E689FC9CE2FFC0F77BC91EAA /* AppStateCrypto.swift */,
 				224DE99DF5DC0C550893C4EE /* AppStorage.swift */,
+				C8F4D8D7C6B243B028ADA1EB /* EchoLabAIService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -210,6 +221,7 @@
 			isa = PBXGroup;
 			children = (
 				7C16709698B1DB9309E76BB2 /* AppSettings.swift */,
+				493CD8C58CA84E8F4E5C3F15 /* EchoLabModels.swift */,
 				7732ACDB625C081B912A1D48 /* EchoStory.swift */,
 				522D346BA51BAC3854C8D2AB /* WordEntry.swift */,
 			);
@@ -295,7 +307,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 2620;
+				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					E75B096D7D370BAEE0904EF8 = {
 						DevelopmentTeam = "";
@@ -349,6 +361,9 @@
 				D128ED5EA59F753BE91628D7 /* AppStorage.swift in Sources */,
 				C25E3375BC926DBA5FC44BED /* AppTheme.swift in Sources */,
 				B3639A9CE5B155B6A0AB1730 /* DashboardView.swift in Sources */,
+				DAB90376C1574B4D8CB9D95C /* EchoLabAIService.swift in Sources */,
+				E411587F44EE9B96B2DED519 /* EchoLabModels.swift in Sources */,
+				717D65AD943268450653720F /* EchoLabView.swift in Sources */,
 				E87800BA8CB1AB0DC0A105A2 /* EchoSelectionEngine.swift in Sources */,
 				C4563F04A188F6AFAA08CC28 /* EchoStory.swift in Sources */,
 				E461DA972D588E10FE802021 /* EchoView.swift in Sources */,
@@ -373,6 +388,7 @@
 				38664113383C82F450D8043D /* AddWordDraftEngineTests.swift in Sources */,
 				93E39F31BDDA1ED5C003F040 /* AppControllerTests.swift in Sources */,
 				8B1395BB842BF5810D9A0A66 /* AppStorageTests.swift in Sources */,
+				8A6A1E653FF3994722618F7C /* EchoLabAIServiceTests.swift in Sources */,
 				DF647B71F58B656E0CD88208 /* EchoSelectionEngineTests.swift in Sources */,
 				E7BBE02A57723CEA46A9CE51 /* I18nAndUIHelpersTests.swift in Sources */,
 				C94A4C5AED18205B823DD759 /* MockURLProtocol.swift in Sources */,
@@ -401,7 +417,6 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				DEVELOPMENT_TEAM = X933P26489;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -435,7 +450,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -470,7 +484,6 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -491,7 +504,6 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.9;
@@ -502,7 +514,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -537,7 +548,6 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -551,7 +561,6 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.9;
@@ -584,7 +593,6 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				DEVELOPMENT_TEAM = X933P26489;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

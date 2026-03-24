@@ -270,6 +270,8 @@ actor AppStorage: AppStateStore {
             normalizedUniqueEchos(state.favoriteEchos, maxCount: 5),
             vocab: state.vocab
         )
+        let normalizedEchoLabRuns = normalizedEchoLabRuns(state.echoLabRuns, maxCount: 30)
+        let normalizedEchoLabLibrary = normalizedEchoLabLibrary(state.echoLabLibrary, maxCount: 300)
 
         return PersistedState(
             vocab: state.vocab,
@@ -286,10 +288,15 @@ actor AppStorage: AppStateStore {
                 themeMode: state.settings.themeMode,
                 recentKnotsVisibleCount: normalizedRecentKnotsCount,
                 allKnotsCollapsedCount: normalizedAllKnotsCollapsedCount,
-                echoSentenceLimit: normalizedEchoSentenceLimit
+                echoSentenceLimit: normalizedEchoSentenceLimit,
+                dailyAutoFillCount: state.settings.dailyAutoFillCount,
+                dailyEchoCount: state.settings.dailyEchoCount,
+                dailyAICallDate: state.settings.dailyAICallDate
             ),
             recentEchos: normalizedRecentEchos,
-            favoriteEchos: normalizedFavoriteEchos
+            favoriteEchos: normalizedFavoriteEchos,
+            echoLabRuns: normalizedEchoLabRuns,
+            echoLabLibrary: normalizedEchoLabLibrary
         )
     }
 
@@ -322,5 +329,49 @@ actor AppStorage: AppStateStore {
             hydrated.selectedWords = echo.selectedWordIDs.compactMap { wordsByID[$0] }
             return hydrated
         }
+    }
+
+    private func normalizedEchoLabRuns(_ runs: [EchoLabRun], maxCount: Int) -> [EchoLabRun] {
+        let sorted = runs.sorted { $0.createdAt > $1.createdAt }
+        var seen = Set<String>()
+        var unique: [EchoLabRun] = []
+
+        for run in sorted {
+            guard !seen.contains(run.id) else { continue }
+            let cleanedSentences = run.sentences.compactMap { $0.normalizedForLearning() }
+            guard !cleanedSentences.isEmpty else { continue }
+
+            seen.insert(run.id)
+            var cleanedRun = run
+            cleanedRun.sentences = cleanedSentences
+            unique.append(cleanedRun)
+            if unique.count == maxCount {
+                break
+            }
+        }
+        return unique
+    }
+
+    private func normalizedEchoLabLibrary(_ items: [EchoLabLibraryItem], maxCount: Int) -> [EchoLabLibraryItem] {
+        let sorted = items.sorted { $0.savedAt > $1.savedAt }
+        var seenFingerprints = Set<String>()
+        var unique: [EchoLabLibraryItem] = []
+
+        for item in sorted {
+            guard let cleanedSentence = item.sentence.normalizedForLearning() else {
+                continue
+            }
+            var cleanedItem = item
+            cleanedItem.sentence = cleanedSentence
+
+            let fingerprint = cleanedItem.sentence.fingerprint
+            guard !seenFingerprints.contains(fingerprint) else { continue }
+            seenFingerprints.insert(fingerprint)
+            unique.append(cleanedItem)
+            if unique.count == maxCount {
+                break
+            }
+        }
+        return unique
     }
 }

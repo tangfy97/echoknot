@@ -196,17 +196,23 @@ struct PersistedState: Codable, Equatable, Sendable {
     var settings: AppSettings
     var recentEchos: [EchoStory]
     var favoriteEchos: [EchoStory]
+    var echoLabRuns: [EchoLabRun]
+    var echoLabLibrary: [EchoLabLibraryItem]
 
     init(
         vocab: [WordEntry],
         settings: AppSettings,
         recentEchos: [EchoStory] = [],
-        favoriteEchos: [EchoStory] = []
+        favoriteEchos: [EchoStory] = [],
+        echoLabRuns: [EchoLabRun] = [],
+        echoLabLibrary: [EchoLabLibraryItem] = []
     ) {
         self.vocab = vocab
         self.settings = settings
         self.recentEchos = recentEchos
         self.favoriteEchos = favoriteEchos
+        self.echoLabRuns = echoLabRuns
+        self.echoLabLibrary = echoLabLibrary
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -214,6 +220,10 @@ struct PersistedState: Codable, Equatable, Sendable {
         case settings
         case recentEchos
         case favoriteEchos
+        case echoLabRuns
+        case echoLabLibrary
+        case dutchLabRuns
+        case dutchLabLibrary
     }
 
     init(from decoder: Decoder) throws {
@@ -222,7 +232,30 @@ struct PersistedState: Codable, Equatable, Sendable {
         settings = try container.decodeIfPresent(AppSettings.self, forKey: .settings) ?? .default
         recentEchos = try container.decodeIfPresent([EchoStory].self, forKey: .recentEchos) ?? []
         favoriteEchos = try container.decodeIfPresent([EchoStory].self, forKey: .favoriteEchos) ?? []
+        echoLabRuns = try container.decodeIfPresent([EchoLabRun].self, forKey: .echoLabRuns)
+            ?? (try container.decodeIfPresent([EchoLabRun].self, forKey: .dutchLabRuns))
+            ?? []
+        echoLabLibrary = try container.decodeIfPresent([EchoLabLibraryItem].self, forKey: .echoLabLibrary)
+            ?? (try container.decodeIfPresent([EchoLabLibraryItem].self, forKey: .dutchLabLibrary))
+            ?? []
     }
 
-    static let `default` = PersistedState(vocab: [], settings: .default, recentEchos: [], favoriteEchos: [])
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(vocab, forKey: .vocab)
+        try container.encode(settings, forKey: .settings)
+        try container.encode(recentEchos, forKey: .recentEchos)
+        try container.encode(favoriteEchos, forKey: .favoriteEchos)
+        try container.encode(echoLabRuns, forKey: .echoLabRuns)
+        try container.encode(echoLabLibrary, forKey: .echoLabLibrary)
+    }
+
+    static let `default` = PersistedState(
+        vocab: [],
+        settings: .default,
+        recentEchos: [],
+        favoriteEchos: [],
+        echoLabRuns: [],
+        echoLabLibrary: []
+    )
 }

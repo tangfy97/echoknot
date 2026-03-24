@@ -93,11 +93,13 @@ final class ViewSmokeTests: XCTestCase {
     func testAddWordViewRenders() {
         let view = AddWordView(
             aiQuotaExceeded: false,
+            autoFillCallsRemaining: 10,
             targetLanguage: "Dutch",
             proficiencyLevel: .beginnerA2,
             locale: .en,
             onAdd: { _ in },
             onQuotaExceeded: {},
+            onConsumeAutoFillCredit: {},
             onBack: {}
         )
         render(view)
@@ -112,6 +114,10 @@ final class ViewSmokeTests: XCTestCase {
             showReliabilityNote: true,
             knotCount: sampleEntries.count,
             favoriteEchoCount: 1,
+            dailyAutoFillsUsed: 2,
+            dailyAutoFillLimit: AppSettings.dailyAutoFillLimit,
+            dailyEchosUsed: 1,
+            dailyEchoLimit: AppSettings.dailyEchoLimit,
             onSaveLanguage: { _ in },
             onToggleRecentPreview: { _ in },
             onToggleStoryCard: { _ in },
@@ -119,13 +125,15 @@ final class ViewSmokeTests: XCTestCase {
             onHideStoryCard: {},
             onDismissReliabilityNote: {},
             onSaveAppLanguage: { _ in },
+            onSaveThemeMode: { _ in },
             onSaveFontScale: { _ in },
             onSaveProficiencyLevel: { _ in },
             onSaveEchoSentenceLimit: { _ in },
             onSaveRecentKnotsLimit: { _ in },
             onSaveAllKnotsCollapsedLimit: { _ in },
             onExportKnots: { _ in nil },
-            onResetAllData: {}
+            onResetAllData: {},
+            onOpenEchoLab: {}
         )
         render(view)
     }
@@ -154,6 +162,9 @@ final class ViewSmokeTests: XCTestCase {
         render(RootContainerView(controller: controller))
 
         controller.currentScreen = .settings
+        render(RootContainerView(controller: controller))
+
+        controller.currentScreen = .echoLab
         render(RootContainerView(controller: controller))
 
         controller.showWalkthrough = true

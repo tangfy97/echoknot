@@ -9,6 +9,7 @@ final class AppController: ObservableObject {
         case add
         case echo
         case settings
+        case echoLab
     }
 
     enum ExportFormat: String, CaseIterable, Identifiable {
@@ -22,6 +23,8 @@ final class AppController: ObservableObject {
     @Published var settings: AppSettings = .default
     @Published var recentEchos: [EchoStory] = []
     @Published var favoriteEchos: [EchoStory] = []
+    @Published var echoLabRuns: [EchoLabRun] = []
+    @Published var echoLabLibrary: [EchoLabLibraryItem] = []
     @Published var showWalkthrough = false
     @Published var currentScreen: Screen = .dashboard
 
@@ -48,6 +51,8 @@ final class AppController: ObservableObject {
             self.settings = initialState.settings
             self.recentEchos = Self.normalizedRecentEchos(initialState.recentEchos)
             self.favoriteEchos = Self.normalizedFavoriteEchos(initialState.favoriteEchos)
+            self.echoLabRuns = Self.normalizedEchoLabRuns(initialState.echoLabRuns)
+            self.echoLabLibrary = Self.normalizedEchoLabLibrary(initialState.echoLabLibrary)
             self.showWalkthrough = !initialState.settings.onboardingSeen
             self.initialized = true
         }
@@ -141,9 +146,40 @@ final class AppController: ObservableObject {
         vocab = []
         recentEchos = []
         favoriteEchos = []
+        echoLabRuns = []
+        echoLabLibrary = []
         settings = .default
         currentScreen = .dashboard
         showWalkthrough = true
+        persist()
+    }
+
+    func saveEchoLabRun(_ run: EchoLabRun) {
+        markStateMutation()
+        echoLabRuns = Self.normalizedEchoLabRuns([run] + echoLabRuns)
+        persist()
+    }
+
+    func saveEchoLabSentenceToLibrary(_ sentence: EchoLabSentence) {
+        markStateMutation()
+        guard let cleanedSentence = sentence.normalizedForLearning() else {
+            return
+        }
+        guard !echoLabLibrary.contains(where: { $0.sentence.fingerprint == cleanedSentence.fingerprint }) else {
+            return
+        }
+        let item = EchoLabLibraryItem(
+            id: UUID().uuidString,
+            sentence: cleanedSentence,
+            savedAt: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+        echoLabLibrary = Self.normalizedEchoLabLibrary([item] + echoLabLibrary)
+        persist()
+    }
+
+    func deleteEchoLabLibraryItem(id: String) {
+        markStateMutation()
+        echoLabLibrary.removeAll { $0.id == id }
         persist()
     }
 
@@ -544,7 +580,9 @@ final class AppController: ObservableObject {
             vocab: vocab,
             settings: settings,
             recentEchos: recentEchos,
-            favoriteEchos: favoriteEchos
+            favoriteEchos: favoriteEchos,
+            echoLabRuns: echoLabRuns,
+            echoLabLibrary: echoLabLibrary
         )
         Task { [stateStore] in
             await stateStore.saveAppState(snapshot, sequence: sequence)
@@ -559,7 +597,9 @@ final class AppController: ObservableObject {
             vocab: vocab,
             settings: settings,
             recentEchos: recentEchos,
-            favoriteEchos: favoriteEchos
+            favoriteEchos: favoriteEchos,
+            echoLabRuns: echoLabRuns,
+            echoLabLibrary: echoLabLibrary
         )
         await stateStore.saveAppState(snapshot, sequence: sequence)
     }
@@ -571,6 +611,8 @@ final class AppController: ObservableObject {
             settings = state.settings
             recentEchos = Self.normalizedRecentEchos(state.recentEchos)
             favoriteEchos = Self.normalizedFavoriteEchos(state.favoriteEchos)
+            echoLabRuns = Self.normalizedEchoLabRuns(state.echoLabRuns)
+            echoLabLibrary = Self.normalizedEchoLabLibrary(state.echoLabLibrary)
             showWalkthrough = !state.settings.onboardingSeen
         }
         initialized = true
@@ -590,6 +632,47 @@ final class AppController: ObservableObject {
 
     private static func normalizedFavoriteEchos(_ echos: [EchoStory]) -> [EchoStory] {
         normalizedUniqueEchos(echos, maxCount: 5)
+    }
+
+    private static func normalizedEchoLabRuns(_ runs: [EchoLabRun]) -> [EchoLabRun] {
+        let sorted = runs.sorted { $0.createdAt > $1.createdAt }
+        var seen = Set<String>()
+        var unique: [EchoLabRun] = []
+
+        for run in sorted {
+            guard !seen.contains(run.id) else { continue }
+            let cleanedSentences = run.sentences.compactMap { $0.normalizedForLearning() }
+            guard !cleanedSentences.isEmpty else { continue }
+            seen.insert(run.id)
+            var cleanedRun = run
+            cleanedRun.sentences = cleanedSentences
+            unique.append(cleanedRun)
+            if unique.count == 30 {
+                break
+            }
+        }
+        return unique
+    }
+
+    private static func normalizedEchoLabLibrary(_ items: [EchoLabLibraryItem]) -> [EchoLabLibraryItem] {
+        let sorted = items.sorted { $0.savedAt > $1.savedAt }
+        var seenFingerprints = Set<String>()
+        var unique: [EchoLabLibraryItem] = []
+
+        for item in sorted {
+            guard let cleanedSentence = item.sentence.normalizedForLearning() else { continue }
+            var cleanedItem = item
+            cleanedItem.sentence = cleanedSentence
+
+            let fingerprint = cleanedItem.sentence.fingerprint
+            guard !seenFingerprints.contains(fingerprint) else { continue }
+            seenFingerprints.insert(fingerprint)
+            unique.append(cleanedItem)
+            if unique.count == 300 {
+                break
+            }
+        }
+        return unique
     }
 
     private static func normalizedUniqueEchos(_ echos: [EchoStory], maxCount: Int) -> [EchoStory] {
