@@ -41,12 +41,17 @@ struct SettingsView: View {
     let onPurchasePremium: () -> Void
     let onRestorePremiumPurchases: () -> Void
     let onRedeemOfferCode: () -> Void
+    let onRedeemInviteCode: (String) -> Bool
+    let premiumHasInviteCodePath: Bool
 
     @Environment(\.colorScheme) private var colorScheme
 
     @State private var exportShareItem: ExportShareItem?
     @State private var showExportError = false
     @State private var showResetDialog = false
+    @State private var showInviteCodeAlert = false
+    @State private var inviteCodeInput = ""
+    @State private var showInviteCodeError = false
     @State private var labTapCount = 0
     @State private var labTapResetTask: Task<Void, Never>?
 
@@ -124,6 +129,32 @@ struct SettingsView: View {
             Button(I18n.t(locale, "modal_close"), role: .cancel) {}
         } message: {
             Text(I18n.t(locale, "settings_export_failed_body"))
+        }
+        .alert(
+            I18n.t(locale, "settings_invite_code_title"),
+            isPresented: $showInviteCodeAlert
+        ) {
+            TextField(I18n.t(locale, "settings_invite_code_placeholder"), text: $inviteCodeInput)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.characters)
+            Button(I18n.t(locale, "settings_invite_code_redeem")) {
+                let success = onRedeemInviteCode(inviteCodeInput)
+                inviteCodeInput = ""
+                if !success { showInviteCodeError = true }
+            }
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {
+                inviteCodeInput = ""
+            }
+        } message: {
+            Text(I18n.t(locale, "settings_invite_code_body"))
+        }
+        .alert(
+            I18n.t(locale, "settings_invite_code_invalid_title"),
+            isPresented: $showInviteCodeError
+        ) {
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        } message: {
+            Text(I18n.t(locale, "settings_invite_code_invalid_body"))
         }
     }
 
@@ -320,16 +351,35 @@ struct SettingsView: View {
     // MARK: Unavailable state
 
     private func premiumUnavailableCard(message: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Label(I18n.t(locale, "settings_account_title"), systemImage: "icloud.slash")
                 .font(.headline)
                 .foregroundStyle(AppTheme.textSecondary)
-            Text(message)
-                .font(.caption)
-                .foregroundStyle(AppTheme.orange)
+
             Text(I18n.t(locale, "settings_account_local_only_caption"))
                 .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)
+
+            if premiumHasInviteCodePath {
+                Button {
+                    showInviteCodeAlert = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "key.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(I18n.t(locale, "settings_invite_code_cta"))
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(AppTheme.orange)
+                    )
+                    .foregroundStyle(Color.white)
+                }
+                .springyButton(pressScale: 0.97)
+            }
         }
         .flatCard()
     }

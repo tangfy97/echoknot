@@ -5,10 +5,12 @@ import UIKit
 @MainActor
 protocol PremiumEntitlementServing: AnyObject {
     var currentState: PremiumAccessState { get }
+    var hasInviteCodePath: Bool { get }
     func startObserving(_ onChange: @escaping @MainActor (PremiumAccessState) -> Void)
     func purchasePremium() async throws -> PremiumAccessState
     func restorePurchases() async throws -> PremiumAccessState
     func presentOfferCodeRedemptionSheet()
+    @discardableResult func redeemInviteCode(_ code: String) -> Bool
 }
 
 enum PremiumEntitlementError: LocalizedError {
@@ -38,16 +40,32 @@ enum PremiumEntitlementError: LocalizedError {
 final class PremiumEntitlementService: PremiumEntitlementServing {
     static let shared = PremiumEntitlementService()
 
+    private static let redeemedInviteCodeKey = "com.echoknot.premiumRedeemedInviteCode"
+
     private let productID: String?
+    private let configuredInviteCode: String?
     private var cachedProduct: Product?
     private var observer: (@MainActor (PremiumAccessState) -> Void)?
     private var updatesTask: Task<Void, Never>?
     private(set) var currentState: PremiumAccessState = .checking
 
-    init(productID: String? = Bundle.main.object(forInfoDictionaryKey: "PREMIUM_SUBSCRIPTION_PRODUCT_ID") as? String) {
-        let trimmed = productID?.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.productID = trimmed?.isEmpty == false ? trimmed : nil
-        if self.productID == nil {
+    /// True when an invite-code redemption path is available (no IAP product needed).
+    var hasInviteCodePath: Bool { configuredInviteCode != nil }
+
+    init(
+        productID: String? = Bundle.main.object(forInfoDictionaryKey: "PREMIUM_SUBSCRIPTION_PRODUCT_ID") as? String,
+        inviteCode: String? = Bundle.main.object(forInfoDictionaryKey: "PREMIUM_INVITE_CODE") as? String
+    ) {
+        let trimmedProduct = productID?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.productID = trimmedProduct?.isEmpty == false ? trimmedProduct : nil
+
+        let trimmedInvite = inviteCode?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        self.configuredInviteCode = trimmedInvite?.isEmpty == false ? trimmedInvite : nil
+
+        // Restore invite-based premium from a previous launch.
+        if self.productID == nil, let saved = Self.savedRedeemedCode(), saved == self.configuredInviteCode {
+            currentState = .premium(nil)
+        } else if self.productID == nil {
             currentState = .unavailable(PremiumEntitlementError.missingProductID.localizedDescription)
         }
     }
@@ -55,6 +73,9 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
     func startObserving(_ onChange: @escaping @MainActor (PremiumAccessState) -> Void) {
         observer = onChange
         observer?(currentState)
+
+        // Only listen for StoreKit updates when a real product is configured.
+        guard productID != nil else { return }
 
         updatesTask?.cancel()
         updatesTask = Task { [weak self] in
@@ -104,9 +125,25 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
         Task { try? await AppStore.presentOfferCodeRedeemSheet(in: scene) }
     }
 
+    /// Validates `code` against the build-configured invite code. Persists on success.
+    @discardableResult
+    func redeemInviteCode(_ code: String) -> Bool {
+        let normalized = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard let expected = configuredInviteCode, normalized == expected else { return false }
+        UserDefaults.standard.set(normalized, forKey: Self.redeemedInviteCodeKey)
+        setState(.premium(nil))
+        return true
+    }
+
+    // MARK: – Private
+
     @discardableResult
     private func refreshState() async -> PremiumAccessState {
         guard productID != nil else {
+            // Keep invite-granted premium alive; only fall back to unavailable if no invite redeemed.
+            if let saved = Self.savedRedeemedCode(), saved == configuredInviteCode {
+                return setState(.premium(nil))
+            }
             return setState(.unavailable(PremiumEntitlementError.missingProductID.localizedDescription))
         }
 
@@ -123,16 +160,10 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
     }
 
     private func loadProduct() async throws -> Product {
-        if let cachedProduct {
-            return cachedProduct
-        }
-        guard let productID else {
-            throw PremiumEntitlementError.missingProductID
-        }
+        if let cachedProduct { return cachedProduct }
+        guard let productID else { throw PremiumEntitlementError.missingProductID }
         let products = try await Product.products(for: [productID])
-        guard let product = products.first else {
-            throw PremiumEntitlementError.productNotFound
-        }
+        guard let product = products.first else { throw PremiumEntitlementError.productNotFound }
         cachedProduct = product
         return product
     }
@@ -141,19 +172,13 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
         for await entitlement in Transaction.currentEntitlements {
             guard case let .verified(transaction) = entitlement else { continue }
             guard transaction.productID == productID else { continue }
-            if transaction.revocationDate == nil {
-                return true
-            }
+            if transaction.revocationDate == nil { return true }
         }
         return false
     }
 
     private func makeProductInfo(from product: Product) -> PremiumProductInfo {
-        PremiumProductInfo(
-            id: product.id,
-            displayName: product.displayName,
-            displayPrice: product.displayPrice
-        )
+        PremiumProductInfo(id: product.id, displayName: product.displayName, displayPrice: product.displayPrice)
     }
 
     @discardableResult
@@ -161,5 +186,9 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
         currentState = state
         observer?(state)
         return state
+    }
+
+    private static func savedRedeemedCode() -> String? {
+        UserDefaults.standard.string(forKey: redeemedInviteCodeKey)
     }
 }

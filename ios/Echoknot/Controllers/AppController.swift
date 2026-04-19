@@ -222,6 +222,15 @@ final class AppController {
         premiumService.presentOfferCodeRedemptionSheet()
     }
 
+    var premiumHasInviteCodePath: Bool { premiumService.hasInviteCodePath }
+
+    @discardableResult
+    func redeemPremiumInviteCode(_ code: String) -> Bool {
+        let success = premiumService.redeemInviteCode(code)
+        if success { premiumAccessState = premiumService.currentState }
+        return success
+    }
+
     func setScreen(_ screen: Screen) {
         currentScreen = screen
     }

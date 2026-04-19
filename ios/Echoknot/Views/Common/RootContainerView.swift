@@ -191,7 +191,9 @@ struct RootContainerView: View {
                 onSyncNow: controller.syncNow,
                 onPurchasePremium: controller.purchasePremium,
                 onRestorePremiumPurchases: controller.restorePremiumPurchases,
-                onRedeemOfferCode: controller.redeemPremiumOfferCode
+                onRedeemOfferCode: controller.redeemPremiumOfferCode,
+                onRedeemInviteCode: controller.redeemPremiumInviteCode,
+                premiumHasInviteCodePath: controller.premiumHasInviteCodePath
             )
         case .echoLab:
             EchoLabView(
