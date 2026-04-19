@@ -641,7 +641,7 @@ struct SettingsView: View {
                 }
                 .frame(width: 44, height: 44)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(profile.primaryLabel)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
@@ -651,23 +651,22 @@ struct SettingsView: View {
                             .foregroundStyle(AppTheme.textSecondary)
                             .lineLimit(1)
                     }
+                    // Premium badge lives under the text — never competes for width
+                    HStack(spacing: 4) {
+                        Image(systemName: "crown.fill")
+                            .font(.system(size: 9, weight: .semibold))
+                        Text(I18n.t(locale, "settings_premium_active_badge"))
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .foregroundStyle(AppTheme.orange)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(AppTheme.orange.opacity(colorScheme == .dark ? 0.22 : 0.12))
+                    )
                 }
                 Spacer(minLength: 0)
-
-                // Premium badge
-                HStack(spacing: 4) {
-                    Image(systemName: "crown.fill")
-                        .font(.system(size: 9, weight: .semibold))
-                    Text(I18n.t(locale, "settings_premium_active_badge"))
-                        .font(.caption2.weight(.semibold))
-                }
-                .foregroundStyle(AppTheme.orange)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(AppTheme.orange.opacity(colorScheme == .dark ? 0.22 : 0.12))
-                )
             }
             .padding(.bottom, 14)
 

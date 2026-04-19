@@ -6,6 +6,13 @@ import UIKit
 @MainActor
 @Observable
 final class AppController {
+    enum AppControllerError: LocalizedError {
+        case syncTimeout
+        var errorDescription: String? {
+            "Sync timed out. Check your connection and try again."
+        }
+    }
+
     enum Screen: String {
         case dashboard
         case dictionary
@@ -152,7 +159,18 @@ final class AppController {
 
         Task {
             do {
-                let syncedState = try await cloudSyncService.synchronize(profile: profile, localState: currentSnapshot())
+                let syncedState = try await withThrowingTaskGroup(of: PersistedState.self) { group in
+                    group.addTask {
+                        try await self.cloudSyncService.synchronize(profile: profile, localState: self.currentSnapshot())
+                    }
+                    group.addTask {
+                        try await Task.sleep(for: .seconds(30))
+                        throw AppControllerError.syncTimeout
+                    }
+                    let result = try await group.next()!
+                    group.cancelAll()
+                    return result
+                }
                 await MainActor.run {
                     applyLoadedState(syncedState)
                     isAccountActionInFlight = false
@@ -1088,7 +1106,16 @@ final class AppController {
             guard !Task.isCancelled else { return }
 
             do {
-                let syncedState = try await cloudSyncService.upload(profile: profile, state: snapshot)
+                let syncedState = try await withThrowingTaskGroup(of: PersistedState.self) { group in
+                    group.addTask { try await cloudSyncService.upload(profile: profile, state: snapshot) }
+                    group.addTask {
+                        try await Task.sleep(for: .seconds(30))
+                        throw AppControllerError.syncTimeout
+                    }
+                    let result = try await group.next()!
+                    group.cancelAll()
+                    return result
+                }
                 guard !Task.isCancelled else { return }
                 await MainActor.run {
                     settings.lastCloudSyncAtMs = syncedState.settings.lastCloudSyncAtMs
