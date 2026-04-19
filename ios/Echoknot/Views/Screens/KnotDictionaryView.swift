@@ -614,7 +614,7 @@ private struct LexiconRow: View {
                                     .font(.subheadline.weight(.regular))
                                     .foregroundStyle(AppTheme.textSecondary)
                             }
-                            Text(UIHelpers.displayWord(entry))
+                            Text(UIHelpers.bareWordDisplay(entry))
                                 .font(.headline.weight(.semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .lineLimit(1)

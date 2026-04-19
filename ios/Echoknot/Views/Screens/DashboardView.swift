@@ -27,7 +27,6 @@ struct DashboardView: View {
     var onRefreshDetails: ((String) async throws -> WordEntry)? = nil
 
     @State private var groupBy: GroupBy = .date
-    @State private var showStreakInfo = false
     @State private var groupedRows: [(String, [WordEntry])] = []
     @State private var selectedEntry: WordEntry?
     @State private var deleteCandidateID: String?
@@ -164,19 +163,14 @@ struct DashboardView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(I18n.t(locale, "header_home_title"))
-                                .font(AppTheme.pageHeaderFont)
-                                .tracking(0.4)
-                            Text(I18n.t(locale, "header_home_subtitle", ["count": vocab.count]))
-                                .font(AppTheme.pageSubtitleFont)
-                                .foregroundStyle(AppTheme.textSecondary)
-                        }
-                        Spacer(minLength: 8)
-                        streakBadge
-                    }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(I18n.t(locale, "header_home_title"))
+                        .font(AppTheme.pageHeaderFont)
+                        .tracking(0.4)
+                    Text(I18n.t(locale, "header_home_subtitle", ["count": vocab.count]))
+                        .font(AppTheme.pageSubtitleFont)
+                        .foregroundStyle(AppTheme.textSecondary)
+                    streakLine
                 }
 
                 if vocab.isEmpty {
@@ -250,62 +244,25 @@ struct DashboardView: View {
 
     // MARK: – Streak badge
 
+    // Single-line streak indicator — only shown when a streak is active.
     @ViewBuilder
-    private var streakBadge: some View {
-        Button {
-            showStreakInfo = true
-        } label: {
-            if streakCount > 0 || hasStreakToday {
-                VStack(alignment: .trailing, spacing: 2) {
-                    HStack(spacing: 5) {
-                        Text("🔥")
-                            .font(.system(size: 16))
-                        Text(
-                            streakCount > 0
-                                ? I18n.t(locale, "streak_label", ["count": streakCount])
-                                : ""
-                        )
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.orangeStrong)
-                    }
-                    Text(
-                        hasStreakToday
-                            ? I18n.t(locale, "streak_today_done")
-                            : I18n.t(locale, "streak_today_goal")
-                    )
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textSecondary)
+    private var streakLine: some View {
+        if streakCount > 0 {
+            HStack(spacing: 5) {
+                Text("🔥")
+                    .font(.system(size: 13))
+                Text(I18n.t(locale, "streak_label", ["count": streakCount]))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.orangeStrong)
+                if hasStreakToday {
+                    Text("·")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary.opacity(0.5))
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Color.green.opacity(0.72))
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .liquidPill(cornerRadius: 12)
-            } else {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("🌱")
-                        .font(.system(size: 16))
-                    Text(I18n.t(locale, "streak_start"))
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .liquidPill(cornerRadius: 12)
             }
-        }
-        .buttonStyle(SpringyButtonStyle(pressScale: 0.94))
-        .popover(isPresented: $showStreakInfo) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(I18n.t(locale, "streak_info_title"))
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Text(I18n.t(locale, "streak_info_body"))
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(16)
-            .frame(maxWidth: 260)
-            .presentationCompactAdaptation(.popover)
         }
     }
 

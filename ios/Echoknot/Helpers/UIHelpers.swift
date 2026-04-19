@@ -260,6 +260,22 @@ enum UIHelpers {
         lowercasedLeadingCharacter(entry.translation)
     }
 
+    /// The word to display in a row that already shows the article separately.
+    /// Returns the lemma (infinitive for verbs) without any article prefix so
+    /// the display never doubles up even before normalization is run.
+    static func bareWordDisplay(_ entry: WordEntry) -> String {
+        let lemma = preferredLemma(for: entry)
+        guard let article = entry.effectiveGrammar?.article.trimmingCharacters(in: .whitespacesAndNewlines),
+              !article.isEmpty else {
+            return lemma
+        }
+        let prefix = article + " "
+        if lemma.lowercased().hasPrefix(prefix.lowercased()) {
+            return String(lemma.dropFirst(prefix.count))
+        }
+        return lemma
+    }
+
     private static func preferredLemma(for entry: WordEntry) -> String {
         let rawWord = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let grammar = entry.effectiveGrammar,
