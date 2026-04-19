@@ -6,8 +6,24 @@ This folder contains the native iOS app for Echoknot.
 
 - App state controller: `Controllers/AppController.swift`
 - Local persistence: `Services/AppStorage.swift`
+- Premium entitlement: `Services/PremiumEntitlementService.swift` (StoreKit 2)
+- Optional cloud backup/sync: `Services/FirebaseAuthService.swift` + `Services/FirestoreSyncService.swift`
 - UI: SwiftUI screens under `Views/`
 - Localization: `Helpers/I18n.swift` (`en`, `zh-CN`, `zh-TW`)
+
+## Free vs Premium
+
+- Free tier:
+  - No login required
+  - Fully usable with local-only storage
+  - Export remains available from Settings
+- Premium tier:
+  - Unlocks optional cloud backup/sync
+  - Requires Apple subscription entitlement before account sign-in is shown
+  - Uses `Sign in with Apple` for account access
+- Voucher / temporary access:
+  - Handled through App Store subscription Offer Codes
+  - Redemptions unlock the same Premium entitlement for the offer duration
 
 ### Local-first storage reliability
 
@@ -118,6 +134,14 @@ Latest local XCTest run (February 19, 2026): `70` tests passing.
 
 1. Copy `Config/LocalSecrets.example.xcconfig` to `Config/LocalSecrets.xcconfig`.
 2. Fill credentials in `LocalSecrets.xcconfig` (it is gitignored).
+
+Premium sync setup:
+
+```xcconfig
+PREMIUM_SUBSCRIPTION_PRODUCT_ID = <your-app-store-subscription-product-id>
+```
+
+If this key is blank, the app hides purchasing behind an "unconfigured" message and keeps the feature local-only.
 
 Groq (default):
 
