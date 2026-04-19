@@ -1,6 +1,6 @@
-# Echoknot Privacy Policy (Local-First Beta)
+# Echoknot Privacy Policy (Local-First with Optional Premium Backup)
 
-Effective date: February 16, 2026
+Effective date: April 19, 2026
 
 Echoknot is designed as a local-first language learning app.
 
@@ -9,7 +9,7 @@ When you use Echoknot, the app stores the following on your device:
 - Knots you create (word, translation, sample sentence, context, tags, AI context if generated)
 - App preferences (language settings, onboarding flags, UI preferences)
 
-This data is stored locally on your device and is not automatically synced to an Echoknot cloud account in this beta.
+This data is stored locally on your device by default.
 Local snapshots are encrypted at rest (AES-GCM) with a device key stored in iOS Keychain.
 
 ## 2. Data sent over network
@@ -28,16 +28,22 @@ AI-triggered actions include:
 - AI expansion after saving a knot
 - Echo story generation
 
-## 3. No account required in this beta
+## 3. Free tier and optional Premium backup
 - No login is required.
-- No account profile is required.
-- No always-on cloud sync is enabled in this beta.
+- The free/base tier works in local-only mode.
+- If you purchase Premium, or redeem an eligible App Store offer code for Premium, you may choose to sign in with Apple and enable cloud backup.
+- Cloud backup is optional. It does not start automatically for free users.
 
-## 4. Export and control
+## 4. Optional account and cloud backup
+If Premium backup is enabled and you sign in:
+- An Apple-authenticated account identifier is used through Firebase Authentication.
+- Your app data may be backed up to Firebase Cloud Firestore for restore/sync purposes.
+- Cloud backup is only available while Premium entitlement is active.
+
+We do not require cloud backup for normal app use.
+
+## 5. Export and control
 You can export knots and favorite echos from the Settings page as a JSON file for backup or migration purposes.
-
-## 5. Future cloud features
-Echoknot may add optional account-based cloud sync in a future release. If cloud services are introduced, we will update this policy and request any needed consent.
 
 ## 6. Children and sensitive data
 Echoknot is intended for language learning content. Please avoid entering highly sensitive personal information into knot content.

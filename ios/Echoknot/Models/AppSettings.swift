@@ -97,6 +97,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     var streakCount: Int
     /// Local date string (yyyy-MM-dd) for the last day a knot was captured.
     var lastKnotDateString: String
+    /// Last time the local state was mutated on this device.
+    var lastMutationAtMs: Int64
+    /// Last successful cloud sync timestamp.
+    var lastCloudSyncAtMs: Int64
 
     init(
         targetLanguage: String,
@@ -116,7 +120,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         dailyEchoCount: Int = 0,
         dailyAICallDate: String = "",
         streakCount: Int = 0,
-        lastKnotDateString: String = ""
+        lastKnotDateString: String = "",
+        lastMutationAtMs: Int64 = 0,
+        lastCloudSyncAtMs: Int64 = 0
     ) {
         self.targetLanguage = targetLanguage
         self.aiQuotaExceeded = aiQuotaExceeded
@@ -136,6 +142,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.dailyAICallDate = dailyAICallDate
         self.streakCount = streakCount
         self.lastKnotDateString = lastKnotDateString
+        self.lastMutationAtMs = lastMutationAtMs
+        self.lastCloudSyncAtMs = lastCloudSyncAtMs
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -157,6 +165,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         case dailyAICallDate
         case streakCount
         case lastKnotDateString
+        case lastMutationAtMs
+        case lastCloudSyncAtMs
     }
 
     init(from decoder: Decoder) throws {
@@ -181,6 +191,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         dailyAICallDate = try container.decodeIfPresent(String.self, forKey: .dailyAICallDate) ?? defaults.dailyAICallDate
         streakCount = try container.decodeIfPresent(Int.self, forKey: .streakCount) ?? defaults.streakCount
         lastKnotDateString = try container.decodeIfPresent(String.self, forKey: .lastKnotDateString) ?? defaults.lastKnotDateString
+        lastMutationAtMs = try container.decodeIfPresent(Int64.self, forKey: .lastMutationAtMs) ?? defaults.lastMutationAtMs
+        lastCloudSyncAtMs = try container.decodeIfPresent(Int64.self, forKey: .lastCloudSyncAtMs) ?? defaults.lastCloudSyncAtMs
     }
 
     static let `default` = AppSettings(
@@ -201,7 +213,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         dailyEchoCount: 0,
         dailyAICallDate: "",
         streakCount: 0,
-        lastKnotDateString: ""
+        lastKnotDateString: "",
+        lastMutationAtMs: 0,
+        lastCloudSyncAtMs: 0
     )
 }
 

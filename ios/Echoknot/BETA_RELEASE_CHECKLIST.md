@@ -1,6 +1,6 @@
 # Echoknot iOS Beta Release Checklist
 
-Last updated: February 19, 2026
+Last updated: April 19, 2026
 
 ## 1. Build and packaging
 
@@ -8,15 +8,21 @@ Last updated: February 19, 2026
 - [x] `CFBundleShortVersionString` and `CFBundleVersion` are present in `Info.plist`.
 - [x] App icon asset exists and compiles.
 - [x] iPhone/iPad orientation support is explicitly declared.
+- [x] Firebase config file is bundled with the app target.
+- [x] Sign in with Apple entitlement file is included in the app target.
 - [ ] Set production signing team/profile in Xcode (`DEVELOPMENT_TEAM` is currently empty in `project.yml`).
+- [ ] Set `PREMIUM_SUBSCRIPTION_PRODUCT_ID` in `LocalSecrets.xcconfig` or release xcconfig.
 - [ ] Archive and validate a Release build with signing enabled before upload.
 
 ## 2. Core app behavior
 
 - [x] App launches without login and supports local-only usage.
 - [x] Knots and settings persist across launches.
-- [x] Export knots + favorite echos is available from Settings and generates structured JSON.
+- [x] Export knots + favorite echos is available from Settings and generates structured JSON/PDF.
 - [x] Settings includes a destructive "Start over" action to wipe local data and reset first-run state.
+- [x] Free tier messaging clearly states the app remains local-only without Premium.
+- [x] Premium users are prompted to sign in with Apple only after entitlement is active.
+- [x] Cloud backup controls are not shown as an always-on requirement for basic usage.
 - [x] Language tags are shown for knots in lists/selectors.
 - [x] Learning language options follow locale rules:
   - English UI hides `English`
@@ -26,11 +32,6 @@ Last updated: February 19, 2026
 - [x] CEFR learning levels (`A2`, `B1-B2`, `C1`) are selectable in onboarding and settings.
 - [x] AI auto-fill and Echo generation prompts are constrained by selected CEFR level.
 - [x] App supports explicit Light/Dark mode with top-right sun/moon quick toggle.
-- [x] Key page headers use consistent Scandinavian-style typography.
-- [x] Knot connector symbol remains readable in dark mode.
-- [x] Target-language knot words are orange while learner-translation words remain highly readable in both themes.
-- [x] Sample sentence rendering is italic with knot-term highlight.
-- [x] Quick select options are compact chips and capped to 5 selections for quick actions (includes "From today").
 
 ## 3. Data reliability (local-first)
 
@@ -40,32 +41,45 @@ Last updated: February 19, 2026
 - [x] Saves are sequence-ordered to avoid stale writes overwriting fresh state.
 - [x] Recovery path hydrates best available state source and heals primary storage.
 - [x] Local snapshots are encrypted at rest (AES-GCM) with key material in iOS Keychain.
+- [x] Losing Premium entitlement keeps the app usable in local-only mode.
 
-## 4. Privacy and network behavior
+## 4. Privacy, accounts, and network behavior
 
-- [x] Settings includes clear local-first + privacy statement.
+- [x] Settings includes clear local-first + privacy messaging.
+- [x] No account is required for free/local-only usage.
+- [x] Sign in with Apple is only presented for Premium backup/sync.
+- [x] Cloud backup is optional and only runs after entitlement plus sign-in.
 - [x] AI requests are only triggered by user action (auto-fill / expansion / echo generation).
 - [x] AI endpoints are HTTPS (`api.groq.com` or Alibaba Cloud DashScope OpenAI-compatible endpoint).
-- [x] Qwen routing is IP-gated to China (`CN`) and falls back to Groq outside China.
-- [x] No account or cloud sync is required in this beta.
+- [ ] Firebase Authentication Apple provider is enabled in the production Firebase project.
+- [ ] Cloud Firestore is created and security rules are published in the production Firebase project.
 - [ ] Publish a hosted privacy policy URL in App Store Connect (use `PRIVACY_POLICY.md` as source text).
 
-## 5. Documentation for review
+## 5. Premium / App Store setup
 
-- [x] `APP_REVIEW_NOTES.md` added.
-- [x] `PRIVACY_POLICY.md` added.
-- [x] Beta checklist added.
-- [x] `TESTING.md` added with XCTest + coverage workflow.
+- [ ] Create the auto-renewable subscription in App Store Connect.
+- [ ] Confirm the App Store product ID matches the build config value.
+- [ ] Add localized subscription display name/description in App Store Connect.
+- [ ] If temporary access is needed, create subscription Offer Codes for the same Premium product.
+- [ ] Validate purchase, restore, and offer-code redemption flows in sandbox/TestFlight.
 
-## 6. Testing and quality gate
+## 6. Documentation for review
 
-- [x] XCTest target (`EchoknotIOSTests`) configured in `project.yml`.
-- [x] Unit test suite added for storage, controller, helpers, and smoke rendering.
-- [x] `build-for-testing` passes for test target compilation.
-- [x] Full `xcodebuild test` pass completed on iOS Simulator (`iPhone 17`, February 19, 2026).
-- [x] Coverage gate met (`92.11%` app line coverage from latest local xcresult).
+- [x] `APP_REVIEW_NOTES.md` updated for Premium backup positioning.
+- [x] `PRIVACY_POLICY.md` updated for local-first plus optional Premium backup.
+- [x] Beta checklist updated.
+- [x] `APP_STORE_CONNECT_SUBMISSION_TEMPLATE.md` updated.
+- [x] `README.md` updated with Premium setup notes.
 
-## 7. App Store Connect pre-submit actions
+## 7. Testing and quality gate
+
+- [x] Simulator build succeeds after Firebase/Auth/StoreKit integration.
+- [x] Settings screen renders with Premium-gated cloud backup messaging.
+- [ ] Validate Sign in with Apple against a simulator/device signed into an Apple ID with 2FA enabled.
+- [ ] Validate Firestore backup and restore with a real Premium entitlement in sandbox/TestFlight.
+- [ ] Re-run full XCTest suite and separate any unrelated existing failures from release blockers.
+
+## 8. App Store Connect pre-submit actions
 
 - [ ] Add app description, keywords, support URL, marketing URL.
 - [ ] Add App Privacy questionnaire answers aligned with `PRIVACY_POLICY.md`.

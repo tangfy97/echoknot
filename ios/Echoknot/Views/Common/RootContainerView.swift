@@ -128,6 +128,11 @@ struct RootContainerView: View {
         case .settings:
             SettingsView(
                 settings: controller.settings,
+                accountSession: controller.accountSession,
+                cloudSyncState: controller.cloudSyncState,
+                isAccountActionInFlight: controller.isAccountActionInFlight,
+                premiumAccessState: controller.premiumAccessState,
+                isPremiumActionInFlight: controller.isPremiumActionInFlight,
                 locale: controller.locale,
                 showStoryCard: controller.settings.showStoryCard,
                 showReliabilityNote: !controller.settings.reliabilityNotesSeen,
@@ -180,7 +185,13 @@ struct RootContainerView: View {
                 onResetAllData: controller.resetAllData,
                 onOpenEchoLab: {
                     controller.setScreen(.echoLab)
-                }
+                },
+                onSignInWithApple: controller.signInWithApple,
+                onSignOut: controller.signOut,
+                onSyncNow: controller.syncNow,
+                onPurchasePremium: controller.purchasePremium,
+                onRestorePremiumPurchases: controller.restorePremiumPurchases,
+                onRedeemOfferCode: controller.redeemPremiumOfferCode
             )
         case .echoLab:
             EchoLabView(

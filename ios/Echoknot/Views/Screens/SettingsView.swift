@@ -3,6 +3,11 @@ import UIKit
 
 struct SettingsView: View {
     let settings: AppSettings
+    let accountSession: AppAccountSession
+    let cloudSyncState: CloudSyncState
+    let isAccountActionInFlight: Bool
+    let premiumAccessState: PremiumAccessState
+    let isPremiumActionInFlight: Bool
     let locale: AppLocale
     let showStoryCard: Bool
     let showReliabilityNote: Bool
@@ -28,6 +33,12 @@ struct SettingsView: View {
     let onExportKnots: (AppController.ExportFormat) -> URL?
     let onResetAllData: () -> Void
     let onOpenEchoLab: () -> Void
+    let onSignInWithApple: () -> Void
+    let onSignOut: () -> Void
+    let onSyncNow: () -> Void
+    let onPurchasePremium: () -> Void
+    let onRestorePremiumPurchases: () -> Void
+    let onRedeemOfferCode: () -> Void
 
     @State private var exportShareItem: ExportShareItem?
     @State private var showExportError = false
@@ -57,13 +68,16 @@ struct SettingsView: View {
                 // ── Card 3b: AI daily usage ───────────────────────────────
                 aiUsageCard
 
-                // ── Card 4: Dashboard layout ──────────────────────────────
+                // ── Card 4: Account and sync ──────────────────────────────
+                accountCard
+
+                // ── Card 5: Dashboard layout ──────────────────────────────
                 dashboardLayoutCard
 
-                // ── Card 5: Data (export + reset) ────────────────────────
+                // ── Card 6: Data (export + reset) ────────────────────────
                 dataCard
 
-                // ── Card 6: About & Privacy ───────────────────────────────
+                // ── Card 7: About & Privacy ───────────────────────────────
                 aboutCard
 
                 // ── Optional: Reliability note ───────────────────────────
@@ -269,6 +283,150 @@ struct SettingsView: View {
 
     // MARK: – Card 4: Dashboard layout
 
+    private var accountCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(I18n.t(locale, "settings_account_title"))
+                .font(.headline)
+
+            switch premiumAccessState {
+            case .checking:
+                Text(I18n.t(locale, "settings_premium_checking"))
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
+
+            case let .unavailable(message), let .error(message):
+                Text(I18n.t(locale, "settings_account_locked_body"))
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
+
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.orange)
+
+                Text(I18n.t(locale, "settings_account_local_only_caption"))
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+
+            case let .freeTier(productInfo):
+                Text(I18n.t(locale, "settings_account_locked_body"))
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
+
+                if let productInfo {
+                    Text(I18n.t(locale, "settings_account_premium_price", ["price": productInfo.displayPrice]))
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+
+                Button {
+                    onPurchasePremium()
+                } label: {
+                    Label(
+                        I18n.t(locale, "settings_account_upgrade_button"),
+                        systemImage: "crown.fill"
+                    )
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(AppTheme.orange)
+                    )
+                    .foregroundStyle(Color.white)
+                }
+                .disabled(isPremiumActionInFlight)
+
+                HStack(spacing: 10) {
+                    Button(I18n.t(locale, "settings_account_redeem_code")) {
+                        onRedeemOfferCode()
+                    }
+                    .buttonStyle(.bordered)
+
+                    Button(I18n.t(locale, "settings_account_restore_purchase")) {
+                        onRestorePremiumPurchases()
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(isPremiumActionInFlight)
+                }
+
+                Text(I18n.t(locale, "settings_account_local_only_caption"))
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+
+            case .premium:
+                switch accountSession {
+                case .signedOut:
+                    Text(I18n.t(locale, "settings_account_signed_out_body"))
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+
+                    Button {
+                        onSignInWithApple()
+                    } label: {
+                        Label(I18n.t(locale, "settings_account_sign_in_apple"), systemImage: "apple.logo")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .fill(settings.themeMode == .dark ? Color.white : Color.black)
+                            )
+                            .foregroundStyle(settings.themeMode == .dark ? Color.black : Color.white)
+                    }
+                    .disabled(isAccountActionInFlight)
+
+                    if let message = cloudSyncState.message, cloudSyncState != .localOnly {
+                        Text(message)
+                            .font(.caption)
+                            .foregroundStyle(cloudSyncMessageColor)
+                    }
+
+                case let .signedIn(profile):
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(profile.primaryLabel)
+                            .font(.subheadline.weight(.semibold))
+                        if let secondaryLabel = profile.secondaryLabel {
+                            Text(secondaryLabel)
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
+                        if let message = cloudSyncState.message {
+                            Text(message)
+                                .font(.caption)
+                                .foregroundStyle(cloudSyncMessageColor)
+                        }
+                    }
+
+                    HStack(spacing: 10) {
+                        Button(I18n.t(locale, "settings_account_sync_now")) {
+                            onSyncNow()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(isAccountActionInFlight)
+
+                        Button(I18n.t(locale, "settings_account_sign_out")) {
+                            onSignOut()
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(isAccountActionInFlight)
+                    }
+                }
+            }
+        }
+        .flatCard()
+    }
+
+    private var cloudSyncMessageColor: Color {
+        switch cloudSyncState {
+        case .failed:
+            return AppTheme.orange
+        case .synced:
+            return AppTheme.textSecondary
+        case .localOnly, .syncing:
+            return AppTheme.textSecondary
+        }
+    }
+
     private var dashboardLayoutCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(I18n.t(locale, "settings_dashboard_layout"))
@@ -393,7 +551,7 @@ struct SettingsView: View {
             cardDivider
 
             // Privacy summary
-            Text(I18n.t(locale, "settings_data_privacy_body"))
+            Text(privacySummaryText)
                 .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)
 
@@ -401,7 +559,7 @@ struct SettingsView: View {
                 privacyBullet(I18n.t(locale, "settings_data_privacy_point_local"))
                 privacyBullet(I18n.t(locale, "settings_data_privacy_point_ai"))
                 privacyBullet(I18n.t(locale, "settings_data_privacy_point_export"))
-                privacyBullet(I18n.t(locale, "settings_data_privacy_point_cloud"))
+                privacyBullet(cloudPrivacyBullet)
             }
         }
         .flatCard()
@@ -591,6 +749,24 @@ struct SettingsView: View {
         case .en:   return "Show the story card in this page."
         case .zhCN: return "在本页显示故事卡片。"
         case .zhTW: return "在本頁顯示故事卡片。"
+        }
+    }
+
+    private var privacySummaryText: String {
+        switch premiumAccessState {
+        case .premium:
+            return I18n.t(locale, "settings_data_privacy_body_premium")
+        case .checking, .unavailable, .freeTier, .error:
+            return I18n.t(locale, "settings_data_privacy_body_free")
+        }
+    }
+
+    private var cloudPrivacyBullet: String {
+        switch premiumAccessState {
+        case .premium:
+            return I18n.t(locale, "settings_data_privacy_point_cloud_premium")
+        case .checking, .unavailable, .freeTier, .error:
+            return I18n.t(locale, "settings_data_privacy_point_cloud_free")
         }
     }
 

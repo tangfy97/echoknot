@@ -132,6 +132,11 @@ final class ViewSmokeTests: XCTestCase {
     func testSettingsViewRenders() {
         let view = SettingsView(
             settings: .default,
+            accountSession: .signedOut,
+            cloudSyncState: .localOnly,
+            isAccountActionInFlight: false,
+            premiumAccessState: .freeTier(nil),
+            isPremiumActionInFlight: false,
             locale: .en,
             showStoryCard: true,
             showReliabilityNote: true,
@@ -156,7 +161,13 @@ final class ViewSmokeTests: XCTestCase {
             onSaveAllKnotsCollapsedLimit: { _ in },
             onExportKnots: { _ in nil },
             onResetAllData: {},
-            onOpenEchoLab: {}
+            onOpenEchoLab: {},
+            onSignInWithApple: {},
+            onSignOut: {},
+            onSyncNow: {},
+            onPurchasePremium: {},
+            onRestorePremiumPurchases: {},
+            onRedeemOfferCode: {}
         )
         render(view)
     }

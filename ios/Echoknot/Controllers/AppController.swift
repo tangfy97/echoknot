@@ -30,19 +30,36 @@ final class AppController {
     var echoLabLibrary: [EchoLabLibraryItem] = []
     var showWalkthrough = false
     var currentScreen: Screen = .dashboard
+    var accountSession: AppAccountSession = .signedOut
+    var cloudSyncState: CloudSyncState = .localOnly
+    var isAccountActionInFlight = false
+    var premiumAccessState: PremiumAccessState = .checking
+    var isPremiumActionInFlight = false
 
     @ObservationIgnored
     private let stateStore: any AppStateStore
     @ObservationIgnored
     private let aiClient: AIClient
     @ObservationIgnored
+    private let authService: any AppAuthServing
+    @ObservationIgnored
+    private let cloudSyncService: any AppCloudSyncing
+    @ObservationIgnored
+    private let premiumService: any PremiumEntitlementServing
+    @ObservationIgnored
     private var initialized = false
     @ObservationIgnored
     private var hasStartedLoading = false
     @ObservationIgnored
+    private var hasStartedObservingAuth = false
+    @ObservationIgnored
+    private var hasStartedObservingPremium = false
+    @ObservationIgnored
     private var didMutateBeforeHydration = false
     @ObservationIgnored
     private var persistSequence: UInt64 = 0
+    @ObservationIgnored
+    private var pendingCloudUploadTask: Task<Void, Never>?
 
     var locale: AppLocale {
         I18n.resolveLocale(settings.appLanguage)
@@ -51,10 +68,21 @@ final class AppController {
     init(
         stateStore: any AppStateStore = AppStorage.shared,
         aiClient: AIClient = .live,
+        authService: (any AppAuthServing)? = nil,
+        cloudSyncService: (any AppCloudSyncing)? = nil,
+        premiumService: (any PremiumEntitlementServing)? = nil,
         initialState: PersistedState? = nil
     ) {
         self.stateStore = stateStore
         self.aiClient = aiClient
+        let resolvedAuthService = authService ?? FirebaseAuthService.shared
+        let resolvedCloudSyncService = cloudSyncService ?? FirestoreSyncService.shared
+        let resolvedPremiumService = premiumService ?? PremiumEntitlementService.shared
+        self.authService = resolvedAuthService
+        self.cloudSyncService = resolvedCloudSyncService
+        self.premiumService = resolvedPremiumService
+        self.accountSession = resolvedAuthService.currentSession
+        self.premiumAccessState = resolvedPremiumService.currentState
         if let initialState {
             self.vocab = initialState.vocab.sorted { $0.createdAt > $1.createdAt }
             self.settings = initialState.settings
@@ -70,7 +98,122 @@ final class AppController {
     func start() {
         guard !hasStartedLoading else { return }
         hasStartedLoading = true
+        startAuthObservationIfNeeded()
+        startPremiumObservationIfNeeded()
         Task { await loadState() }
+    }
+
+    func signInWithApple() {
+        guard premiumAccessState.hasPremiumAccess else {
+            cloudSyncState = .failed("Premium unlock is required before account sign-in.")
+            return
+        }
+        guard !isAccountActionInFlight else { return }
+        isAccountActionInFlight = true
+        cloudSyncState = .syncing
+
+        Task {
+            do {
+                let session = try await authService.signInWithApple()
+                await MainActor.run {
+                    accountSession = session
+                    isAccountActionInFlight = false
+                    if initialized {
+                        syncNow()
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    isAccountActionInFlight = false
+                    cloudSyncState = .failed(error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    func signOut() {
+        guard !isAccountActionInFlight else { return }
+        do {
+            try authService.signOut()
+            cloudSyncState = .localOnly
+        } catch {
+            cloudSyncState = .failed(error.localizedDescription)
+        }
+    }
+
+    func syncNow() {
+        guard premiumAccessState.hasPremiumAccess else { return }
+        guard let profile = accountSession.profile else { return }
+        guard !isAccountActionInFlight else { return }
+        isAccountActionInFlight = true
+        cloudSyncState = .syncing
+
+        Task {
+            do {
+                let syncedState = try await cloudSyncService.synchronize(profile: profile, localState: currentSnapshot())
+                await MainActor.run {
+                    applyLoadedState(syncedState)
+                    isAccountActionInFlight = false
+                    persist(skipCloudSync: true)
+                    cloudSyncState = .synced
+                }
+            } catch {
+                await MainActor.run {
+                    isAccountActionInFlight = false
+                    cloudSyncState = .failed(error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    func purchasePremium() {
+        guard !isPremiumActionInFlight else { return }
+        isPremiumActionInFlight = true
+
+        Task {
+            do {
+                let state = try await premiumService.purchasePremium()
+                await MainActor.run {
+                    premiumAccessState = state
+                    isPremiumActionInFlight = false
+                    if state.hasPremiumAccess, initialized, accountSession.isSignedIn {
+                        syncNow()
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    premiumAccessState = .error(error.localizedDescription)
+                    isPremiumActionInFlight = false
+                }
+            }
+        }
+    }
+
+    func restorePremiumPurchases() {
+        guard !isPremiumActionInFlight else { return }
+        isPremiumActionInFlight = true
+
+        Task {
+            do {
+                let state = try await premiumService.restorePurchases()
+                await MainActor.run {
+                    premiumAccessState = state
+                    isPremiumActionInFlight = false
+                    if state.hasPremiumAccess, initialized, accountSession.isSignedIn {
+                        syncNow()
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    premiumAccessState = .error(error.localizedDescription)
+                    isPremiumActionInFlight = false
+                }
+            }
+        }
+    }
+
+    func redeemPremiumOfferCode() {
+        premiumService.presentOfferCodeRedemptionSheet()
     }
 
     func setScreen(_ screen: Screen) {
@@ -107,6 +250,10 @@ final class AppController {
         fmt.timeZone = TimeZone.current
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
         return fmt.string(from: yesterday)
+    }
+
+    private static func currentTimeMs() -> Int64 {
+        Int64(Date().timeIntervalSince1970 * 1000)
     }
 
     private func updateStreakAfterCapture() {
@@ -801,28 +948,49 @@ final class AppController {
         return blocks
     }
 
-    private func persist() {
+    private func persist(skipCloudSync: Bool = false) {
         guard initialized else { return }
         persistSequence += 1
         let sequence = persistSequence
-        let snapshot = PersistedState(
-            vocab: vocab,
-            settings: settings,
-            recentEchos: recentEchos,
-            favoriteEchos: favoriteEchos,
-            echoLabRuns: echoLabRuns,
-            echoLabLibrary: echoLabLibrary
-        )
+        let snapshot = currentSnapshot()
         Task { [stateStore] in
             await stateStore.saveAppState(snapshot, sequence: sequence)
         }
+
+        guard !skipCloudSync else { return }
+        scheduleCloudUpload(with: snapshot)
     }
 
     func flushPersistence() async {
         guard initialized else { return }
         persistSequence += 1
         let sequence = persistSequence
-        let snapshot = PersistedState(
+        let snapshot = currentSnapshot()
+        await stateStore.saveAppState(snapshot, sequence: sequence)
+    }
+
+    private func loadState() async {
+        let state = await stateStore.loadAppState()
+        if !didMutateBeforeHydration {
+            applyLoadedState(state)
+        }
+        initialized = true
+        // Roll over the daily counter if the device date has changed since last launch.
+        resetDailyAIQuotaIfNeeded()
+        if accountSession.isSignedIn {
+            syncNow()
+        }
+    }
+
+    private func markStateMutation() {
+        if initialized {
+            didMutateBeforeHydration = true
+        }
+        settings.lastMutationAtMs = Self.currentTimeMs()
+    }
+
+    private func currentSnapshot() -> PersistedState {
+        PersistedState(
             vocab: vocab,
             settings: settings,
             recentEchos: recentEchos,
@@ -830,28 +998,91 @@ final class AppController {
             echoLabRuns: echoLabRuns,
             echoLabLibrary: echoLabLibrary
         )
-        await stateStore.saveAppState(snapshot, sequence: sequence)
     }
 
-    private func loadState() async {
-        let state = await stateStore.loadAppState()
-        if !didMutateBeforeHydration {
-            vocab = state.vocab.sorted { $0.createdAt > $1.createdAt }
-            settings = state.settings
-            recentEchos = Self.normalizedRecentEchos(state.recentEchos)
-            favoriteEchos = Self.normalizedFavoriteEchos(state.favoriteEchos)
-            echoLabRuns = Self.normalizedEchoLabRuns(state.echoLabRuns)
-            echoLabLibrary = Self.normalizedEchoLabLibrary(state.echoLabLibrary)
-            showWalkthrough = !state.settings.onboardingSeen
+    private func applyLoadedState(_ state: PersistedState) {
+        vocab = state.vocab.sorted { $0.createdAt > $1.createdAt }
+        settings = state.settings
+        recentEchos = Self.normalizedRecentEchos(state.recentEchos)
+        favoriteEchos = Self.normalizedFavoriteEchos(state.favoriteEchos)
+        echoLabRuns = Self.normalizedEchoLabRuns(state.echoLabRuns)
+        echoLabLibrary = Self.normalizedEchoLabLibrary(state.echoLabLibrary)
+        showWalkthrough = !state.settings.onboardingSeen
+    }
+
+    private func startAuthObservationIfNeeded() {
+        guard !hasStartedObservingAuth else { return }
+        hasStartedObservingAuth = true
+        authService.startObserving { [weak self] session in
+            self?.handleAccountSessionChange(session)
         }
-        initialized = true
-        // Roll over the daily counter if the device date has changed since last launch.
-        resetDailyAIQuotaIfNeeded()
     }
 
-    private func markStateMutation() {
-        if initialized {
-            didMutateBeforeHydration = true
+    private func startPremiumObservationIfNeeded() {
+        guard !hasStartedObservingPremium else { return }
+        hasStartedObservingPremium = true
+        premiumService.startObserving { [weak self] state in
+            self?.handlePremiumAccessStateChange(state)
+        }
+    }
+
+    private func handleAccountSessionChange(_ session: AppAccountSession) {
+        accountSession = session
+
+        switch session {
+        case .signedOut:
+            pendingCloudUploadTask?.cancel()
+            cloudSyncState = .localOnly
+        case .signedIn:
+            cloudSyncState = initialized ? .syncing : cloudSyncState
+            if initialized {
+                syncNow()
+            }
+        }
+    }
+
+    private func handlePremiumAccessStateChange(_ state: PremiumAccessState) {
+        premiumAccessState = state
+
+        if state.hasPremiumAccess {
+            if initialized, accountSession.isSignedIn {
+                cloudSyncState = .syncing
+                syncNow()
+            }
+            return
+        }
+
+        pendingCloudUploadTask?.cancel()
+        cloudSyncState = .localOnly
+        if accountSession.isSignedIn {
+            signOut()
+        }
+    }
+
+    private func scheduleCloudUpload(with snapshot: PersistedState) {
+        guard premiumAccessState.hasPremiumAccess else { return }
+        guard let profile = accountSession.profile else { return }
+
+        pendingCloudUploadTask?.cancel()
+        cloudSyncState = .syncing
+        pendingCloudUploadTask = Task { [cloudSyncService] in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard !Task.isCancelled else { return }
+
+            do {
+                let syncedState = try await cloudSyncService.upload(profile: profile, state: snapshot)
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    settings.lastCloudSyncAtMs = syncedState.settings.lastCloudSyncAtMs
+                    cloudSyncState = .synced
+                    persist(skipCloudSync: true)
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    cloudSyncState = .failed(error.localizedDescription)
+                }
+            }
         }
     }
 
