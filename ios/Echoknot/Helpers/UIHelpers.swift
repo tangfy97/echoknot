@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 
 enum UIHelpers {
+    static let dictionaryAlphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ").map(String.init)
     static let allLearningLanguageOptions: [String] = [
         "Dutch", "Spanish", "French", "German", "Japanese",
         "Korean", "Italian", "Portuguese", "Chinese", "Norwegian", "Swedish", "English"
@@ -44,6 +45,25 @@ enum UIHelpers {
         pattern: "(?im)^\\s*#{0,6}\\s*(?:English|Translation|翻译|翻譯|简体中文翻译|繁體中文翻譯)\\s*:?\\s*\\n?",
         options: [.caseInsensitive]
     )
+    private static let nounArticlePrefixLanguages: Set<String> = [
+        "Dutch", "French", "German", "Italian", "Spanish", "Portuguese", "Norwegian", "Swedish"
+    ]
+    private static let genericInfinitiveLabels = [
+        "infinitive", "base form", "dictionary form", "lemma", "plain form"
+    ]
+    private static let infinitiveLabelsByLanguage: [String: [String]] = [
+        "Dutch": ["infinitive"],
+        "English": ["base form", "infinitive", "dictionary form"],
+        "French": ["infinitive"],
+        "German": ["infinitive"],
+        "Italian": ["infinitive"],
+        "Japanese": ["dictionary form", "plain form"],
+        "Korean": ["dictionary form"],
+        "Norwegian": ["infinitive"],
+        "Portuguese": ["infinitive"],
+        "Spanish": ["infinitive"],
+        "Swedish": ["infinitive"]
+    ]
 
     static func learningLanguageOptions(for locale: AppLocale, include currentLanguage: String? = nil) -> [String] {
         var options: [String]
@@ -134,6 +154,250 @@ enum UIHelpers {
 
     static func learningLanguageFlag(_ language: String) -> String {
         learningLanguageFlags[language] ?? "🌍"
+    }
+
+    static func dictionarySectionTitle(for word: String) -> String {
+        let folded = word
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .uppercased()
+
+        guard let first = folded.first, first.isLetter else {
+            return "#"
+        }
+
+        return String(first)
+    }
+
+    static func dictionarySortKey(_ entry: WordEntry) -> String {
+        preferredLemma(for: entry)
+    }
+
+    static func displayWord(_ entry: WordEntry) -> String {
+        let lemma = preferredLemma(for: entry)
+        guard let grammar = entry.effectiveGrammar,
+              grammar.partOfSpeech == .noun else {
+            return lemma
+        }
+
+        let article = grammar.article.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !article.isEmpty else { return lemma }
+
+        let prefixedCandidate = "\(article) \(lemma)"
+        if nounArticlePrefixLanguages.contains(entry.language) {
+            return prefixedCandidate
+        }
+
+        if entry.language == "English" {
+            return lemma
+        }
+
+        return "\(lemma) (\(article))"
+    }
+
+    static func wordPartOfSpeechLabel(_ partOfSpeech: WordPartOfSpeech, locale: AppLocale) -> String {
+        switch partOfSpeech {
+        case .noun:
+            return I18n.t(locale, "grammar_type_noun")
+        case .verb:
+            return I18n.t(locale, "grammar_type_verb")
+        case .adjective:
+            return I18n.t(locale, "grammar_type_adjective")
+        case .adverb:
+            return I18n.t(locale, "grammar_type_adverb")
+        case .pronoun:
+            return I18n.t(locale, "grammar_type_pronoun")
+        case .preposition:
+            return I18n.t(locale, "grammar_type_preposition")
+        case .conjunction:
+            return I18n.t(locale, "grammar_type_conjunction")
+        case .determiner:
+            return I18n.t(locale, "grammar_type_determiner")
+        case .interjection:
+            return I18n.t(locale, "grammar_type_interjection")
+        case .numeral:
+            return I18n.t(locale, "grammar_type_numeral")
+        case .particle:
+            return I18n.t(locale, "grammar_type_particle")
+        case .phrase:
+            return I18n.t(locale, "grammar_type_phrase")
+        case .other:
+            return I18n.t(locale, "grammar_type_other")
+        }
+    }
+
+    static func wordGrammarSummary(_ entry: WordEntry, locale: AppLocale) -> String? {
+        guard let grammar = entry.effectiveGrammar else { return nil }
+        var parts: [String] = []
+
+        if let partOfSpeech = grammar.partOfSpeech {
+            parts.append(wordPartOfSpeechLabel(partOfSpeech, locale: locale))
+        }
+
+        switch grammar.partOfSpeech {
+        case .noun:
+            let plural = grammar.pluralForm.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !plural.isEmpty {
+                parts.append("\(grammarFieldLabel(.plural, locale: locale)) \(plural)")
+            }
+        case .verb:
+            if let signature = preferredVerbSignature(entry, grammar: grammar, locale: locale) {
+                parts.append(signature)
+            }
+        default:
+            break
+        }
+
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    static func dictionaryRowSummary(_ entry: WordEntry, locale: AppLocale) -> String? {
+        guard let partOfSpeech = entry.effectiveGrammar?.partOfSpeech else { return nil }
+        return wordPartOfSpeechLabel(partOfSpeech, locale: locale)
+    }
+
+    static func dictionaryDisplayTranslation(_ entry: WordEntry) -> String {
+        lowercasedLeadingCharacter(entry.translation)
+    }
+
+    private static func preferredLemma(for entry: WordEntry) -> String {
+        let rawWord = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let grammar = entry.effectiveGrammar,
+              grammar.partOfSpeech == .verb else {
+            return rawWord
+        }
+
+        guard let infinitive = preferredVerbLemma(entry, grammar: grammar) else {
+            return rawWord
+        }
+
+        if rawWord.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            == infinitive.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current) {
+            return rawWord
+        }
+
+        return infinitive
+    }
+
+    private static func preferredVerbLemma(_ entry: WordEntry, grammar: WordGrammarInfo) -> String? {
+        let labels = infinitiveLabelsByLanguage[entry.language] ?? genericInfinitiveLabels
+        if let value = grammarValue(in: grammar, matchingAny: labels) {
+            return value
+        }
+
+        let rawWord = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
+        return rawWord.isEmpty ? nil : rawWord
+    }
+
+    private static func preferredVerbSignature(_ entry: WordEntry, grammar: WordGrammarInfo, locale: AppLocale) -> String? {
+        let past = grammar.pastForm.trimmingCharacters(in: .whitespacesAndNewlines)
+        let participle = grammar.pastParticiple.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        switch entry.language {
+        case "French", "Italian", "Portuguese", "Spanish":
+            if !participle.isEmpty {
+                return "\(grammarFieldLabel(.pastParticiple, locale: locale)) \(participle)"
+            }
+            if !past.isEmpty {
+                return "\(grammarFieldLabel(.past, locale: locale)) \(past)"
+            }
+        default:
+            if !past.isEmpty {
+                return "\(grammarFieldLabel(.past, locale: locale)) \(past)"
+            }
+            if !participle.isEmpty {
+                return "\(grammarFieldLabel(.pastParticiple, locale: locale)) \(participle)"
+            }
+        }
+
+        return nil
+    }
+
+    private static func grammarValue(in grammar: WordGrammarInfo, matchingAny labels: [String]) -> String? {
+        let normalizedLabels = Set(labels.map(normalizedGrammarLabel))
+        for item in grammar.paradigm {
+            let normalizedLabel = normalizedGrammarLabel(item.label)
+            if normalizedLabels.contains(normalizedLabel) {
+                let value = item.value.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !value.isEmpty {
+                    return value
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func normalizedGrammarLabel(_ label: String) -> String {
+        label
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .lowercased()
+            .replacingOccurrences(of: "[^a-z0-9]+", with: "", options: .regularExpression)
+    }
+
+    private static func lowercasedLeadingCharacter(_ value: String) -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let first = trimmed.first else { return value }
+        return first.lowercased() + trimmed.dropFirst()
+    }
+
+    static func grammarFields(for partOfSpeech: WordPartOfSpeech?, language: String) -> [WordGrammarField] {
+        switch partOfSpeech {
+        case .noun:
+            if language == "Dutch" {
+                return [.plural, .diminutive]
+            }
+            return [.plural]
+        case .verb:
+            return [.present, .past, .pastParticiple]
+        case .adjective:
+            return [.comparative, .superlative]
+        case .adverb, .pronoun, .preposition, .conjunction, .determiner, .interjection, .numeral, .particle, .phrase, .other, .none:
+            return []
+        }
+    }
+
+    static func grammarFieldLabel(_ field: WordGrammarField, locale: AppLocale) -> String {
+        switch field {
+        case .plural:
+            return I18n.t(locale, "grammar_form_plural")
+        case .diminutive:
+            return I18n.t(locale, "grammar_form_diminutive")
+        case .present:
+            return I18n.t(locale, "grammar_form_present")
+        case .past:
+            return I18n.t(locale, "grammar_form_past")
+        case .pastParticiple:
+            return I18n.t(locale, "grammar_form_past_participle")
+        case .comparative:
+            return I18n.t(locale, "grammar_form_comparative")
+        case .superlative:
+            return I18n.t(locale, "grammar_form_superlative")
+        }
+    }
+
+    static func grammarArticleOptions(for language: String, partOfSpeech: WordPartOfSpeech?) -> [String] {
+        guard partOfSpeech == .noun else { return [] }
+        switch language {
+        case "Dutch":
+            return ["de", "het"]
+        case "German":
+            return ["der", "die", "das"]
+        case "French":
+            return ["le", "la", "les", "l'"]
+        case "Spanish":
+            return ["el", "la", "los", "las"]
+        case "Italian":
+            return ["il", "lo", "la", "i", "gli", "le"]
+        case "Portuguese":
+            return ["o", "a", "os", "as"]
+        case "Norwegian":
+            return ["en", "ei", "et"]
+        case "Swedish":
+            return ["en", "ett"]
+        default:
+            return []
+        }
     }
 
     static func matchesFirstLetterQuery(_ query: String, fields: [String]) -> Bool {

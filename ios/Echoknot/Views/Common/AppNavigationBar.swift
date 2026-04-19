@@ -10,12 +10,14 @@ struct AppNavigationBar: View {
     @Binding var screen: AppController.Screen
     let locale: AppLocale
     @Environment(\.colorScheme) private var colorScheme
+    @State private var impactGenerator = UIImpactFeedbackGenerator(style: .light)
 
     private var items: [NavItem] {
         [
-            NavItem(id: .dashboard, icon: "books.vertical", title: I18n.t(locale, "nav_knots")),
-            NavItem(id: .echo,      icon: "sparkles",  title: I18n.t(locale, "nav_echo")),
-            NavItem(id: .settings,  icon: "gearshape", title: I18n.t(locale, "nav_settings"))
+            NavItem(id: .dashboard, icon: "house", title: I18n.t(locale, "nav_home")),
+            NavItem(id: .dictionary, icon: "books.vertical", title: I18n.t(locale, "nav_knots")),
+            NavItem(id: .echo, icon: "sparkles", title: I18n.t(locale, "nav_echo")),
+            NavItem(id: .settings, icon: "gearshape", title: I18n.t(locale, "nav_settings"))
         ]
     }
 
@@ -29,33 +31,48 @@ struct AppNavigationBar: View {
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 6)
-            .background(.regularMaterial, in: Capsule(style: .continuous))
+            .background(
+                Capsule(style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                AppTheme.pageBackground.opacity(colorScheme == .dark ? 0.96 : 0.98),
+                                AppTheme.pageBackground.opacity(colorScheme == .dark ? 0.92 : 0.96)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            )
             .overlay(
                 Capsule(style: .continuous)
                     .stroke(
                         colorScheme == .dark
-                            ? Color.white.opacity(0.12)
-                            : Color.white.opacity(0.55),
+                            ? Color.white.opacity(0.18)
+                            : Color.white.opacity(0.72),
                         lineWidth: 1
                     )
                     .allowsHitTesting(false)
             )
             .shadow(
-                color: Color.black.opacity(colorScheme == .dark ? 0.28 : 0.09),
-                radius: 14, x: 0, y: 5
+                color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.12),
+                radius: 10, x: 0, y: 3
             )
-            .animation(.spring(response: 0.30, dampingFraction: 0.80), value: screen)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 24)
         .padding(.top, 2)
         .padding(.bottom, 4)
+        .onAppear { impactGenerator.prepare() }
     }
 
     @ViewBuilder
     private func navButton(_ item: NavItem) -> some View {
         let isActive = screen == item.id
         Button {
+            guard screen != item.id else { return }
+            impactGenerator.impactOccurred()
+            impactGenerator.prepare()
             screen = item.id
         } label: {
             HStack(spacing: 6) {
@@ -90,5 +107,7 @@ struct AppNavigationBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(item.title)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }

@@ -1,11 +1,14 @@
 import Foundation
+import Observation
 import SwiftUI
 import UIKit
 
 @MainActor
-final class AppController: ObservableObject {
+@Observable
+final class AppController {
     enum Screen: String {
         case dashboard
+        case dictionary
         case add
         case echo
         case settings
@@ -19,20 +22,26 @@ final class AppController: ObservableObject {
         var id: String { rawValue }
     }
 
-    @Published var vocab: [WordEntry] = []
-    @Published var settings: AppSettings = .default
-    @Published var recentEchos: [EchoStory] = []
-    @Published var favoriteEchos: [EchoStory] = []
-    @Published var echoLabRuns: [EchoLabRun] = []
-    @Published var echoLabLibrary: [EchoLabLibraryItem] = []
-    @Published var showWalkthrough = false
-    @Published var currentScreen: Screen = .dashboard
+    var vocab: [WordEntry] = []
+    var settings: AppSettings = .default
+    var recentEchos: [EchoStory] = []
+    var favoriteEchos: [EchoStory] = []
+    var echoLabRuns: [EchoLabRun] = []
+    var echoLabLibrary: [EchoLabLibraryItem] = []
+    var showWalkthrough = false
+    var currentScreen: Screen = .dashboard
 
+    @ObservationIgnored
     private let stateStore: any AppStateStore
+    @ObservationIgnored
     private let aiClient: AIClient
+    @ObservationIgnored
     private var initialized = false
+    @ObservationIgnored
     private var hasStartedLoading = false
+    @ObservationIgnored
     private var didMutateBeforeHydration = false
+    @ObservationIgnored
     private var persistSequence: UInt64 = 0
 
     var locale: AppLocale {
@@ -89,6 +98,31 @@ final class AppController: ObservableObject {
         fmt.locale = Locale(identifier: "en_US_POSIX")
         fmt.timeZone = TimeZone.current
         return fmt.string(from: Date())
+    }
+
+    private static func yesterdayDateString() -> String {
+        let fmt = DateFormatter()
+        fmt.dateFormat = "yyyy-MM-dd"
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.timeZone = TimeZone.current
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        return fmt.string(from: yesterday)
+    }
+
+    private func updateStreakAfterCapture() {
+        let today = Self.todayDateString()
+        guard settings.lastKnotDateString != today else { return }
+        let yesterday = Self.yesterdayDateString()
+        if settings.lastKnotDateString == yesterday {
+            settings.streakCount += 1
+        } else {
+            settings.streakCount = 1
+        }
+        settings.lastKnotDateString = today
+    }
+
+    var hasStreakToday: Bool {
+        settings.lastKnotDateString == Self.todayDateString()
     }
 
     /// Resets both daily counters when the stored date differs from today.
@@ -195,10 +229,12 @@ final class AppController: ObservableObject {
             language: draft.language,
             createdAt: Int64(Date().timeIntervalSince1970 * 1000),
             tags: draft.tags,
+            grammar: draft.grammar?.normalized(for: draft.language),
             aiExpansion: nil
         )
 
         vocab.insert(entry, at: 0)
+        updateStreakAfterCapture()
         persist()
 
         Task {
@@ -206,6 +242,9 @@ final class AppController: ObservableObject {
                 let expansion = try await aiClient.expandWord(entry.word, entry.language)
                 if let idx = vocab.firstIndex(where: { $0.id == entry.id }) {
                     vocab[idx].aiExpansion = expansion
+                    if vocab[idx].grammar?.hasContent != true {
+                        vocab[idx].grammar = expansion.grammar?.normalized(for: entry.language)
+                    }
                     persist()
                 }
             } catch {
@@ -220,6 +259,100 @@ final class AppController: ObservableObject {
         markStateMutation()
         vocab.removeAll { $0.id == id }
         persist()
+    }
+
+    func normalizeWordBookCapitalization() {
+        markStateMutation()
+        var didChange = false
+
+        for index in vocab.indices {
+            let normalizedWord = Self.lowercasedLeadingCharacter(vocab[index].word)
+            if normalizedWord != vocab[index].word {
+                vocab[index].word = normalizedWord
+                didChange = true
+            }
+        }
+
+        // For Dutch entries: strip "de "/"het " prefix from word field and store in grammar.article
+        for index in vocab.indices where vocab[index].language == "Dutch" {
+            let word = vocab[index].word
+            let lowercased = word.lowercased()
+
+            let articlePrefix: String
+            let prefixLength: Int
+            if lowercased.hasPrefix("de ") {
+                articlePrefix = "de"
+                prefixLength = 3
+            } else if lowercased.hasPrefix("het ") {
+                articlePrefix = "het"
+                prefixLength = 4
+            } else {
+                continue
+            }
+
+            let strippedWord = String(word.dropFirst(prefixLength))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !strippedWord.isEmpty else { continue }
+
+            var updatedGrammar = vocab[index].grammar ?? WordGrammarInfo()
+            if updatedGrammar.article.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                updatedGrammar.article = articlePrefix
+            }
+            if updatedGrammar.partOfSpeech == nil {
+                updatedGrammar.partOfSpeech = .noun
+            }
+
+            vocab[index].word = strippedWord
+            vocab[index].grammar = updatedGrammar
+            didChange = true
+        }
+
+        if didChange {
+            persist()
+        }
+    }
+
+    @discardableResult
+    func refreshWordBook() async throws -> Int {
+        guard !settings.aiQuotaExceeded else {
+            throw AIServiceError(
+                code: .quotaExceeded,
+                message: I18n.t(locale, "detail_refresh_failed_quota")
+            )
+        }
+
+        let ids = vocab.map(\.id)
+        var refreshedCount = 0
+
+        for id in ids {
+            try Task.checkCancellation()
+
+            guard remainingDailyAutoFills > 0 else {
+                if refreshedCount == 0 {
+                    throw AIServiceError(
+                        code: .quotaExceeded,
+                        message: I18n.t(
+                            locale,
+                            "detail_refresh_failed_daily_limit",
+                            ["limit": AppSettings.dailyAutoFillLimit]
+                        )
+                    )
+                }
+                break
+            }
+
+            do {
+                _ = try await refreshWordDetails(id)
+                refreshedCount += 1
+            } catch {
+                if refreshedCount == 0 {
+                    throw error
+                }
+                break
+            }
+        }
+
+        return refreshedCount
     }
 
     func editWord(_ id: String, updatedDraft: WordDraft) {
@@ -245,9 +378,105 @@ final class AppController: ObservableObject {
             language: old.language,
             createdAt: old.createdAt,
             tags: updatedDraft.tags.compactMap { trimmed($0) },
+            grammar: updatedDraft.grammar?.normalized(for: old.language),
             aiExpansion: old.aiExpansion
         )
         persist()
+    }
+
+    func refreshWordDetails(_ id: String) async throws -> WordEntry {
+        guard !settings.aiQuotaExceeded else {
+            throw AIServiceError(
+                code: .quotaExceeded,
+                message: I18n.t(locale, "detail_refresh_failed_quota")
+            )
+        }
+
+        guard remainingDailyAutoFills > 0 else {
+            throw AIServiceError(
+                code: .quotaExceeded,
+                message: I18n.t(
+                    locale,
+                    "detail_refresh_failed_daily_limit",
+                    ["limit": AppSettings.dailyAutoFillLimit]
+                )
+            )
+        }
+
+        guard let idx = vocab.firstIndex(where: { $0.id == id }) else {
+            throw AIServiceError(
+                code: .upstream,
+                message: I18n.t(locale, "detail_refresh_failed_missing")
+            )
+        }
+
+        let existing = vocab[idx]
+
+        func trimmed(_ value: String?) -> String? {
+            guard let value else { return nil }
+            let cleaned = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return cleaned.isEmpty ? nil : cleaned
+        }
+
+        do {
+            let refreshedResult = try await aiClient.refreshWordDetails(
+                existing.word,
+                existing.language,
+                locale,
+                settings.proficiencyLevel
+            )
+
+            let refreshedGrammar =
+                refreshedResult.grammar?.normalized(for: existing.language)
+                ?? existing.grammar?.normalized(for: existing.language)
+
+            let refreshedExampleSentence =
+                trimmed(refreshedResult.exampleSentence)
+                ?? trimmed(refreshedResult.sampleUsage)
+                ?? existing.aiExpansion?.exampleSentence
+                ?? ""
+
+            let refreshedExampleClauses = refreshedResult.exampleClauses
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+
+            let refreshedExpansion = WordEntry.AIExpansion(
+                exampleSentence: refreshedExampleSentence,
+                etymology: trimmed(refreshedResult.etymology) ?? existing.aiExpansion?.etymology,
+                synonyms: refreshedResult.synonyms.isEmpty ? (existing.aiExpansion?.synonyms ?? []) : refreshedResult.synonyms,
+                grammar: refreshedGrammar,
+                exampleClauses: refreshedExampleClauses.isEmpty ? (existing.aiExpansion?.exampleClauses ?? []) : refreshedExampleClauses
+            )
+
+            let updated = WordEntry(
+                id: existing.id,
+                word: existing.word,
+                translation: trimmed(refreshedResult.translation) ?? existing.translation,
+                sampleUsage: trimmed(refreshedResult.sampleUsage) ?? existing.sampleUsage,
+                sampleUsageTranslation: trimmed(refreshedResult.sampleUsageTranslation) ?? existing.sampleUsageTranslation,
+                context: existing.context,
+                language: existing.language,
+                createdAt: existing.createdAt,
+                tags: existing.tags,
+                grammar: refreshedGrammar,
+                aiExpansion: refreshedExpansion
+            )
+
+            markStateMutation()
+            vocab[idx] = updated
+            persist()
+            consumeAutoFillCredit()
+            return updated
+        } catch {
+            if aiClient.isQuotaExceededError(error) {
+                markAIQuotaExceeded()
+                throw AIServiceError(
+                    code: .quotaExceeded,
+                    message: I18n.t(locale, "detail_refresh_failed_quota")
+                )
+            }
+            throw error
+        }
     }
 
     @discardableResult
@@ -673,6 +902,13 @@ final class AppController: ObservableObject {
             }
         }
         return unique
+    }
+
+    private static func lowercasedLeadingCharacter(_ value: String) -> String {
+        guard let first = value.first else { return value }
+        let lowered = String(first).lowercased()
+        guard lowered != String(first) else { return value }
+        return lowered + value.dropFirst()
     }
 
     private static func normalizedUniqueEchos(_ echos: [EchoStory], maxCount: Int) -> [EchoStory] {

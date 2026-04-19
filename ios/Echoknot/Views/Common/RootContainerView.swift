@@ -1,29 +1,25 @@
 import SwiftUI
 
 struct RootContainerView: View {
-    @ObservedObject var controller: AppController
+    @Bindable var controller: AppController
     @State private var addOriginScreen: AppController.Screen = .dashboard
+    @State private var fabPulse = false
 
     var body: some View {
         ZStack {
             background
 
             currentScreenView
-                .id(controller.currentScreen)
                 .transition(.asymmetric(
                     insertion: .opacity.combined(with: .offset(y: 8)),
                     removal: .opacity
                 ))
                 .safeAreaPadding(.top, 4)
-                .ignoresSafeArea(.keyboard, edges: .bottom)
+                .ignoresSafeArea(.keyboard, edges: controller.currentScreen == .echoLab ? [] : .bottom)
                 .animation(.spring(response: 0.32, dampingFraction: 0.88), value: controller.currentScreen)
 
             if shouldShowFloatingAddButton {
                 floatingAddButton
-            }
-
-            if !controller.showWalkthrough {
-                floatingThemeButton
             }
 
             if controller.showWalkthrough {
@@ -49,7 +45,9 @@ struct RootContainerView: View {
         .foregroundStyle(AppTheme.textPrimary)
         .animation(.easeInOut(duration: 0.2), value: controller.showWalkthrough)
         .safeAreaInset(edge: .bottom, spacing: 6) {
-            AppNavigationBar(screen: $controller.currentScreen, locale: controller.locale)
+            if shouldShowNavigationBar {
+                AppNavigationBar(screen: $controller.currentScreen, locale: controller.locale)
+            }
         }
         .task {
             controller.start()
@@ -66,13 +64,30 @@ struct RootContainerView: View {
                 recentKnotsLimit: controller.settings.recentKnotsVisibleCount,
                 allKnotsCollapsedLimit: controller.settings.allKnotsCollapsedCount,
                 locale: controller.locale,
+                streakCount: controller.settings.streakCount,
+                hasStreakToday: controller.hasStreakToday,
                 onDelete: controller.deleteWord,
                 onExportKnots: { format in
                     controller.exportKnots(format: format)
                 },
                 onEdit: { id, draft in
                     controller.editWord(id, updatedDraft: draft)
-                }
+                },
+                onRefreshDetails: controller.refreshWordDetails
+            )
+        case .dictionary:
+            KnotDictionaryView(
+                vocab: controller.vocab,
+                locale: controller.locale,
+                onDelete: controller.deleteWord,
+                preferredLanguage: controller.settings.targetLanguage,
+                onNormalizeWords: controller.normalizeWordBookCapitalization,
+                onRefreshWordBook: controller.refreshWordBook,
+                onAdd: openAdd,
+                onEdit: { id, draft in
+                    controller.editWord(id, updatedDraft: draft)
+                },
+                onRefreshDetails: controller.refreshWordDetails
             )
         case .add:
             AddWordView(
@@ -220,6 +235,19 @@ struct RootContainerView: View {
                     openAdd()
                 } label: {
                     ZStack {
+                        if controller.vocab.isEmpty {
+                            Circle()
+                                .fill(AppTheme.orange.opacity(0.22))
+                                .frame(width: 76, height: 76)
+                                .scaleEffect(fabPulse ? 1.12 : 1.0)
+                                .opacity(fabPulse ? 0.0 : 1.0)
+                                .animation(
+                                    controller.vocab.isEmpty
+                                        ? .easeOut(duration: 1.4).repeatForever(autoreverses: false)
+                                        : .default,
+                                    value: fabPulse
+                                )
+                        }
                         Circle()
                             .fill(.ultraThinMaterial)
                             .frame(width: 62, height: 62)
@@ -238,65 +266,32 @@ struct RootContainerView: View {
                 }
                 .buttonStyle(SpringyButtonStyle(pressScale: 0.88))
                 .accessibilityLabel(I18n.t(controller.locale, "add_title"))
-                .padding(.trailing, 18)
-                .padding(.bottom, 88)
-            }
-        }
-    }
-
-    private var floatingThemeButton: some View {
-        VStack {
-            HStack {
-                Spacer()
-                Button {
-                    withAnimation(.spring(response: 0.30, dampingFraction: 0.70)) {
-                        let current = controller.settings.themeMode
-                        let next: AppThemeMode
-                        switch current {
-                        case .light:  next = .dark
-                        case .dark:   next = .system
-                        case .system: next = .light
-                        }
-                        controller.updateSettings { $0.themeMode = next }
+                .padding(.trailing, floatingAddButtonTrailingPadding)
+                .padding(.bottom, floatingAddButtonBottomPadding)
+                .onAppear {
+                    guard controller.vocab.isEmpty else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        fabPulse = true
                     }
-                } label: {
-                    Image(systemName: themeButtonIcon)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .frame(width: 38, height: 38)
-                        .background(.ultraThinMaterial, in: Circle())
-                        .overlay(Circle().stroke(Color.white.opacity(0.52), lineWidth: 1))
-                        .shadow(color: Color.black.opacity(0.10), radius: 8, x: 0, y: 3)
-                        .animation(.spring(response: 0.28, dampingFraction: 0.72), value: controller.settings.themeMode)
                 }
-                .buttonStyle(SpringyButtonStyle(pressScale: 0.90))
-                .accessibilityLabel(themeButtonAccessibilityLabel)
-                .padding(.trailing, 16)
+                .onChange(of: controller.vocab.isEmpty) { _, isEmpty in
+                    fabPulse = isEmpty
+                }
             }
-            .padding(.top, 4)
-            Spacer()
-        }
-    }
-
-    private var themeButtonIcon: String {
-        switch controller.settings.themeMode {
-        case .light:  return "sun.max.fill"
-        case .dark:   return "moon.fill"
-        case .system: return "circle.lefthalf.filled"
-        }
-    }
-
-    private var themeButtonAccessibilityLabel: String {
-        switch controller.settings.themeMode {
-        case .light:  return I18n.t(controller.locale, "theme_switch_to_dark")
-        case .dark:   return I18n.t(controller.locale, "theme_switch_to_system")
-        case .system: return I18n.t(controller.locale, "theme_switch_to_light")
         }
     }
 
     private var shouldShowFloatingAddButton: Bool {
-        !controller.showWalkthrough && (controller.currentScreen == .dashboard || controller.currentScreen == .echo)
+        !controller.showWalkthrough && controller.currentScreen == .dashboard
     }
+
+    private var shouldShowNavigationBar: Bool {
+        controller.currentScreen != .echoLab
+            && controller.currentScreen != .add
+    }
+
+    private let floatingAddButtonTrailingPadding: CGFloat = 18
+    private let floatingAddButtonBottomPadding: CGFloat = 88
 
     private func openAdd() {
         addOriginScreen = controller.currentScreen
@@ -316,17 +311,23 @@ struct RootContainerView: View {
             )
             .ignoresSafeArea()
 
-            Circle()
-                .fill(AppTheme.glowPrimary)
-                .frame(width: 340, height: 340)
-                .blur(radius: 40)
-                .offset(x: -130, y: -240)
+            RadialGradient(
+                colors: [AppTheme.glowPrimary, AppTheme.glowPrimary.opacity(0)],
+                center: .center,
+                startRadius: 24,
+                endRadius: 170
+            )
+            .frame(width: 340, height: 340)
+            .offset(x: -130, y: -240)
 
-            Circle()
-                .fill(AppTheme.glowAccent)
-                .frame(width: 300, height: 300)
-                .blur(radius: 36)
-                .offset(x: 150, y: 250)
+            RadialGradient(
+                colors: [AppTheme.glowAccent, AppTheme.glowAccent.opacity(0)],
+                center: .center,
+                startRadius: 18,
+                endRadius: 150
+            )
+            .frame(width: 300, height: 300)
+            .offset(x: 150, y: 250)
         }
     }
 }

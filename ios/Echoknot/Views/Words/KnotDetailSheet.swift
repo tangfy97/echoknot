@@ -5,11 +5,17 @@ struct KnotDetailSheet: View {
     let locale: AppLocale
     let onDelete: (String) -> Void
     var onEdit: ((String, WordDraft) -> Void)? = nil
+    var onRefreshDetails: ((String) async throws -> WordEntry)? = nil
 
     @Environment(\.dismiss) private var dismiss
+    @State private var currentEntry: WordEntry
     @State private var confirmDelete = false
     @State private var isEditing = false
     @State private var copiedWord = false
+    @State private var isRefreshingDetails = false
+    @State private var refreshErrorMessage: String?
+    @State private var showExpandedGrammar = false
+    @State private var showSecondaryDetails = false
 
     // Edit-mode draft fields
     @State private var draftWord = ""
@@ -18,7 +24,69 @@ struct KnotDetailSheet: View {
     @State private var draftSampleTranslation = ""
     @State private var draftContext = ""
     @State private var draftTags: [String] = []
+    @State private var draftGrammar = WordGrammarInfo()
     @State private var newTagText = ""
+
+    init(
+        entry: WordEntry,
+        locale: AppLocale,
+        onDelete: @escaping (String) -> Void,
+        onEdit: ((String, WordDraft) -> Void)? = nil,
+        onRefreshDetails: ((String) async throws -> WordEntry)? = nil
+    ) {
+        self.entry = entry
+        self.locale = locale
+        self.onDelete = onDelete
+        self.onEdit = onEdit
+        self.onRefreshDetails = onRefreshDetails
+        _currentEntry = State(initialValue: entry)
+    }
+
+    private var createdMetaLine: String {
+        "\(UIHelpers.formatDate(currentEntry.createdAt, locale: locale)) · \(UIHelpers.formatTime(currentEntry.createdAt, locale: locale))"
+    }
+
+    private var heroPOS: WordPartOfSpeech? {
+        currentEntry.effectiveGrammar?.partOfSpeech
+    }
+
+    private var primaryExampleSentence: String? {
+        normalizedText(currentEntry.sampleUsage)
+            ?? normalizedText(currentEntry.aiExpansion?.exampleSentence)
+    }
+
+    private var primaryExampleTranslation: String? {
+        normalizedText(currentEntry.sampleUsageTranslation)
+    }
+
+    private var alternateExampleSentence: String? {
+        let alternate = normalizedText(currentEntry.aiExpansion?.exampleSentence)
+        guard let alternate else { return nil }
+        guard alternate != primaryExampleSentence else { return nil }
+        return alternate
+    }
+
+    private var trimmedSynonyms: [String] {
+        (currentEntry.aiExpansion?.synonyms ?? [])
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
+    private var trimmedExampleClauses: [String] {
+        (currentEntry.aiExpansion?.exampleClauses ?? [])
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
+    private var hasSecondaryDetails: Bool {
+        alternateExampleSentence != nil
+            || !trimmedExampleClauses.isEmpty
+            || !trimmedSynonyms.isEmpty
+            || normalizedText(currentEntry.aiExpansion?.etymology) != nil
+            || normalizedText(currentEntry.context) != nil
+            || !currentEntry.tags.isEmpty
+            || !secondaryGrammarItems.isEmpty
+    }
 
     var body: some View {
         ScrollView {
@@ -32,19 +100,31 @@ struct KnotDetailSheet: View {
                 }
             }
             .padding(.top, 24)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 18)
             .padding(.bottom, 20)
         }
+        .scrollIndicators(.hidden)
         .confirmationDialog(
             I18n.t(locale, "confirm_delete"),
             isPresented: $confirmDelete,
             titleVisibility: .visible
         ) {
             Button(I18n.t(locale, "delete"), role: .destructive) {
-                onDelete(entry.id)
+                onDelete(currentEntry.id)
                 dismiss()
             }
             Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        }
+        .alert(
+            I18n.t(locale, "detail_refresh_failed_title"),
+            isPresented: Binding(
+                get: { refreshErrorMessage != nil },
+                set: { if !$0 { refreshErrorMessage = nil } }
+            )
+        ) {
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        } message: {
+            Text(refreshErrorMessage ?? "")
         }
     }
 
@@ -52,149 +132,241 @@ struct KnotDetailSheet: View {
 
     @ViewBuilder
     private var viewHeader: some View {
-        HStack(alignment: .top) {
-            KnotLinkedPairView(
-                source: entry.word,
-                target: entry.translation,
-                sourceFont: .system(size: 30, weight: .bold, design: .rounded),
-                targetFont: .headline,
-                sourceColor: AppTheme.orange,
-                targetColor: AppTheme.textPrimary,
-                lineLimit: 2,
-                symbolSize: 16
-            )
-            Spacer(minLength: 10)
-            HStack(spacing: 8) {
-                Button {
-                    UIPasteboard.general.string = entry.word
-                    copiedWord = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        copiedWord = false
-                    }
-                } label: {
-                    Image(systemName: copiedWord ? "checkmark.circle.fill" : "doc.on.doc.fill")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(copiedWord ? AppTheme.orange : AppTheme.textSecondary)
-                        .animation(.easeInOut(duration: 0.18), value: copiedWord)
-                }
-                .buttonStyle(.plain)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(UIHelpers.displayWord(currentEntry))
+                        .font(.system(size: 34, weight: .bold, design: .serif))
+                        .foregroundStyle(AppTheme.orange)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                if onEdit != nil {
-                    Button(I18n.t(locale, "edit_knot")) {
-                        startEditing()
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .liquidPill(cornerRadius: 10)
-                    .buttonStyle(.plain)
-                }
+                    Text(currentEntry.translation)
+                        .font(.system(size: 21, weight: .semibold, design: .rounded))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .frame(width: 30, height: 30)
-                        .liquidPill(cornerRadius: 10)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var viewContent: some View {
-        // Single meta line replacing the two side-by-side Language/Date mini-cards
-        Text(
-            "\(UIHelpers.learningLanguageLabel(entry.language, locale: locale))  ·  \(UIHelpers.formatDate(entry.createdAt, locale: locale)),  \(UIHelpers.formatTime(entry.createdAt, locale: locale))"
-        )
-        .font(.caption)
-        .foregroundStyle(AppTheme.textSecondary)
-
-        // All detail content in one flatCard with internal dividers — dictionary-entry style
-        VStack(alignment: .leading, spacing: 0) {
-            if !entry.tags.isEmpty {
-                detailSection(title: I18n.t(locale, "modal_tags")) {
-                    FlowLayout(items: entry.tags) { tag in
-                        Text(tag)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textPrimary)
+                    HStack(spacing: 6) {
+                        Text(UIHelpers.learningLanguageLabel(currentEntry.language, locale: locale))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.orangeStrong)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .liquidPill(cornerRadius: 999)
-                    }
-                }
-                Divider().opacity(0.45)
-            }
+                            .background(
+                                Capsule(style: .continuous)
+                                    .fill(AppTheme.storyHighlightBackground)
+                            )
 
-            detailSection(title: I18n.t(locale, "modal_usage")) {
-                if let sample = entry.sampleUsage, !sample.isEmpty {
-                    Text(UIHelpers.highlightedSampleSentence(sample, knot: entry.word))
-                } else {
-                    Text(I18n.t(locale, "modal_no_sample"))
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                if let sampleTranslation = entry.sampleUsageTranslation, !sampleTranslation.isEmpty {
-                    Text(sampleTranslation)
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-            }
-
-            Divider().opacity(0.45)
-
-            detailSection(title: I18n.t(locale, "modal_memory_anchor")) {
-                let anchor = entry.context?.isEmpty == false ? entry.context! : nil
-                if let anchor {
-                    Text(anchor)
-                } else {
-                    Text(I18n.t(locale, "modal_no_anchor"))
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-            }
-
-            if let expansion = entry.aiExpansion {
-                Divider().opacity(0.45)
-                detailSection(title: I18n.t(locale, "modal_ai_context")) {
-                    Text(expansion.exampleSentence)
-                    if let etymology = expansion.etymology, !etymology.isEmpty {
-                        Text(I18n.t(locale, "modal_etymology", ["value": etymology]))
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                    if !expansion.synonyms.isEmpty {
-                        FlowLayout(items: expansion.synonyms) { synonym in
-                            Text(synonym)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textPrimary)
+                        if let pos = heroPOS {
+                            let posColor = AppTheme.posColor(for: pos)
+                            Text(UIHelpers.wordPartOfSpeechLabel(pos, locale: locale))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(posColor)
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .liquidPill(cornerRadius: 999)
+                                .background(
+                                    Capsule(style: .continuous)
+                                        .fill(posColor.opacity(0.12))
+                                )
                         }
                     }
+
+                    Text(createdMetaLine)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let grammar = currentEntry.effectiveGrammar,
+                       let headline = normalizedText(grammar.headlineInfo) {
+                        Text(headline)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .layoutPriority(1)
+
+                Spacer(minLength: 12)
+                headerActions
             }
         }
         .flatCard()
+    }
 
-        Button(role: .destructive) {
-            confirmDelete = true
-        } label: {
-            Text(I18n.t(locale, "modal_delete_knot"))
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .background(Color.red.opacity(0.80), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .foregroundStyle(.white)
+    @ViewBuilder
+    private var viewContent: some View {
+        if let sentence = primaryExampleSentence {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(I18n.t(locale, "modal_usage").uppercased())
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+
+                Text(UIHelpers.highlightedSampleSentence(sentence, knot: currentEntry.word))
+                    .font(.system(size: 17, weight: .medium, design: .rounded))
+                    .lineSpacing(2)
+                    .foregroundStyle(AppTheme.textPrimary)
+
+                if let translation = primaryExampleTranslation {
+                    Text(translation)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .flatCard()
         }
-        .buttonStyle(.plain)
+
+        VStack(alignment: .leading, spacing: 12) {
+            Text(I18n.t(locale, "detail_grammar").uppercased())
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
+
+            grammarContent(currentEntry.effectiveGrammar)
+        }
+        .flatCard()
+
+        if hasSecondaryDetails {
+            DisclosureGroup(isExpanded: $showSecondaryDetails) {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let alternateExampleSentence {
+                        detailSection(title: I18n.t(locale, "detail_extra_example")) {
+                            Text(alternateExampleSentence)
+                        }
+                    }
+
+                    if !secondaryGrammarItems.isEmpty {
+                        detailSection(title: I18n.t(locale, "detail_language_notes")) {
+                            grammarItemList(secondaryGrammarItems)
+                        }
+                    }
+
+                    if !trimmedExampleClauses.isEmpty {
+                        detailSection(title: I18n.t(locale, "detail_example_clauses")) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(trimmedExampleClauses, id: \.self) { clause in
+                                    Text("• \(clause)")
+                                        .font(.subheadline)
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                }
+                            }
+                        }
+                    }
+
+                    if !trimmedSynonyms.isEmpty {
+                        detailSection(title: I18n.t(locale, "detail_related_words")) {
+                            FlowLayout(items: trimmedSynonyms) { synonym in
+                                Text(synonym)
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.textPrimary)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .liquidPill(cornerRadius: 999)
+                            }
+                        }
+                    }
+
+                    if let etymology = normalizedText(currentEntry.aiExpansion?.etymology) {
+                        detailSection(title: I18n.t(locale, "detail_etymology_title")) {
+                            Text(I18n.t(locale, "modal_etymology", ["value": etymology]))
+                                .font(.footnote)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
+                    }
+
+                    if let anchor = normalizedText(currentEntry.context) {
+                        detailSection(title: I18n.t(locale, "modal_memory_anchor")) {
+                            Text(anchor)
+                        }
+                    }
+
+                    if !currentEntry.tags.isEmpty {
+                        detailSection(title: I18n.t(locale, "modal_tags")) {
+                            FlowLayout(items: currentEntry.tags) { tag in
+                                Text(tag)
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.textPrimary)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .liquidPill(cornerRadius: 999)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 12)
+            } label: {
+                HStack {
+                    Text(I18n.t(locale, "detail_more_details"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Spacer()
+                }
+            }
+            .tint(AppTheme.textPrimary)
+            .flatCard()
+        }
+
+    }
+
+    @ViewBuilder
+    private var headerActions: some View {
+        HStack(spacing: 8) {
+            Menu {
+                Button {
+                    copyWord()
+                } label: {
+                    Label(I18n.t(locale, "copy_action"), systemImage: "doc.on.doc")
+                }
+
+                if onEdit != nil {
+                    Button {
+                        startEditing()
+                    } label: {
+                        Label(I18n.t(locale, "edit_knot"), systemImage: "pencil")
+                    }
+                }
+
+                if onRefreshDetails != nil {
+                    Button {
+                        Task { await refreshDetails() }
+                    } label: {
+                        Label(I18n.t(locale, "detail_refresh_action"), systemImage: "arrow.clockwise")
+                    }
+                    .disabled(isRefreshingDetails)
+                }
+
+                Button(role: .destructive) {
+                    confirmDelete = true
+                } label: {
+                    Label(I18n.t(locale, "modal_delete_knot"), systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: copiedWord ? "checkmark.circle.fill" : "ellipsis.circle")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(copiedWord ? AppTheme.orange : AppTheme.textSecondary)
+                    .frame(width: 34, height: 34)
+                    .liquidPill(cornerRadius: 10)
+                    .animation(.easeInOut(duration: 0.18), value: copiedWord)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .frame(width: 30, height: 30)
+                    .liquidPill(cornerRadius: 10)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     // MARK: - Edit Mode
@@ -263,6 +435,12 @@ struct KnotDetailSheet: View {
         }
 
         editTagsBlock
+
+        WordGrammarEditorCard(
+            language: currentEntry.language,
+            locale: locale,
+            grammar: $draftGrammar
+        )
     }
 
     @ViewBuilder
@@ -321,12 +499,13 @@ struct KnotDetailSheet: View {
     // MARK: - Helpers
 
     private func startEditing() {
-        draftWord = entry.word
-        draftTranslation = entry.translation
-        draftSampleUsage = entry.sampleUsage ?? ""
-        draftSampleTranslation = entry.sampleUsageTranslation ?? ""
-        draftContext = entry.context ?? ""
-        draftTags = entry.tags
+        draftWord = currentEntry.word
+        draftTranslation = currentEntry.translation
+        draftSampleUsage = currentEntry.sampleUsage ?? ""
+        draftSampleTranslation = currentEntry.sampleUsageTranslation ?? ""
+        draftContext = currentEntry.context ?? ""
+        draftTags = currentEntry.tags
+        draftGrammar = currentEntry.effectiveGrammar ?? WordGrammarInfo()
         newTagText = ""
         isEditing = true
     }
@@ -348,11 +527,45 @@ struct KnotDetailSheet: View {
             sampleUsage: draftSampleUsage,
             sampleUsageTranslation: draftSampleTranslation,
             context: draftContext,
-            language: entry.language,
-            tags: draftTags
+            language: currentEntry.language,
+            tags: draftTags,
+            grammar: draftGrammar
         )
-        onEdit?(entry.id, draft)
+        let updated = WordEntry(
+            id: currentEntry.id,
+            word: draft.word.trimmingCharacters(in: .whitespacesAndNewlines),
+            translation: draft.translation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "..." : draft.translation.trimmingCharacters(in: .whitespacesAndNewlines),
+            sampleUsage: emptyToNil(draft.sampleUsage),
+            sampleUsageTranslation: emptyToNil(draft.sampleUsageTranslation),
+            context: emptyToNil(draft.context),
+            language: currentEntry.language,
+            createdAt: currentEntry.createdAt,
+            tags: draft.tags.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty },
+            grammar: draft.grammar?.normalized(for: currentEntry.language),
+            aiExpansion: currentEntry.aiExpansion
+        )
+        onEdit?(currentEntry.id, draft)
+        currentEntry = updated
         isEditing = false
+    }
+
+    private func copyWord() {
+        UIPasteboard.general.string = currentEntry.word
+        copiedWord = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            copiedWord = false
+        }
+    }
+
+    private func emptyToNil(_ value: String) -> String? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private func normalizedText(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     // MARK: - Sub-views
@@ -365,11 +578,12 @@ struct KnotDetailSheet: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textSecondary)
             content()
-                .font(.subheadline)
+                .font(.system(size: 15, weight: .regular, design: .rounded))
+                .lineSpacing(1.5)
                 .foregroundStyle(AppTheme.textPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 12)
+        .padding(.vertical, 6)
     }
 
     @ViewBuilder
@@ -384,6 +598,239 @@ struct KnotDetailSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .flatCard()
     }
+
+    @ViewBuilder
+    private func grammarContent(_ grammar: WordGrammarInfo?) -> some View {
+        if let grammar, grammar.hasContent {
+            VStack(alignment: .leading, spacing: 12) {
+                if let briefHint = normalizedText(grammar.briefHint) {
+                    grammarHintBanner(briefHint)
+                }
+
+                let primaryItems = primaryGrammarItems(for: grammar)
+                if !primaryItems.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(primaryGrammarSectionTitle(for: grammar).uppercased())
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(AppTheme.textSecondary)
+                        grammarItemList(visiblePrimaryGrammarItems(for: grammar))
+                        if hiddenPrimaryGrammarCount(for: grammar) > 0 {
+                            Button(showExpandedGrammar ? I18n.t(locale, "detail_show_less") : I18n.t(locale, "detail_show_more")) {
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    showExpandedGrammar.toggle()
+                                }
+                            }
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.orange)
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else if let summary = UIHelpers.wordGrammarSummary(currentEntry, locale: locale) {
+                    Text(summary)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(I18n.t(locale, "detail_no_grammar"))
+                    .foregroundStyle(AppTheme.textSecondary)
+
+                if onRefreshDetails != nil {
+                    Button {
+                        Task { await refreshDetails() }
+                    } label: {
+                        Label(I18n.t(locale, "detail_refresh_action"), systemImage: "arrow.clockwise")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.orange)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(
+                                Capsule(style: .continuous)
+                                    .fill(AppTheme.pageBackground.opacity(0.92))
+                            )
+                            .overlay(
+                                Capsule(style: .continuous)
+                                    .stroke(AppTheme.cardBorder, lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isRefreshingDetails)
+                }
+            }
+        }
+    }
+
+    private var secondaryGrammarItems: [GrammarFormItem] {
+        guard let grammar = currentEntry.effectiveGrammar else { return [] }
+        let formItems = grammarFormItems(for: grammar)
+        guard !formItems.isEmpty else { return [] }
+        return grammarNoteItems(for: grammar)
+    }
+
+    private func primaryGrammarItems(for grammar: WordGrammarInfo) -> [GrammarFormItem] {
+        let formItems = grammarFormItems(for: grammar)
+        if !formItems.isEmpty {
+            return formItems
+        }
+        return grammarNoteItems(for: grammar)
+    }
+
+    private func primaryGrammarSectionTitle(for grammar: WordGrammarInfo) -> String {
+        grammarFormItems(for: grammar).isEmpty
+            ? I18n.t(locale, "detail_language_notes")
+            : I18n.t(locale, "detail_forms")
+    }
+
+    private func visiblePrimaryGrammarItems(for grammar: WordGrammarInfo) -> [GrammarFormItem] {
+        let items = primaryGrammarItems(for: grammar)
+        guard !showExpandedGrammar else { return items }
+        return Array(items.prefix(4))
+    }
+
+    private func hiddenPrimaryGrammarCount(for grammar: WordGrammarInfo) -> Int {
+        max(0, primaryGrammarItems(for: grammar).count - visiblePrimaryGrammarItems(for: grammar).count)
+    }
+
+    private func grammarFormItems(for grammar: WordGrammarInfo) -> [GrammarFormItem] {
+        guard shouldShowGrammarForms(for: grammar) else { return [] }
+
+        if !grammar.paradigm.isEmpty {
+            return grammar.paradigm.compactMap { item in
+                let normalized = item.normalized()
+                guard let normalized else { return nil }
+                return GrammarFormItem(
+                    id: "paradigm-\(normalized.id)",
+                    label: normalized.label,
+                    value: normalized.value
+                )
+            }
+        }
+
+        return UIHelpers.grammarFields(for: grammar.partOfSpeech, language: currentEntry.language)
+            .compactMap { field in
+                let value = grammar.value(for: field).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !value.isEmpty else { return nil }
+                return GrammarFormItem(
+                    id: field.rawValue,
+                    label: UIHelpers.grammarFieldLabel(field, locale: locale),
+                    value: value
+                )
+            }
+    }
+
+    private func grammarNoteItems(for grammar: WordGrammarInfo) -> [GrammarFormItem] {
+        return grammar.notes.compactMap { item in
+            let normalized = item.normalized()
+            guard let normalized else { return nil }
+            return GrammarFormItem(
+                id: "note-\(normalized.id)",
+                label: normalized.label,
+                value: normalized.value
+            )
+        }
+    }
+
+    private func shouldShowGrammarForms(for grammar: WordGrammarInfo) -> Bool {
+        switch grammar.partOfSpeech {
+        case .noun, .verb:
+            return true
+        default:
+            return false
+        }
+    }
+
+    @ViewBuilder
+    private func grammarItemList(_ items: [GrammarFormItem]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                grammarDefinitionRow(item)
+
+                if index < items.count - 1 {
+                    Divider()
+                        .padding(.leading, 12)
+                }
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(AppTheme.pageBackground.opacity(0.70))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(AppTheme.cardBorder, lineWidth: 1)
+        )
+    }
+
+    @ViewBuilder
+    private func grammarDefinitionRow(_ item: GrammarFormItem) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(item.label.uppercased())
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
+                .frame(width: 96, alignment: .leading)
+            Text(item.value)
+                .font(.body.weight(.medium))
+                .foregroundStyle(AppTheme.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+    }
+
+    @ViewBuilder
+    private func grammarHintBanner(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "graduationcap.fill")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(AppTheme.orange)
+                .padding(.top, 1)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(I18n.t(locale, "detail_quick_note").uppercased())
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+
+                Text(text)
+                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .lineSpacing(1.5)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(AppTheme.pageBackground.opacity(0.72))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(AppTheme.cardBorder, lineWidth: 1)
+        )
+    }
+
+    private func refreshDetails() async {
+        guard let onRefreshDetails, !isRefreshingDetails else { return }
+        isRefreshingDetails = true
+        defer { isRefreshingDetails = false }
+
+        do {
+            let refreshed = try await onRefreshDetails(currentEntry.id)
+            currentEntry = refreshed
+            if isEditing {
+                startEditing()
+            }
+        } catch {
+            refreshErrorMessage = error.localizedDescription
+        }
+    }
+}
+
+private struct GrammarFormItem: Identifiable {
+    let id: String
+    let label: String
+    let value: String
 }
 
 private struct FlowLayout<Content: View>: View {

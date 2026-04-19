@@ -25,6 +25,7 @@ struct AddWordView: View {
     @State private var sampleUsageTranslation = ""
     @State private var context = ""
     @State private var tags: [String] = []
+    @State private var grammar = WordGrammarInfo()
     @State private var newTagText = ""
     @State private var isAutoFilling = false
     @State private var isSubmitting = false
@@ -33,6 +34,8 @@ struct AddWordView: View {
     @State private var showDailyQuotaAlert = false
     @State private var showCaptureAnimation = false
     @State private var captureAnimationProgress: CGFloat = 0
+    @State private var showEnrichment = false
+    @State private var showGrammar = false
     @FocusState private var focusedField: InputField?
 
     private var contextHints: [String] {
@@ -139,141 +142,229 @@ struct AddWordView: View {
                 }
                 .flatCard()
 
+                // ── Phase 1: Meaning + sample (shimmer during auto-fill) ──
                 VStack(alignment: .leading, spacing: 14) {
-                    fieldLabel(I18n.t(locale, "add_meaning", ["language": UIHelpers.learnerTranslationLanguageLabel(for: locale)]))
-                    textInput(I18n.t(locale, "add_meaning_placeholder"), text: $translation, field: .translation)
+                    VStack(alignment: .leading, spacing: 6) {
+                        fieldLabel(I18n.t(locale, "add_meaning", ["language": UIHelpers.learnerTranslationLanguageLabel(for: locale)]))
+                        textInput(I18n.t(locale, "add_meaning_placeholder"), text: $translation, field: .translation)
+                            .shimmer(isActive: isAutoFilling && translation.isEmpty)
+                    }
 
-                    fieldLabel(I18n.t(locale, "add_sample_sentence"))
-                    textEditorBox(text: $sampleUsage, field: .sampleUsage, placeholder: I18n.t(locale, "add_sample_sentence_placeholder"), minHeight: 90)
-                    textInput(
-                        I18n.t(locale, "add_sample_translation_placeholder", ["language": UIHelpers.learnerTranslationLanguageLabel(for: locale)]),
-                        text: $sampleUsageTranslation,
-                        field: .sampleUsageTranslation
-                    )
+                    VStack(alignment: .leading, spacing: 6) {
+                        fieldLabel(I18n.t(locale, "add_sample_sentence"))
+                        textEditorBox(text: $sampleUsage, field: .sampleUsage, placeholder: I18n.t(locale, "add_sample_sentence_placeholder"), minHeight: 90)
+                            .shimmer(isActive: isAutoFilling && sampleUsage.isEmpty)
+                        textInput(
+                            I18n.t(locale, "add_sample_translation_placeholder", ["language": UIHelpers.learnerTranslationLanguageLabel(for: locale)]),
+                            text: $sampleUsageTranslation,
+                            field: .sampleUsageTranslation
+                        )
+                        .shimmer(isActive: isAutoFilling && sampleUsageTranslation.isEmpty)
+                    }
                 }
                 .flatCard()
 
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 6) {
-                        Text(I18n.t(locale, "add_memory_anchor").uppercased())
+                // ── "Add details" expansion toggle ──────────────────────
+                if !showEnrichment {
+                    Button {
+                        withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+                            showEnrichment = true
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "plus.circle")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
+                            Text(I18n.t(locale, "add_add_details"))
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(AppTheme.textSecondary)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.down")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary.opacity(0.55))
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .liquidPill(cornerRadius: 14)
+                    }
+                    .buttonStyle(SpringyButtonStyle(pressScale: 0.97))
+                }
+
+                if showEnrichment {
+                    // ── Grammar (collapsible) ─────────────────���───────────
+                    VStack(alignment: .leading, spacing: 0) {
+                        Button {
+                            withAnimation(.spring(response: 0.26, dampingFraction: 0.80)) {
+                                showGrammar.toggle()
+                            }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Text(I18n.t(locale, "add_grammar_toggle").uppercased())
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(AppTheme.textSecondary)
+                                Spacer(minLength: 0)
+                                Image(systemName: showGrammar ? "chevron.up" : "chevron.down")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(AppTheme.textSecondary.opacity(0.65))
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(AppTheme.cardBackground.opacity(0.92))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(AppTheme.cardBorder, lineWidth: 1)
+                        )
+
+                        if showGrammar {
+                            WordGrammarEditorCard(
+                                language: targetLanguage,
+                                locale: locale,
+                                grammar: $grammar
+                            )
+                            .transition(.opacity.combined(with: .offset(y: -8)))
+                        }
+                    }
+
+                    // ── Memory anchor ─────────────────────────────────────
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 6) {
+                            Text(I18n.t(locale, "add_memory_anchor").uppercased())
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
+                            InfoHintView(label: I18n.t(locale, "add_memory_anchor"), text: I18n.t(locale, "hint_memory_anchor"))
+                        }
+
+                        textEditorBox(text: $context, field: .context, placeholder: I18n.t(locale, "add_memory_anchor_placeholder"), minHeight: 92)
+
+                        FlowHintLayout(items: contextHints) { hint in
+                            let isActive = context.contains(hint)
+                            Button {
+                                applyHint(hint)
+                            } label: {
+                                Text(hint)
+                                    .font(.caption.weight(isActive ? .semibold : .regular))
+                                    .foregroundStyle(isActive ? Color.white : AppTheme.textPrimary)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 7)
+                                    .background {
+                                        if isActive {
+                                            Capsule(style: .continuous).fill(AppTheme.orange)
+                                        } else {
+                                            Capsule(style: .continuous).fill(.ultraThinMaterial)
+                                        }
+                                    }
+                                    .overlay(
+                                        Capsule(style: .continuous)
+                                            .stroke(
+                                                isActive ? Color.white.opacity(0.45) : Color.white.opacity(0.55),
+                                                lineWidth: 1
+                                            )
+                                    )
+                            }
+                            .buttonStyle(SpringyButtonStyle())
+                            .animation(.spring(response: 0.22, dampingFraction: 0.70), value: isActive)
+                        }
+
+                        Text(I18n.t(locale, "add_memory_anchor_quickpick"))
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                    .flatCard()
+                    .transition(.opacity.combined(with: .offset(y: -6)))
+
+                    // ── Tags ────────────────────────���─────────────────────
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(I18n.t(locale, "tags").uppercased())
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.textSecondary)
-                        InfoHintView(label: I18n.t(locale, "add_memory_anchor"), text: I18n.t(locale, "hint_memory_anchor"))
-                    }
 
-                    textEditorBox(text: $context, field: .context, placeholder: I18n.t(locale, "add_memory_anchor_placeholder"), minHeight: 92)
-
-                    FlowHintLayout(items: contextHints) { hint in
-                        let isActive = context.contains(hint)
-                        Button {
-                            applyHint(hint)
-                        } label: {
-                            Text(hint)
-                                .font(.caption.weight(isActive ? .semibold : .regular))
-                                .foregroundStyle(isActive ? Color.white : AppTheme.textPrimary)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 7)
-                                .background {
-                                    if isActive {
-                                        Capsule(style: .continuous).fill(AppTheme.orange)
-                                    } else {
-                                        Capsule(style: .continuous).fill(.ultraThinMaterial)
+                        if !tags.isEmpty {
+                            FlowHintLayout(items: tags) { tag in
+                                HStack(spacing: 4) {
+                                    Text(tag)
+                                        .font(.caption)
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                    Button {
+                                        tags.removeAll { $0 == tag }
+                                    } label: {
+                                        Image(systemName: "xmark")
+                                            .font(.system(size: 9, weight: .bold))
+                                            .foregroundStyle(AppTheme.textSecondary)
                                     }
+                                    .buttonStyle(.plain)
                                 }
-                                .overlay(
-                                    Capsule(style: .continuous)
-                                        .stroke(
-                                            isActive ? Color.white.opacity(0.45) : Color.white.opacity(0.55),
-                                            lineWidth: 1
-                                        )
-                                )
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .liquidPill(cornerRadius: 999)
+                            }
                         }
-                        .buttonStyle(SpringyButtonStyle())
-                        .animation(.spring(response: 0.22, dampingFraction: 0.70), value: isActive)
-                    }
 
-                    Text(I18n.t(locale, "add_memory_anchor_quickpick"))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                .flatCard()
+                        HStack(spacing: 8) {
+                            TextField(
+                                "",
+                                text: $newTagText,
+                                prompt: Text(I18n.t(locale, "add_tag_placeholder"))
+                                    .foregroundStyle(AppTheme.textSecondary)
+                            )
+                            .font(.subheadline)
+                            .submitLabel(.done)
+                            .onSubmit { commitNewTag() }
 
-                // Tags section
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(I18n.t(locale, "tags").uppercased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-
-                    if !tags.isEmpty {
-                        FlowHintLayout(items: tags) { tag in
-                            HStack(spacing: 4) {
-                                Text(tag)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textPrimary)
-                                Button {
-                                    tags.removeAll { $0 == tag }
-                                } label: {
-                                    Image(systemName: "xmark")
-                                        .font(.system(size: 9, weight: .bold))
-                                        .foregroundStyle(AppTheme.textSecondary)
+                            if !newTagText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                Button { commitNewTag() } label: {
+                                    Image(systemName: "plus.circle.fill")
+                                        .font(.system(size: 17))
+                                        .foregroundStyle(AppTheme.orange)
                                 }
                                 .buttonStyle(.plain)
+                                .transition(.scale.combined(with: .opacity))
                             }
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .liquidPill(cornerRadius: 999)
                         }
+                        .animation(.easeInOut(duration: 0.14), value: newTagText.isEmpty)
                     }
-
-                    HStack(spacing: 8) {
-                        TextField(
-                            "",
-                            text: $newTagText,
-                            prompt: Text(I18n.t(locale, "add_tag_placeholder"))
-                                .foregroundStyle(AppTheme.textSecondary)
-                        )
-                        .font(.subheadline)
-                        .submitLabel(.done)
-                        .onSubmit { commitNewTag() }
-
-                        if !newTagText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Button { commitNewTag() } label: {
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.system(size: 17))
-                                    .foregroundStyle(AppTheme.orange)
-                            }
-                            .buttonStyle(.plain)
-                            .transition(.scale.combined(with: .opacity))
-                        }
-                    }
-                    .animation(.easeInOut(duration: 0.14), value: newTagText.isEmpty)
+                    .flatCard()
+                    .transition(.opacity.combined(with: .offset(y: -6)))
                 }
-                .flatCard()
 
-                    Button {
-                        submit()
-                    } label: {
-                        HStack(spacing: 9) {
+                // ── Capture button ────────────────────────────────────────
+                Button {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    submit()
+                } label: {
+                    HStack(spacing: 9) {
+                        if isSubmitting {
+                            ProgressView()
+                                .progressViewStyle(.circular)
+                                .tint(.white)
+                                .scaleEffect(0.80)
+                        } else {
                             Image(systemName: "plus")
                                 .font(.system(size: 16, weight: .bold))
-                            Text(I18n.t(locale, "add_capture"))
-                                .font(.headline.weight(.bold))
                         }
-                        .shadow(color: Color.black.opacity(0.15), radius: 0, x: 0, y: 1)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
-                        .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(Color.white.opacity(0.65), lineWidth: 1)
-                        )
-                        .foregroundStyle(.white)
+                        Text(I18n.t(locale, "add_capture"))
+                            .font(.headline.weight(.bold))
                     }
-                    .buttonStyle(SpringyButtonStyle(pressScale: 0.96))
-                    .disabled(!canCapture)
-                    .opacity(canCapture ? (isSubmitting ? 0.82 : 1) : 0.52)
+                    .shadow(color: Color.black.opacity(0.15), radius: 0, x: 0, y: 1)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 15)
+                    .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(Color.white.opacity(0.65), lineWidth: 1)
+                    )
+                    .foregroundStyle(.white)
+                }
+                .buttonStyle(SpringyButtonStyle(pressScale: 0.96))
+                .disabled(!canCapture)
+                .opacity(canCapture ? (isSubmitting ? 0.82 : 1) : 0.52)
                 }
                 .contentShape(Rectangle())
                 .onTapGesture {
@@ -308,6 +399,7 @@ struct AddWordView: View {
             showDailyQuotaAlert = true
             return
         }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         isAutoFilling = true
         defer { isAutoFilling = false }
 
@@ -321,8 +413,16 @@ struct AddWordView: View {
             translation = result.translation
             sampleUsage = result.sampleUsage
             sampleUsageTranslation = result.sampleUsageTranslation
+            if let aiGrammar = result.grammar?.normalized(for: targetLanguage) {
+                grammar = aiGrammar
+            }
             onConsumeAutoFillCredit()
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+                showEnrichment = true
+            }
         } catch {
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
             if AIService.isQuotaExceededError(error) {
                 onQuotaExceeded()
             }
@@ -341,7 +441,8 @@ struct AddWordView: View {
             sampleUsageTranslation: sampleUsageTranslation,
             context: context,
             language: targetLanguage,
-            tags: tags
+            tags: tags,
+            grammar: grammar
         ) else { return }
 
         isSubmitting = true
@@ -360,7 +461,12 @@ struct AddWordView: View {
             sampleUsageTranslation = ""
             context = ""
             tags = []
+            grammar = WordGrammarInfo()
             newTagText = ""
+            withAnimation(.easeInOut(duration: 0.20)) {
+                showEnrichment = false
+                showGrammar = false
+            }
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.82) {

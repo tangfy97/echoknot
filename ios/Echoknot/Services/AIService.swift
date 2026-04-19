@@ -13,12 +13,102 @@ struct AIServiceError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-struct AutoFillResult: Codable {
+struct AutoFillResult: Codable, Sendable {
     let translation: String
     let sampleUsage: String
     let sampleUsageTranslation: String
     let etymology: String
     let synonyms: [String]
+    let grammar: WordGrammarInfo?
+
+    private enum CodingKeys: String, CodingKey {
+        case translation
+        case sampleUsage
+        case sampleUsageTranslation
+        case etymology
+        case synonyms
+        case grammar
+    }
+
+    init(
+        translation: String,
+        sampleUsage: String,
+        sampleUsageTranslation: String,
+        etymology: String,
+        synonyms: [String],
+        grammar: WordGrammarInfo?
+    ) {
+        self.translation = translation
+        self.sampleUsage = sampleUsage
+        self.sampleUsageTranslation = sampleUsageTranslation
+        self.etymology = etymology
+        self.synonyms = synonyms
+        self.grammar = grammar
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        translation = try container.decodeIfPresent(String.self, forKey: .translation) ?? ""
+        sampleUsage = try container.decodeIfPresent(String.self, forKey: .sampleUsage) ?? ""
+        sampleUsageTranslation = try container.decodeIfPresent(String.self, forKey: .sampleUsageTranslation) ?? ""
+        etymology = try container.decodeIfPresent(String.self, forKey: .etymology) ?? ""
+        synonyms = try container.decodeIfPresent([String].self, forKey: .synonyms) ?? []
+        grammar = try container.decodeIfPresent(WordGrammarInfo.self, forKey: .grammar)
+    }
+}
+
+struct WordRefreshResult: Codable, Sendable {
+    let translation: String
+    let sampleUsage: String
+    let sampleUsageTranslation: String
+    let etymology: String
+    let synonyms: [String]
+    let grammar: WordGrammarInfo?
+    let exampleSentence: String
+    let exampleClauses: [String]
+
+    private enum CodingKeys: String, CodingKey {
+        case translation
+        case sampleUsage
+        case sampleUsageTranslation
+        case etymology
+        case synonyms
+        case grammar
+        case exampleSentence
+        case exampleClauses
+    }
+
+    init(
+        translation: String = "",
+        sampleUsage: String = "",
+        sampleUsageTranslation: String = "",
+        etymology: String = "",
+        synonyms: [String] = [],
+        grammar: WordGrammarInfo? = nil,
+        exampleSentence: String = "",
+        exampleClauses: [String] = []
+    ) {
+        self.translation = translation
+        self.sampleUsage = sampleUsage
+        self.sampleUsageTranslation = sampleUsageTranslation
+        self.etymology = etymology
+        self.synonyms = synonyms
+        self.grammar = grammar
+        self.exampleSentence = exampleSentence
+        self.exampleClauses = exampleClauses
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        translation = try container.decodeIfPresent(String.self, forKey: .translation) ?? ""
+        sampleUsage = try container.decodeIfPresent(String.self, forKey: .sampleUsage) ?? ""
+        sampleUsageTranslation = try container.decodeIfPresent(String.self, forKey: .sampleUsageTranslation) ?? ""
+        etymology = try container.decodeIfPresent(String.self, forKey: .etymology) ?? ""
+        synonyms = try container.decodeIfPresent([String].self, forKey: .synonyms) ?? []
+        grammar = try container.decodeIfPresent(WordGrammarInfo.self, forKey: .grammar)
+        exampleSentence = try container.decodeIfPresent(String.self, forKey: .exampleSentence) ?? ""
+        exampleClauses = try container.decodeIfPresent([String].self, forKey: .exampleClauses) ?? []
+    }
 }
 
 enum AIService {
@@ -93,6 +183,10 @@ enum AIService {
 
     private static let ipRegionCache = IPRegionCache()
     private static let ipRegionCacheTTL: TimeInterval = 15 * 60
+    private static let specializedGrammarLanguages: Set<String> = [
+        "English", "French", "German", "Dutch", "Norwegian", "Swedish",
+        "Italian", "Spanish", "Japanese", "Chinese", "Korean"
+    ]
 
     private struct OpenAICompatibleResponse: Decodable {
         struct ServiceError: Decodable {
@@ -126,6 +220,7 @@ enum AIService {
         let messages: [Message]
         let temperature: Double
         let response_format: JSONFormat?
+        let enable_thinking: Bool
     }
 
     private static func sanitizeConfiguredValue(_ raw: String?) -> String? {
@@ -139,6 +234,17 @@ enum AIService {
         }
 
         return trimmed
+    }
+
+    private static func validatedHTTPURL(_ raw: String) -> URL? {
+        guard let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              ["http", "https"].contains(scheme),
+              let host = url.host,
+              !host.isEmpty else {
+            return nil
+        }
+        return url
     }
 
     private static func configuredValue(bundleKeys: [String], envKeys: [String] = []) -> String? {
@@ -237,14 +343,21 @@ enum AIService {
         configuredValue(bundleKeys: ["QWEN_API_KEY"], envKeys: ["QWEN_API_KEY", "DASHSCOPE_API_KEY"]) != nil
     }
 
+    private static func hasGroqCredentialConfigured() -> Bool {
+        configuredValue(bundleKeys: ["GROQ_API_KEY", "VITE_GROQ_API_KEY"], envKeys: ["GROQ_API_KEY"]) != nil
+    }
+
     private static func resolveProvider() async -> Provider {
         if let configured = configuredValue(bundleKeys: ["AI_PROVIDER"], envKeys: ["AI_PROVIDER"])?.lowercased() {
             switch configured {
             case "qwen", "dashscope", "alibaba", "alibabacloud":
-                return await isIPInChina() ? .qwen : .groq
+                return .qwen
             case "groq":
                 return .groq
             case "auto":
+                if hasQwenCredentialConfigured(), !hasGroqCredentialConfigured() {
+                    return .qwen
+                }
                 if await isIPInChina(), hasQwenCredentialConfigured() {
                     return .qwen
                 }
@@ -254,10 +367,10 @@ enum AIService {
             }
         }
 
-        // Optional auto-detect for China deployments if only Qwen credentials are supplied.
+        // If only Qwen credentials are supplied, prefer Qwen globally.
         if hasQwenCredentialConfigured(),
-           configuredValue(bundleKeys: ["GROQ_API_KEY", "VITE_GROQ_API_KEY"], envKeys: ["GROQ_API_KEY"]) == nil {
-            return await isIPInChina() ? .qwen : .groq
+           !hasGroqCredentialConfigured() {
+            return .qwen
         }
 
         return .groq
@@ -266,7 +379,7 @@ enum AIService {
     private static func resolveQwenEndpoint(region: QwenRegion) throws -> URL {
         if region == .china,
            let full = configuredValue(bundleKeys: ["QWEN_CHAT_COMPLETIONS_URL"], envKeys: ["QWEN_CHAT_COMPLETIONS_URL"]) {
-            guard let url = URL(string: full) else {
+            guard let url = validatedHTTPURL(full) else {
                 throw AIServiceError(code: .misconfigured, message: "Invalid Qwen chat completions URL.")
             }
             return url
@@ -282,7 +395,7 @@ enum AIService {
         let trimmedBase = base.hasSuffix("/") ? String(base.dropLast()) : base
         let endpoint = trimmedBase.hasSuffix("/chat/completions") ? trimmedBase : "\(trimmedBase)/chat/completions"
 
-        guard let url = URL(string: endpoint) else {
+        guard let url = validatedHTTPURL(endpoint) else {
             throw AIServiceError(code: .misconfigured, message: "Invalid Qwen endpoint URL.")
         }
         return url
@@ -295,7 +408,7 @@ enum AIService {
                 bundleKeys: ["GROQ_CHAT_COMPLETIONS_URL"],
                 envKeys: ["GROQ_CHAT_COMPLETIONS_URL"]
             ) ?? provider.defaultEndpoint
-            guard let url = URL(string: endpoint) else {
+            guard let url = validatedHTTPURL(endpoint) else {
                 throw AIServiceError(code: .misconfigured, message: "Invalid Groq endpoint URL.")
             }
             return url
@@ -389,7 +502,8 @@ enum AIService {
             model: config.model,
             messages: [ChatPayload.Message(role: "user", content: prompt)],
             temperature: temperature,
-            response_format: jsonMode ? ChatPayload.JSONFormat(type: "json_object") : nil
+            response_format: jsonMode ? ChatPayload.JSONFormat(type: "json_object") : nil,
+            enable_thinking: false
         )
 
         request.httpBody = try JSONEncoder().encode(payload)
@@ -413,10 +527,11 @@ enum AIService {
         } catch let error as AIServiceError {
             throw toServiceError(error, providerName: config.provider.displayName)
         } catch {
-            if (error as NSError).domain == NSURLErrorDomain {
+            let nsError = error as NSError
+            if nsError.domain == NSURLErrorDomain {
                 throw AIServiceError(
                     code: .upstream,
-                    message: "Network request blocked. Check internet access, blockers, and whether iOS-to-\(config.provider.displayName) requests are allowed in your environment."
+                    message: "Network request failed (\(nsError.code)): \(nsError.localizedDescription). Check internet access, blockers, and whether iOS-to-\(config.provider.displayName) requests are allowed in your environment."
                 )
             }
             throw toServiceError(error, providerName: config.provider.displayName)
@@ -540,6 +655,112 @@ enum AIService {
         }
     }
 
+    private static func grammarOutputShapeDescription() -> String {
+        "{\"partOfSpeech\":\"noun|verb|adjective|adverb|pronoun|preposition|conjunction|determiner|interjection|numeral|particle|phrase|other\",\"article\":\"\",\"headlineInfo\":\"\",\"briefHint\":\"\",\"pluralForm\":\"\",\"diminutiveForm\":\"\",\"presentForm\":\"\",\"pastForm\":\"\",\"pastParticiple\":\"\",\"comparativeForm\":\"\",\"superlativeForm\":\"\",\"paradigm\":[{\"label\":\"\",\"value\":\"\"}],\"notes\":[{\"label\":\"\",\"value\":\"\"}]}"
+    }
+
+    private static func detailTemplateGuidance(for language: String) -> String {
+        switch language {
+        case "English":
+            return """
+            English profile:
+            Use grammar.headlineInfo for a compact summary such as countable noun, uncountable noun, irregular verb, or phrasal verb.
+            For nouns, include plural only when useful.
+            For verbs, prefer 3-5 forms labeled base, 3rd singular, past, past participle, gerund when those forms help review.
+            For adjectives, include comparative and superlative when useful or irregular.
+            Use grammar.notes for short usage points such as preposition pattern, transitive/intransitive, or register.
+            """
+        case "Dutch":
+            return """
+            Dutch profile:
+            For nouns, include article de or het when known and use grammar.headlineInfo such as de noun or het noun.
+            For nouns, prefer forms labeled singular, plural, diminutive. Also fill article, pluralForm, and diminutiveForm when known.
+            For verbs, prefer infinitive, present singular, past, past participle. Also fill presentForm, pastForm, and pastParticiple when known.
+            Use grammar.notes for separable verbs, fixed prepositions, or register.
+            """
+        case "German":
+            return """
+            German profile:
+            For nouns, include article der, die, or das when known and give plural when useful.
+            For verbs, prefer infinitive, 3rd singular present, Prateritum, Partizip II.
+            For adjectives, include comparative and superlative only when useful.
+            Use grammar.headlineInfo for compact learner cues such as masculine noun or irregular verb.
+            Use grammar.notes for case-governing prepositions, separable prefixes, or strong/weak notes only when important.
+            """
+        case "French":
+            return """
+            French profile:
+            For nouns, include article le, la, or l' when known and note masculine or feminine in grammar.headlineInfo.
+            For verbs, prefer infinitive, present il/elle form, past participle, and one commonly reviewed past form if useful.
+            For adjectives, include feminine and plural or comparative only when useful.
+            Use grammar.notes for liaison-sensitive spelling, fixed prepositions, or register only when important.
+            """
+        case "Spanish":
+            return """
+            Spanish profile:
+            For nouns, include article el or la when known and include plural when useful.
+            For verbs, prefer infinitive, present 3rd singular, preterite 3rd singular, past participle.
+            For adjectives, include feminine and plural or comparative only when useful.
+            Use grammar.headlineInfo for compact cues such as masculine noun or irregular verb.
+            Use grammar.notes for ser/estar, reflexive use, or fixed prepositions only when needed.
+            """
+        case "Italian":
+            return """
+            Italian profile:
+            For nouns, include article when known and include plural when useful.
+            For verbs, prefer infinitive, present 3rd singular, past participle, and one common past form if useful.
+            For adjectives, include feminine or plural forms only when useful.
+            Use grammar.notes for preposition patterns or register only when important.
+            """
+        case "Norwegian", "Swedish":
+            return """
+            Scandinavian profile:
+            Use grammar.headlineInfo for concise learner cues such as common gender noun, neuter noun, or irregular verb.
+            For nouns, include useful number or definiteness contrasts when they help review.
+            For verbs, prefer infinitive, present, past, and participle or supine when useful.
+            Use grammar.notes for fixed prepositions, definite forms, or register only when important.
+            """
+        case "Japanese":
+            return """
+            Japanese profile:
+            Do not force a European-style paradigm onto every word.
+            Use grammar.headlineInfo for a short cue such as ichidan verb, godan verb, i-adjective, na-adjective, or common noun.
+            For verbs and adjectives, use grammar.paradigm for 3-5 practical forms such as dictionary, polite, te-form, past, negative when useful.
+            Use grammar.notes for kana reading, pitch/register, transitivity, or common particle pattern when helpful.
+            """
+        case "Chinese":
+            return """
+            Chinese profile:
+            Do not invent European-style conjugation.
+            Keep grammar.paradigm empty unless a labeled written-form contrast is genuinely useful.
+            Use grammar.headlineInfo for a compact cue such as measure-word noun, verb-object phrase, or set expression.
+            Use grammar.notes with learner-facing labels such as Simplified, Traditional, Pinyin, Zhuyin, Classifier, Pattern, Register, or Aspect when known.
+            Always include both Simplified and Traditional forms when useful, and include both Pinyin and Zhuyin.
+            Put any broad learner explanation into grammar.briefHint as one short sentence.
+            """
+        case "Korean":
+            return """
+            Korean profile:
+            Do not force a full European-style conjugation table for every word.
+            Use grammar.headlineInfo for compact cues such as dictionary verb, adjective, noun, or set phrase.
+            For verbs and adjectives, use grammar.paradigm for practical forms such as dictionary, polite present, past, or connective form when useful.
+            Use grammar.notes for romanization, honorific/register, or particle pattern when helpful.
+            """
+        default:
+            return """
+            This language does not have a specialized grammar profile in the app yet.
+            Keep grammar very light.
+            If confident, set partOfSpeech and grammar.headlineInfo.
+            Prefer grammar.briefHint as one short learner-friendly sentence.
+            Only use grammar.paradigm or grammar.notes when there is one especially useful detail.
+            """
+        }
+    }
+
+    private static func briefHintGuidance(in learnerTranslationLanguage: String) -> String {
+        "grammar.briefHint must read like a language tutor coaching a student on usage in \(learnerTranslationLanguage): use a few words or at most one short sentence, focus on how or when the word is used, not a dictionary definition."
+    }
+
     static func autoFillWord(
         word: String,
         targetLanguage: String,
@@ -548,11 +769,13 @@ enum AIService {
     ) async throws -> AutoFillResult {
         let learnerTranslationLanguage = learnerTranslationPromptLabel(for: learnerLocale)
         let guidance = autoFillSentenceGuidance(for: proficiencyLevel)
+        let detailGuidance = detailTemplateGuidance(for: targetLanguage)
 
         do {
             let text = try await callProvider(
                 prompt: "The learner studies \(targetLanguage) and wants explanations in \(learnerTranslationLanguage). Return valid JSON only.\n" +
                 "\(guidance)\n" +
+                "\(detailGuidance)\n" +
                 "Word: \"\(word)\"\n" +
                 "Tasks:\n" +
                 "1) Provide the best \(learnerTranslationLanguage) translation for this word.\n" +
@@ -560,7 +783,10 @@ enum AIService {
                 "3) Translate that sentence into \(learnerTranslationLanguage).\n" +
                 "4) Give concise etymology (or 'Unknown').\n" +
                 "5) Give up to 6 close synonyms in the target language.\n" +
-                "Output shape: {\"translation\":\"\",\"sampleUsage\":\"\",\"sampleUsageTranslation\":\"\",\"etymology\":\"\",\"synonyms\":[]}",
+                "6) Fill grammar using the specialized language profile when available. Write grammar.headlineInfo and grammar.briefHint in \(learnerTranslationLanguage). Use short labels in \(learnerTranslationLanguage) for grammar.paradigm and grammar.notes.\n" +
+                "6a) \(briefHintGuidance(in: learnerTranslationLanguage))\n" +
+                "7) If \(targetLanguage) is not one of the specialized grammar languages, keep grammar brief and rely on grammar.briefHint instead of a large form table.\n" +
+                "Output shape: {\"translation\":\"\",\"sampleUsage\":\"\",\"sampleUsageTranslation\":\"\",\"etymology\":\"\",\"synonyms\":[],\"grammar\":\(grammarOutputShapeDescription())}",
                 jsonMode: true
             )
             let json = try extractJSONObject(text)
@@ -573,11 +799,54 @@ enum AIService {
     static func expandWord(word: String, language: String) async throws -> WordEntry.AIExpansion {
         do {
             let text = try await callProvider(
-                prompt: "Provide linguistic context for \"\(word)\" in \(language). Return JSON only with keys: exampleSentence, etymology, synonyms.",
+                prompt: "Provide linguistic context for \"\(word)\" in \(language). Return JSON only.\n" +
+                "\(detailTemplateGuidance(for: language))\n" +
+                "Give one natural example sentence, 2-4 short example clauses or collocations, concise etymology, up to 6 synonyms, and grammar.\n" +
+                "Write grammar.headlineInfo and grammar.briefHint in concise learner-facing wording. Use short labels for grammar.paradigm and grammar.notes.\n" +
+                "\(briefHintGuidance(in: "the learner's explanation language"))\n" +
+                "Grammar shape: \(grammarOutputShapeDescription()). " +
+                "Output shape: {\"exampleSentence\":\"\",\"exampleClauses\":[],\"etymology\":\"\",\"synonyms\":[],\"grammar\":{...}}. " +
+                "Leave irrelevant string fields empty.",
                 jsonMode: true
             )
             let json = try extractJSONObject(text)
             return try JSONDecoder().decode(WordEntry.AIExpansion.self, from: Data(json.utf8))
+        } catch {
+            throw toServiceError(error, providerName: "AI provider")
+        }
+    }
+
+    static func refreshWordDetails(
+        word: String,
+        language: String,
+        learnerLocale: AppLocale,
+        proficiencyLevel: AppProficiencyLevel
+    ) async throws -> WordRefreshResult {
+        let learnerTranslationLanguage = learnerTranslationPromptLabel(for: learnerLocale)
+        let guidance = autoFillSentenceGuidance(for: proficiencyLevel)
+        let detailGuidance = detailTemplateGuidance(for: language)
+
+        do {
+            let text = try await callProvider(
+                prompt: "The learner studies \(language) and wants explanations in \(learnerTranslationLanguage). Return valid JSON only.\n" +
+                "\(guidance)\n" +
+                "\(detailGuidance)\n" +
+                "Word: \"\(word)\"\n" +
+                "Tasks:\n" +
+                "1) Give the best \(learnerTranslationLanguage) translation.\n" +
+                "2) Write one natural example sentence in \(language) using the word.\n" +
+                "3) Translate that sentence into \(learnerTranslationLanguage).\n" +
+                "4) Provide 2-4 short example clauses or collocations in \(language).\n" +
+                "5) Give concise etymology (or 'Unknown').\n" +
+                "6) Give up to 6 close synonyms in \(language).\n" +
+                "7) Fill grammar using the specialized language profile when available. Write grammar.headlineInfo and grammar.briefHint in \(learnerTranslationLanguage). Use short labels in \(learnerTranslationLanguage) for grammar.paradigm and grammar.notes.\n" +
+                "7a) \(briefHintGuidance(in: learnerTranslationLanguage))\n" +
+                "8) If \(language) is not one of the specialized grammar languages, keep grammar very brief and prefer grammar.briefHint.\n" +
+                "Output shape: {\"translation\":\"\",\"sampleUsage\":\"\",\"sampleUsageTranslation\":\"\",\"exampleSentence\":\"\",\"exampleClauses\":[],\"etymology\":\"\",\"synonyms\":[],\"grammar\":\(grammarOutputShapeDescription())}",
+                jsonMode: true
+            )
+            let json = try extractJSONObject(text)
+            return try JSONDecoder().decode(WordRefreshResult.self, from: Data(json.utf8))
         } catch {
             throw toServiceError(error, providerName: "AI provider")
         }

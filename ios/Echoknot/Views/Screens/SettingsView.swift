@@ -32,6 +32,8 @@ struct SettingsView: View {
     @State private var exportShareItem: ExportShareItem?
     @State private var showExportError = false
     @State private var showResetDialog = false
+    @State private var labTapCount = 0
+    @State private var labTapResetTask: Task<Void, Never>?
 
     var body: some View {
         ScrollView {
@@ -39,8 +41,9 @@ struct SettingsView: View {
                 Text(I18n.t(locale, "settings_title"))
                     .font(AppTheme.pageHeaderFont)
                     .tracking(0.4)
-
-                internalLabCard
+                    .onTapGesture {
+                        handleLabSecretTap()
+                    }
 
                 // ── Card 1: Learning (language + level) ──────────────────
                 learningCard
@@ -404,48 +407,6 @@ struct SettingsView: View {
         .flatCard()
     }
 
-    private var internalLabCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Text(I18n.t(locale, "settings_internal_lab_title"))
-                    .font(.headline)
-                Text("Internal")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .liquidPill(cornerRadius: 8)
-            }
-
-            Text(I18n.t(locale, "settings_internal_lab_body"))
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-
-            Button {
-                onOpenEchoLab()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkles.rectangle.stack.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(AppTheme.orange)
-                    Text(I18n.t(locale, "settings_internal_lab_open"))
-                        .font(.subheadline.weight(.semibold))
-                    Spacer(minLength: 6)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .foregroundStyle(AppTheme.textPrimary)
-                .liquidPill(cornerRadius: 12)
-            }
-            .buttonStyle(.plain)
-        }
-        .flatCard()
-    }
-
     // MARK: – Optional cards
 
     private var reliabilityCard: some View {
@@ -673,6 +634,22 @@ struct SettingsView: View {
             return
         }
         exportShareItem = ExportShareItem(url: fileURL)
+    }
+
+    private func handleLabSecretTap() {
+        labTapCount += 1
+        labTapResetTask?.cancel()
+        if labTapCount >= 7 {
+            labTapCount = 0
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            onOpenEchoLab()
+            return
+        }
+        labTapResetTask = Task {
+            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run { labTapCount = 0 }
+        }
     }
 }
 

@@ -70,9 +70,9 @@ enum AppThemeMode: String, Codable, CaseIterable, Sendable {
 
 struct AppSettings: Codable, Equatable, Sendable {
     /// Maximum number of AI auto-fill actions per day (bolt button in Add Knot).
-    static let dailyAutoFillLimit: Int = 20
+    static let dailyAutoFillLimit: Int = 30
     /// Maximum number of Echo generate actions per day.
-    static let dailyEchoLimit: Int = 6
+    static let dailyEchoLimit: Int = 10
 
     var targetLanguage: String
     var aiQuotaExceeded: Bool
@@ -93,6 +93,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     var dailyEchoCount: Int
     /// Local date string (yyyy-MM-dd) for the day the counters were last reset.
     var dailyAICallDate: String
+    /// Consecutive days the user captured at least one knot.
+    var streakCount: Int
+    /// Local date string (yyyy-MM-dd) for the last day a knot was captured.
+    var lastKnotDateString: String
 
     init(
         targetLanguage: String,
@@ -110,7 +114,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         echoSentenceLimit: Int,
         dailyAutoFillCount: Int = 0,
         dailyEchoCount: Int = 0,
-        dailyAICallDate: String = ""
+        dailyAICallDate: String = "",
+        streakCount: Int = 0,
+        lastKnotDateString: String = ""
     ) {
         self.targetLanguage = targetLanguage
         self.aiQuotaExceeded = aiQuotaExceeded
@@ -128,6 +134,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.dailyAutoFillCount = dailyAutoFillCount
         self.dailyEchoCount = dailyEchoCount
         self.dailyAICallDate = dailyAICallDate
+        self.streakCount = streakCount
+        self.lastKnotDateString = lastKnotDateString
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -147,6 +155,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         case dailyAutoFillCount
         case dailyEchoCount
         case dailyAICallDate
+        case streakCount
+        case lastKnotDateString
     }
 
     init(from decoder: Decoder) throws {
@@ -169,6 +179,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         dailyAutoFillCount = try container.decodeIfPresent(Int.self, forKey: .dailyAutoFillCount) ?? defaults.dailyAutoFillCount
         dailyEchoCount = try container.decodeIfPresent(Int.self, forKey: .dailyEchoCount) ?? defaults.dailyEchoCount
         dailyAICallDate = try container.decodeIfPresent(String.self, forKey: .dailyAICallDate) ?? defaults.dailyAICallDate
+        streakCount = try container.decodeIfPresent(Int.self, forKey: .streakCount) ?? defaults.streakCount
+        lastKnotDateString = try container.decodeIfPresent(String.self, forKey: .lastKnotDateString) ?? defaults.lastKnotDateString
     }
 
     static let `default` = AppSettings(
@@ -187,7 +199,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         echoSentenceLimit: 5,
         dailyAutoFillCount: 0,
         dailyEchoCount: 0,
-        dailyAICallDate: ""
+        dailyAICallDate: "",
+        streakCount: 0,
+        lastKnotDateString: ""
     )
 }
 

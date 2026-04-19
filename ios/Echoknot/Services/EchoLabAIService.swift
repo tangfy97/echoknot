@@ -144,17 +144,21 @@ enum EchoLabAIService {
         cefr: EchoLabCEFR,
         topic: String
     ) async throws -> [EchoLabSentence] {
-        let urlText = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: urlText), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme) else {
-            throw EchoLabServiceError(code: .invalidInput, message: "Please enter a valid article URL.")
-        }
-        let articleText = try await fetchArticleText(from: url)
+        let articleText = try await fetchArticleTextForURL(urlString: urlString)
         return try await mineFromText(
             sourceText: articleText,
             sentenceCount: sentenceCount,
             cefr: cefr,
             topic: topic
         )
+    }
+
+    static func fetchArticleTextForURL(urlString: String) async throws -> String {
+        let urlText = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: urlText), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme) else {
+            throw EchoLabServiceError(code: .invalidInput, message: "Please enter a valid article URL.")
+        }
+        return try await fetchArticleText(from: url)
     }
 
     static func transcribeAudio(fileURL: URL) async throws -> EchoLabTranscript {
@@ -199,6 +203,21 @@ enum EchoLabAIService {
         topic: String
     ) async throws -> (transcript: EchoLabTranscript, sentences: [EchoLabSentence]) {
         let transcript = try await transcribeAudio(fileURL: fileURL)
+        let sentences = try await extractLearningSentencesFromTranscript(
+            transcript,
+            sentenceCount: sentenceCount,
+            cefr: cefr,
+            topic: topic
+        )
+        return (transcript, sentences)
+    }
+
+    static func extractLearningSentencesFromTranscript(
+        _ transcript: EchoLabTranscript,
+        sentenceCount: Int,
+        cefr: EchoLabCEFR,
+        topic: String
+    ) async throws -> [EchoLabSentence] {
         guard !transcript.segments.isEmpty else {
             throw EchoLabServiceError(code: .upstream, message: "No sentence segments were returned from transcription.")
         }
@@ -236,7 +255,7 @@ enum EchoLabAIService {
             )
         }
 
-        return (transcript, mapped)
+        return mapped
     }
 
     static func wordInsight(

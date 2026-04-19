@@ -13,17 +13,28 @@ final class ViewSmokeTests: XCTestCase {
             sampleTranslation: "It is cozy here.",
             context: "At home with friends.",
             language: "Norwegian",
-            createdAt: 200
+            createdAt: 200,
+            grammar: WordGrammarInfo(
+                partOfSpeech: .adjective,
+                comparativeForm: "koseligere",
+                superlativeForm: "koseligst"
+            )
         ),
         TestFixtures.word(
             id: "2",
-            word: "gezellig",
-            translation: "cozy",
-            sample: "Het is gezellig hier.",
-            sampleTranslation: "It is cozy here.",
+            word: "tafel",
+            translation: "table",
+            sample: "De tafel staat bij het raam.",
+            sampleTranslation: "The table is by the window.",
             context: "In a cafe.",
             language: "Dutch",
-            createdAt: 100
+            createdAt: 100,
+            grammar: WordGrammarInfo(
+                partOfSpeech: .noun,
+                article: "de",
+                pluralForm: "tafels",
+                diminutiveForm: "tafeltje"
+            )
         )
     ]
 
@@ -50,6 +61,8 @@ final class ViewSmokeTests: XCTestCase {
             recentKnotsLimit: 1,
             allKnotsCollapsedLimit: 5,
             locale: .en,
+            streakCount: 3,
+            hasStreakToday: true,
             onDelete: { _ in },
             onExportKnots: { _ in nil }
         )
@@ -85,6 +98,16 @@ final class ViewSmokeTests: XCTestCase {
             onQuotaExceeded: {},
             initialStory: story,
             initialSelected: ["1"]
+        )
+        render(view)
+    }
+
+    @MainActor
+    func testKnotDictionaryViewRenders() {
+        let view = KnotDictionaryView(
+            vocab: sampleEntries,
+            locale: .en,
+            onDelete: { _ in }
         )
         render(view)
     }
@@ -159,6 +182,9 @@ final class ViewSmokeTests: XCTestCase {
         render(RootContainerView(controller: controller))
 
         controller.currentScreen = .echo
+        render(RootContainerView(controller: controller))
+
+        controller.currentScreen = .dictionary
         render(RootContainerView(controller: controller))
 
         controller.currentScreen = .settings

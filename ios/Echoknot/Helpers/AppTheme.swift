@@ -89,6 +89,42 @@ enum AppTheme {
         dark:  UIColor(red: 1.00, green: 0.88, blue: 0.70, alpha: 1)
     )
 
+    // MARK: – Part-of-speech accent colours (muted, readable in both modes)
+    static func posColor(for pos: WordPartOfSpeech?) -> Color {
+        switch pos {
+        case .noun:
+            return dynamicColor(
+                light: UIColor(red: 0.32, green: 0.47, blue: 0.70, alpha: 1),   // steel blue
+                dark:  UIColor(red: 0.48, green: 0.67, blue: 0.90, alpha: 1)
+            )
+        case .verb:
+            return dynamicColor(
+                light: UIColor(red: 0.76, green: 0.40, blue: 0.18, alpha: 1),   // warm amber
+                dark:  UIColor(red: 0.95, green: 0.62, blue: 0.36, alpha: 1)
+            )
+        case .adjective:
+            return dynamicColor(
+                light: UIColor(red: 0.28, green: 0.58, blue: 0.44, alpha: 1),   // sage green
+                dark:  UIColor(red: 0.44, green: 0.76, blue: 0.60, alpha: 1)
+            )
+        case .adverb:
+            return dynamicColor(
+                light: UIColor(red: 0.52, green: 0.38, blue: 0.72, alpha: 1),   // soft lavender
+                dark:  UIColor(red: 0.72, green: 0.58, blue: 0.90, alpha: 1)
+            )
+        case .phrase:
+            return dynamicColor(
+                light: UIColor(red: 0.68, green: 0.36, blue: 0.54, alpha: 1),   // dusty rose
+                dark:  UIColor(red: 0.86, green: 0.56, blue: 0.72, alpha: 1)
+            )
+        default:
+            return dynamicColor(
+                light: UIColor(red: 0.55, green: 0.52, blue: 0.48, alpha: 1),
+                dark:  UIColor(red: 0.68, green: 0.64, blue: 0.58, alpha: 1)
+            )
+        }
+    }
+
     private static func dynamicColor(light: UIColor, dark: UIColor) -> Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark ? dark : light
@@ -110,21 +146,23 @@ enum AppTheme {
 
 struct LiquidGlassCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     var cornerRadius: CGFloat = 16
 
     func body(content: Content) -> some View {
         content
             .padding(16)
             .background(
-                Group {
-                    let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    if reduceTransparency {
-                        shape.fill(AppTheme.cardBackground.opacity(colorScheme == .dark ? 1 : 0.95))
-                    } else {
-                        shape.fill(.ultraThinMaterial)
-                    }
-                }
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                AppTheme.cardBackground.opacity(colorScheme == .dark ? 0.94 : 0.98),
+                                AppTheme.cardBackground.opacity(colorScheme == .dark ? 0.82 : 0.90)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -137,31 +175,33 @@ struct LiquidGlassCardModifier: ViewModifier {
                         lineWidth: 1
                     )
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius - 1, style: .continuous)
-                    .stroke(AppTheme.glassStrokeInner, lineWidth: colorScheme == .dark ? 0.7 : 0.5)
-                    .blur(radius: 0.2)
+            .shadow(
+                color: AppTheme.glassShadow.opacity(colorScheme == .dark ? 0.82 : 0.60),
+                radius: colorScheme == .dark ? 10 : 6,
+                x: 0,
+                y: 3
             )
-            .shadow(color: AppTheme.glassShadow, radius: colorScheme == .dark ? 20 : 14, x: 0, y: 6)
     }
 }
 
 struct LiquidGlassPillModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     var cornerRadius: CGFloat = 12
 
     func body(content: Content) -> some View {
         content
             .background(
-                Group {
-                    let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    if reduceTransparency {
-                        shape.fill(AppTheme.cardBackground.opacity(colorScheme == .dark ? 1 : 0.95))
-                    } else {
-                        shape.fill(.ultraThinMaterial)
-                    }
-                }
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                AppTheme.cardBackground.opacity(colorScheme == .dark ? 0.90 : 0.96),
+                                AppTheme.cardBackground.opacity(colorScheme == .dark ? 0.78 : 0.86)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -174,15 +214,50 @@ struct LiquidGlassPillModifier: ViewModifier {
 
 /// Scales down gently on press — works on any Button.
 struct SpringyButtonStyle: ButtonStyle {
-    var pressScale: CGFloat = 0.94
+    var pressScale: CGFloat = 0.97
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? pressScale : 1.0)
             .animation(
-                .spring(response: 0.22, dampingFraction: 0.68),
+                .easeOut(duration: 0.08),
                 value: configuration.isPressed
             )
+    }
+}
+
+struct ShimmerModifier: ViewModifier {
+    @State private var phase: CGFloat = -1
+    var isActive: Bool
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content
+                .overlay(
+                    GeometryReader { geo in
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0),
+                                .init(color: Color.white.opacity(0.45), location: 0.4),
+                                .init(color: .clear, location: 0.8)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                        .frame(width: geo.size.width * 2)
+                        .offset(x: phase * geo.size.width * 2)
+                        .clipped()
+                    }
+                    .clipped()
+                )
+                .onAppear {
+                    withAnimation(.linear(duration: 1.1).repeatForever(autoreverses: false)) {
+                        phase = 1
+                    }
+                }
+        } else {
+            content
+        }
     }
 }
 
@@ -198,5 +273,9 @@ extension View {
     /// Applies a gentle spring press scale — use instead of .buttonStyle(.plain) on primary actions.
     func springyButton(pressScale: CGFloat = 0.94) -> some View {
         buttonStyle(SpringyButtonStyle(pressScale: pressScale))
+    }
+
+    func shimmer(isActive: Bool) -> some View {
+        modifier(ShimmerModifier(isActive: isActive))
     }
 }

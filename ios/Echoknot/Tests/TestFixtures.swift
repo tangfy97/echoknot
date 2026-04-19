@@ -11,7 +11,8 @@ enum TestFixtures {
         context: String? = nil,
         language: String = "Dutch",
         createdAt: Int64,
-        tags: [String] = []
+        tags: [String] = [],
+        grammar: WordGrammarInfo? = nil
     ) -> WordEntry {
         WordEntry(
             id: id,
@@ -23,6 +24,7 @@ enum TestFixtures {
             language: language,
             createdAt: createdAt,
             tags: tags,
+            grammar: grammar,
             aiExpansion: nil
         )
     }

@@ -19,11 +19,15 @@ struct DashboardView: View {
     var recentKnotsLimit: Int = 1
     var allKnotsCollapsedLimit: Int = 5
     let locale: AppLocale
+    let streakCount: Int
+    let hasStreakToday: Bool
     let onDelete: (String) -> Void
     let onExportKnots: (AppController.ExportFormat) -> URL?
     var onEdit: ((String, WordDraft) -> Void)? = nil
+    var onRefreshDetails: ((String) async throws -> WordEntry)? = nil
 
     @State private var groupBy: GroupBy = .date
+    @State private var showStreakInfo = false
     @State private var groupedRows: [(String, [WordEntry])] = []
     @State private var selectedEntry: WordEntry?
     @State private var deleteCandidateID: String?
@@ -160,28 +164,25 @@ struct DashboardView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(I18n.t(locale, "header_home_title"))
-                        .font(AppTheme.pageHeaderFont)
-                        .tracking(0.4)
-                    Text(I18n.t(locale, "header_home_subtitle", ["count": vocab.count]))
-                        .font(AppTheme.pageSubtitleFont)
-                        .foregroundStyle(AppTheme.textSecondary)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(I18n.t(locale, "header_home_title"))
+                                .font(AppTheme.pageHeaderFont)
+                                .tracking(0.4)
+                            Text(I18n.t(locale, "header_home_subtitle", ["count": vocab.count]))
+                                .font(AppTheme.pageSubtitleFont)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
+                        Spacer(minLength: 8)
+                        streakBadge
+                    }
                 }
 
                 if vocab.isEmpty {
-                    VStack(spacing: 10) {
-                        Image(systemName: "link")
-                            .font(.system(size: 30, weight: .medium))
-                            .foregroundStyle(AppTheme.textSecondary)
-                        Text(I18n.t(locale, "empty_knots"))
-                            .multilineTextAlignment(.center)
-                            .font(.subheadline)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 30)
-                    .flatCard()
+                    dashboardEmptyState
                 } else {
+                    knotOfDayCard
                     if showRecentPreview {
                         recentSection
                     }
@@ -197,14 +198,14 @@ struct DashboardView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
-        .simultaneousGesture(
-            TapGesture().onEnded {
-                focusedField = nil
-            },
-            including: .subviews
-        )
         .sheet(item: $selectedEntry) { entry in
-            KnotDetailSheet(entry: entry, locale: locale, onDelete: onDelete, onEdit: onEdit)
+            KnotDetailSheet(
+                entry: entry,
+                locale: locale,
+                onDelete: onDelete,
+                onEdit: onEdit,
+                onRefreshDetails: onRefreshDetails
+            )
         }
         .sheet(item: $exportShareItem) { item in
             DashboardShareSheet(activityItems: [item.url])
@@ -245,6 +246,157 @@ struct DashboardView: View {
             groupRecomputeTask?.cancel()
             groupRecomputeTask = nil
         }
+    }
+
+    // MARK: – Streak badge
+
+    @ViewBuilder
+    private var streakBadge: some View {
+        Button {
+            showStreakInfo = true
+        } label: {
+            if streakCount > 0 || hasStreakToday {
+                VStack(alignment: .trailing, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text("🔥")
+                            .font(.system(size: 16))
+                        Text(
+                            streakCount > 0
+                                ? I18n.t(locale, "streak_label", ["count": streakCount])
+                                : ""
+                        )
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.orangeStrong)
+                    }
+                    Text(
+                        hasStreakToday
+                            ? I18n.t(locale, "streak_today_done")
+                            : I18n.t(locale, "streak_today_goal")
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textSecondary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .liquidPill(cornerRadius: 12)
+            } else {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("🌱")
+                        .font(.system(size: 16))
+                    Text(I18n.t(locale, "streak_start"))
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .liquidPill(cornerRadius: 12)
+            }
+        }
+        .buttonStyle(SpringyButtonStyle(pressScale: 0.94))
+        .popover(isPresented: $showStreakInfo) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(I18n.t(locale, "streak_info_title"))
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Text(I18n.t(locale, "streak_info_body"))
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16)
+            .frame(maxWidth: 260)
+            .presentationCompactAdaptation(.popover)
+        }
+    }
+
+    // MARK: – Knot of the Day
+
+    @ViewBuilder
+    private var knotOfDayCard: some View {
+        if let knot = knotOfDay {
+            Button {
+                selectedEntry = knot
+            } label: {
+                HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 6) {
+                            Text(I18n.t(locale, "knot_of_day_title").uppercased())
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(AppTheme.orange.opacity(0.80))
+                            Spacer(minLength: 0)
+                            Text(UIHelpers.learningLanguageLabel(knot.language, locale: locale))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(.ultraThinMaterial, in: Capsule(style: .continuous))
+                        }
+
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(knot.word)
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(AppTheme.orange)
+                                .lineLimit(1)
+                            Text(knot.translation)
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.textPrimary.opacity(0.82))
+                                .lineLimit(1)
+                        }
+
+                        if let sample = knot.sampleUsage, !sample.isEmpty {
+                            Text(UIHelpers.highlightedSampleSentence(sample, knot: knot.word))
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .lineLimit(2)
+                        }
+                    }
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary.opacity(0.50))
+                }
+            }
+            .buttonStyle(SpringyButtonStyle(pressScale: 0.98))
+            .flatCard()
+        }
+    }
+
+    private var knotOfDay: WordEntry? {
+        guard !vocab.isEmpty else { return nil }
+        let calendar = Calendar.current
+        let dayOfYear = calendar.ordinality(of: .day, in: .year, for: Date()) ?? 1
+        let index = dayOfYear % vocab.count
+        return vocab[index]
+    }
+
+    // MARK: – Empty state
+
+    private var dashboardEmptyState: some View {
+        VStack(spacing: 16) {
+            ZStack {
+                Circle()
+                    .fill(AppTheme.orange.opacity(0.08))
+                    .frame(width: 80, height: 80)
+                Image(systemName: "character.book.closed")
+                    .font(.system(size: 32, weight: .medium))
+                    .foregroundStyle(AppTheme.orange.opacity(0.60))
+            }
+            VStack(spacing: 6) {
+                Text(I18n.t(locale, "empty_knots"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .multilineTextAlignment(.center)
+                Text(I18n.t(locale, "walkthrough_body_1"))
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 36)
+        .padding(.horizontal, 12)
+        .flatCard()
     }
 
     private var recentSection: some View {

@@ -23,3 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 ios/Echoknot/Config/LocalSecrets.xcconfig
+
+# Xcode user-specific state
+*.xcuserstate
+xcuserdata/
+
+# Claude AI worktrees
+.claude/worktrees/

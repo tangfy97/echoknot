@@ -18,11 +18,7 @@ struct EchoLabView: View {
     let onDeleteLibraryItem: (String) -> Void
     let onBack: () -> Void
 
-    @State private var enteredAccessCode = ""
-    @State private var configuredAccessCode = EchoLabAIService.configuredAccessCode()
-    @State private var isInvalidCode = false
     @State private var isUnlocked = EchoLabSessionState.isUnlocked
-    @FocusState private var accessCodeFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -39,26 +35,16 @@ struct EchoLabView: View {
                     onDeleteLibraryItem: onDeleteLibraryItem
                 )
             } else {
-                gateCard
+                EchoLabAccessGate(locale: locale) {
+                    isUnlocked = true
+                    EchoLabSessionState.isUnlocked = true
+                }
                 Spacer(minLength: 0)
             }
         }
         .padding(.horizontal, 16)
         .padding(.top, 14)
         .padding(.bottom, 20)
-        .onAppear {
-            configuredAccessCode = EchoLabAIService.configuredAccessCode()
-        }
-    }
-
-    private var accessErrorText: String? {
-        if configuredAccessCode == nil {
-            return I18n.t(locale, "echo_lab_code_not_configured")
-        }
-        if isInvalidCode {
-            return I18n.t(locale, "echo_lab_code_invalid")
-        }
-        return nil
     }
 
     private var header: some View {
@@ -98,34 +84,48 @@ struct EchoLabView: View {
         }
     }
 
-    private var gateCard: some View {
+}
+
+private struct EchoLabAccessGate: View {
+    let locale: AppLocale
+    let onUnlock: () -> Void
+
+    @State private var enteredAccessCode = ""
+    @State private var configuredAccessCode = EchoLabAIService.configuredAccessCode()
+    @State private var isInvalidCode = false
+    @State private var shouldFocusInput = true
+
+    private var accessErrorText: String? {
+        if configuredAccessCode == nil {
+            return I18n.t(locale, "echo_lab_code_not_configured")
+        }
+        if isInvalidCode {
+            return I18n.t(locale, "echo_lab_code_invalid")
+        }
+        return nil
+    }
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(I18n.t(locale, "echo_lab_gate_title"))
                 .font(.headline)
+
             Text(I18n.t(locale, "echo_lab_gate_body"))
                 .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)
 
             HStack(spacing: 8) {
-                TextField(I18n.t(locale, "echo_lab_access_code"), text: $enteredAccessCode)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled(true)
-                .keyboardType(.asciiCapable)
-                .textContentType(.oneTimeCode)
-                .submitLabel(.go)
-                .focused($accessCodeFocused)
-                .onSubmit {
-                    unlockEchoLab()
-                }
-                .onChange(of: enteredAccessCode) { _, _ in
-                    if isInvalidCode {
-                        isInvalidCode = false
-                    }
-                }
-                .privacySensitive()
+                EchoLabAccessCodeField(
+                    placeholder: I18n.t(locale, "echo_lab_access_code"),
+                    text: $enteredAccessCode,
+                    isFirstResponder: $shouldFocusInput,
+                    onSubmit: unlockEchoLab
+                )
+                .frame(height: 36)
 
                 Button {
                     pasteFromClipboard(into: &enteredAccessCode)
+                    shouldFocusInput = true
                 } label: {
                     Image(systemName: "doc.on.clipboard")
                         .font(.subheadline.weight(.semibold))
@@ -138,7 +138,18 @@ struct EchoLabView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .liquidPill(cornerRadius: 10)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(AppTheme.cardBackground.opacity(0.92))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(AppTheme.glassPillStroke, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+            .onTapGesture {
+                shouldFocusInput = true
+            }
 
             if let accessErrorText {
                 Text(accessErrorText)
@@ -162,10 +173,22 @@ struct EchoLabView: View {
                 enteredAccessCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             )
         }
-        .flatCard()
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(AppTheme.cardBackground.opacity(0.94))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(AppTheme.cardBorder, lineWidth: 1)
+        )
         .onAppear {
-            DispatchQueue.main.async {
-                accessCodeFocused = true
+            configuredAccessCode = EchoLabAIService.configuredAccessCode()
+            shouldFocusInput = true
+        }
+        .onChange(of: enteredAccessCode) { _, _ in
+            if isInvalidCode {
+                isInvalidCode = false
             }
         }
     }
@@ -175,18 +198,19 @@ struct EchoLabView: View {
             return
         }
 
-        if enteredAccessCode.trimmingCharacters(in: .whitespacesAndNewlines) == configuredAccessCode {
+        let entered = enteredAccessCode.trimmingCharacters(in: .whitespacesAndNewlines)
+        let expected = configuredAccessCode.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !entered.isEmpty, entered.localizedCaseInsensitiveCompare(expected) == .orderedSame {
             isInvalidCode = false
             enteredAccessCode = ""
-            accessCodeFocused = false
-            isUnlocked = true
-            EchoLabSessionState.isUnlocked = true
+            shouldFocusInput = false
             dismissKeyboard()
+            onUnlock()
             return
         }
 
         isInvalidCode = true
-        accessCodeFocused = true
+        shouldFocusInput = true
     }
 
     private func pasteFromClipboard(into value: inout String) {
@@ -206,6 +230,76 @@ struct EchoLabView: View {
     }
 }
 
+private struct EchoLabAccessCodeField: UIViewRepresentable {
+    let placeholder: String
+    @Binding var text: String
+    @Binding var isFirstResponder: Bool
+    let onSubmit: () -> Void
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField(frame: .zero)
+        field.borderStyle = .none
+        field.placeholder = placeholder
+        field.autocorrectionType = .no
+        field.autocapitalizationType = .none
+        field.keyboardType = .default
+        field.returnKeyType = .go
+        field.clearButtonMode = .whileEditing
+        field.textColor = UIColor(AppTheme.textPrimary)
+        field.tintColor = UIColor(AppTheme.orange)
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.textChanged(_:)), for: .editingChanged)
+        return field
+    }
+
+    func updateUIView(_ uiView: UITextField, context: Context) {
+        if uiView.text != text {
+            uiView.text = text
+        }
+
+        if isFirstResponder {
+            if !uiView.isFirstResponder {
+                uiView.becomeFirstResponder()
+            }
+        } else if uiView.isFirstResponder {
+            uiView.resignFirstResponder()
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(text: $text, isFirstResponder: $isFirstResponder, onSubmit: onSubmit)
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        @Binding private var text: String
+        @Binding private var isFirstResponder: Bool
+        private let onSubmit: () -> Void
+
+        init(text: Binding<String>, isFirstResponder: Binding<Bool>, onSubmit: @escaping () -> Void) {
+            _text = text
+            _isFirstResponder = isFirstResponder
+            self.onSubmit = onSubmit
+        }
+
+        @objc func textChanged(_ sender: UITextField) {
+            text = sender.text ?? ""
+        }
+
+        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+            onSubmit()
+            return true
+        }
+
+        func textFieldDidBeginEditing(_ textField: UITextField) {
+            isFirstResponder = true
+        }
+
+        func textFieldDidEndEditing(_ textField: UITextField) {
+            isFirstResponder = false
+        }
+    }
+}
+
 private struct EchoLabUnlockedWorkspace: View {
     private enum SourceMode: String, CaseIterable, Identifiable {
         case text
@@ -219,6 +313,44 @@ private struct EchoLabUnlockedWorkspace: View {
         case topic
         case text
         case url
+    }
+
+    private enum GenerationStage: Equatable {
+        case preparing
+        case scrapingWebsite
+        case transcribingAudio
+        case extractingSentences
+        case finalizing
+
+        var progress: Double {
+            switch self {
+            case .preparing:
+                return 0.08
+            case .scrapingWebsite:
+                return 0.26
+            case .transcribingAudio:
+                return 0.44
+            case .extractingSentences:
+                return 0.74
+            case .finalizing:
+                return 0.95
+            }
+        }
+
+        var labelKey: String {
+            switch self {
+            case .preparing:
+                return "echo_lab_status_preparing"
+            case .scrapingWebsite:
+                return "echo_lab_status_scraping"
+            case .transcribingAudio:
+                return "echo_lab_status_transcribing"
+            case .extractingSentences:
+                return "echo_lab_status_extracting"
+            case .finalizing:
+                return "echo_lab_status_finalizing"
+            }
+        }
     }
 
     private struct WordPopoverState: Identifiable {
@@ -258,6 +390,8 @@ private struct EchoLabUnlockedWorkspace: View {
     @State private var showAudioPicker = false
 
     @State private var loading = false
+    @State private var generateTask: Task<Void, Never>?
+    @State private var generationStage: GenerationStage?
     @State private var errorMessage: String?
     @State private var transcriptPreview = ""
     @State private var latestSentences: [EchoLabSentence] = []
@@ -370,6 +504,8 @@ private struct EchoLabUnlockedWorkspace: View {
             }
         }
         .onDisappear {
+            generateTask?.cancel()
+            generateTask = nil
             insightTask?.cancel()
             wordPreviewSpeaker.stop()
             playback.stop()
@@ -504,8 +640,18 @@ private struct EchoLabUnlockedWorkspace: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            if let generationStage {
+                generationStatusRow(stage: generationStage)
+            }
+
             Button {
-                Task { await generateSentences() }
+                guard generateTask == nil else { return }
+                generateTask = Task {
+                    await generateSentences()
+                    await MainActor.run {
+                        generateTask = nil
+                    }
+                }
             } label: {
                 HStack(spacing: 9) {
                     if loading {
@@ -521,9 +667,38 @@ private struct EchoLabUnlockedWorkspace: View {
                 .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             .buttonStyle(SpringyButtonStyle(pressScale: 0.96))
-            .disabled(loading)
+            .disabled(loading || generateTask != nil)
         }
         .flatCard()
+    }
+
+    @ViewBuilder
+    private func generationStatusRow(stage: GenerationStage) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(I18n.t(locale, "echo_lab_status_title"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Spacer(minLength: 8)
+                Text(I18n.t(locale, stage.labelKey))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+
+            ProgressView(value: stage.progress, total: 1.0)
+                .tint(AppTheme.orange)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(AppTheme.cardBackground.opacity(0.92))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(AppTheme.glassStrokeSoft, lineWidth: 1)
+        )
+        .transition(.opacity)
     }
 
     private var transcriptCard: some View {
@@ -1153,17 +1328,23 @@ private struct EchoLabUnlockedWorkspace: View {
     }
 
     private func generateSentences() async {
+        if Task.isCancelled { return }
         dismissKeyboard()
         loading = true
+        generationStage = .preparing
         errorMessage = nil
         playback.stop()
-        defer { loading = false }
+        defer {
+            loading = false
+            generationStage = nil
+        }
 
         do {
             let sentences: [EchoLabSentence]
 
             switch mode {
             case .text:
+                generationStage = .extractingSentences
                 sentences = try await EchoLabAIService.mineFromText(
                     sourceText: textInput,
                     sentenceCount: sentenceCount,
@@ -1173,8 +1354,11 @@ private struct EchoLabUnlockedWorkspace: View {
                 transcriptPreview = ""
                 latestAudioSourceURL = nil
             case .url:
-                sentences = try await EchoLabAIService.mineFromURL(
-                    urlString: urlInput,
+                generationStage = .scrapingWebsite
+                let articleText = try await EchoLabAIService.fetchArticleTextForURL(urlString: urlInput)
+                generationStage = .extractingSentences
+                sentences = try await EchoLabAIService.mineFromText(
+                    sourceText: articleText,
                     sentenceCount: sentenceCount,
                     cefr: cefr,
                     topic: topic
@@ -1185,17 +1369,20 @@ private struct EchoLabUnlockedWorkspace: View {
                 guard let selectedAudioURL else {
                     throw EchoLabServiceError(code: .invalidInput, message: I18n.t(locale, "echo_lab_pick_audio_required"))
                 }
-                let result = try await EchoLabAIService.mineFromAudio(
-                    fileURL: selectedAudioURL,
+                generationStage = .transcribingAudio
+                let transcript = try await EchoLabAIService.transcribeAudio(fileURL: selectedAudioURL)
+                transcriptPreview = transcript.transcript
+                latestAudioSourceURL = selectedAudioURL
+                generationStage = .extractingSentences
+                sentences = try await EchoLabAIService.extractLearningSentencesFromTranscript(
+                    transcript,
                     sentenceCount: sentenceCount,
                     cefr: cefr,
                     topic: topic
                 )
-                sentences = result.sentences
-                transcriptPreview = result.transcript.transcript
-                latestAudioSourceURL = selectedAudioURL
             }
 
+            generationStage = .finalizing
             let cleanedSentences = sentences.compactMap { $0.normalizedForLearning() }
             latestSentences = cleanedSentences
             revealedTranslations = Set(cleanedSentences.map(\.id))
@@ -1220,6 +1407,8 @@ private struct EchoLabUnlockedWorkspace: View {
                 )
                 onSaveRun(run)
             }
+        } catch is CancellationError {
+            // Screen/navigation cancel should not show an error state.
         } catch let error as EchoLabServiceError {
             errorMessage = error.message
         } catch {
@@ -1325,39 +1514,58 @@ private enum SentenceDisplayPart: Identifiable, Equatable {
     }
 }
 
+private final class SentenceDisplayPartsBox: NSObject {
+    let parts: [SentenceDisplayPart]
+
+    init(parts: [SentenceDisplayPart]) {
+        self.parts = parts
+    }
+}
+
 private enum SentenceWordTokenizer {
+    private static let displayPartsCache = NSCache<NSString, SentenceDisplayPartsBox>()
+
     static func displayParts(in sentence: String) -> [SentenceDisplayPart] {
         let cleaned = normalized(sentence)
         guard !cleaned.isEmpty else { return [] }
 
-        let wordTokens = tokensWithRanges(in: cleaned)
-        guard !wordTokens.isEmpty else {
-            return [.separator(id: "sep-0", text: cleaned)]
+        let cacheKey = cleaned as NSString
+        if let cached = displayPartsCache.object(forKey: cacheKey) {
+            return cached.parts
         }
 
-        var parts: [SentenceDisplayPart] = []
-        var cursor = cleaned.startIndex
+        let wordTokens = tokensWithRanges(in: cleaned)
+        let parts: [SentenceDisplayPart]
+        if wordTokens.isEmpty {
+            parts = [.separator(id: "sep-0", text: cleaned)]
+        } else {
+            var builtParts: [SentenceDisplayPart] = []
+            var cursor = cleaned.startIndex
 
-        for item in wordTokens {
-            if cursor < item.range.lowerBound {
-                let separator = String(cleaned[cursor..<item.range.lowerBound])
-                if !separator.isEmpty {
+            for item in wordTokens {
+                if cursor < item.range.lowerBound {
+                    let separator = String(cleaned[cursor..<item.range.lowerBound])
+                    if !separator.isEmpty {
+                        let offset = cursor.utf16Offset(in: cleaned)
+                        builtParts.append(.separator(id: "\(offset)", text: separator))
+                    }
+                }
+                builtParts.append(.word(item.token))
+                cursor = item.range.upperBound
+            }
+
+            if cursor < cleaned.endIndex {
+                let trailing = String(cleaned[cursor..<cleaned.endIndex])
+                if !trailing.isEmpty {
                     let offset = cursor.utf16Offset(in: cleaned)
-                    parts.append(.separator(id: "\(offset)", text: separator))
+                    builtParts.append(.separator(id: "\(offset)", text: trailing))
                 }
             }
-            parts.append(.word(item.token))
-            cursor = item.range.upperBound
+
+            parts = builtParts
         }
 
-        if cursor < cleaned.endIndex {
-            let trailing = String(cleaned[cursor..<cleaned.endIndex])
-            if !trailing.isEmpty {
-                let offset = cursor.utf16Offset(in: cleaned)
-                parts.append(.separator(id: "\(offset)", text: trailing))
-            }
-        }
-
+        displayPartsCache.setObject(SentenceDisplayPartsBox(parts: parts), forKey: cacheKey)
         return parts
     }
 
@@ -1492,6 +1700,7 @@ private struct WrappingWordLayoutEngine: Layout {
 @MainActor
 private final class EchoLabWordPreviewSpeaker: NSObject, ObservableObject, @preconcurrency AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
+    private lazy var cachedPreferredDutchVoice = selectPreferredDutchVoice()
 
     override init() {
         super.init()
@@ -1535,6 +1744,10 @@ private final class EchoLabWordPreviewSpeaker: NSObject, ObservableObject, @prec
     }
 
     private func preferredDutchVoice() -> AVSpeechSynthesisVoice? {
+        cachedPreferredDutchVoice
+    }
+
+    private func selectPreferredDutchVoice() -> AVSpeechSynthesisVoice? {
         let dutchVoices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("nl") }
         guard !dutchVoices.isEmpty else { return AVSpeechSynthesisVoice(language: "nl-NL") }
         return dutchVoices.max(by: { rank(for: $0) < rank(for: $1) })
@@ -1577,6 +1790,7 @@ private final class EchoLabPlaybackCoordinator: NSObject, ObservableObject, @pre
     @Published var infoMessage: String?
 
     private let synthesizer = AVSpeechSynthesizer()
+    private lazy var cachedPreferredDutchVoice = selectPreferredDutchVoice()
     private var audioPlayer: AVAudioPlayer?
     private var clipStopTask: DispatchWorkItem?
     private var queuedUtterances: [AVSpeechUtterance] = []
@@ -1867,6 +2081,10 @@ private final class EchoLabPlaybackCoordinator: NSObject, ObservableObject, @pre
     }
 
     private func preferredDutchVoice() -> AVSpeechSynthesisVoice? {
+        cachedPreferredDutchVoice
+    }
+
+    private func selectPreferredDutchVoice() -> AVSpeechSynthesisVoice? {
         let dutchVoices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("nl") }
         guard !dutchVoices.isEmpty else { return nil }
         return dutchVoices.max(by: { rank(for: $0) < rank(for: $1) })

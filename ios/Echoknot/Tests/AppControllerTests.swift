@@ -50,11 +50,38 @@ final class AppControllerTests: XCTestCase {
         expandWord: @escaping @Sendable (_ word: String, _ language: String) async throws -> WordEntry.AIExpansion = { _, _ in
             WordEntry.AIExpansion(exampleSentence: "Example", etymology: "Root", synonyms: ["alt"])
         },
+        autoFillWord: @escaping @Sendable (_ word: String, _ language: String, _ locale: AppLocale, _ proficiencyLevel: AppProficiencyLevel) async throws -> AutoFillResult = { _, _, _, _ in
+            AutoFillResult(
+                translation: "cozy",
+                sampleUsage: "Example usage",
+                sampleUsageTranslation: "Example usage translation",
+                etymology: "Unknown",
+                synonyms: ["alt"],
+                grammar: nil
+            )
+        },
+        refreshWordDetails: @escaping @Sendable (_ word: String, _ language: String, _ locale: AppLocale, _ proficiencyLevel: AppProficiencyLevel) async throws -> WordRefreshResult = { _, _, _, _ in
+            WordRefreshResult(
+                translation: "cozy",
+                sampleUsage: "Example usage",
+                sampleUsageTranslation: "Example usage translation",
+                etymology: "Unknown",
+                synonyms: ["alt"],
+                grammar: nil,
+                exampleSentence: "Example sentence",
+                exampleClauses: ["Example clause"]
+            )
+        },
         isQuotaExceededError: @escaping @Sendable (_ error: Error) -> Bool = { error in
             (error as? AIServiceError)?.code == .quotaExceeded
         }
     ) -> AIClient {
-        AIClient(expandWord: expandWord, isQuotaExceededError: isQuotaExceededError)
+        AIClient(
+            expandWord: expandWord,
+            autoFillWord: autoFillWord,
+            refreshWordDetails: refreshWordDetails,
+            isQuotaExceededError: isQuotaExceededError
+        )
     }
 
     @MainActor
@@ -214,6 +241,93 @@ final class AppControllerTests: XCTestCase {
         }
 
         XCTAssertTrue(controller.settings.aiQuotaExceeded)
+    }
+
+    @MainActor
+    func testRefreshWordDetailsUpdatesStoredFields() async throws {
+        let store = MockStateStore(loadStateResult: .default)
+        let entry = TestFixtures.word(
+            id: "w1",
+            word: "tafel",
+            translation: "old table",
+            sample: nil,
+            sampleTranslation: nil,
+            context: "Cafe",
+            language: "Dutch",
+            createdAt: 100
+        )
+        let controller = AppController(
+            stateStore: store,
+            aiClient: makeAIClient(
+                refreshWordDetails: { _, _, _, _ in
+                    WordRefreshResult(
+                        translation: "table",
+                        sampleUsage: "De tafel staat bij het raam.",
+                        sampleUsageTranslation: "The table is by the window.",
+                        etymology: "Middle Dutch",
+                        synonyms: ["bureau"],
+                        grammar: WordGrammarInfo(
+                            partOfSpeech: .noun,
+                            article: "de",
+                            pluralForm: "tafels",
+                            diminutiveForm: "tafeltje",
+                            paradigm: [
+                                WordInfoField(label: "singular", value: "tafel"),
+                                WordInfoField(label: "plural", value: "tafels")
+                            ]
+                        ),
+                        exampleSentence: "De tafel staat klaar.",
+                        exampleClauses: ["aan tafel", "onder de tafel"]
+                    )
+                }
+            ),
+            initialState: TestFixtures.state(vocab: [entry])
+        )
+
+        let refreshed = try await controller.refreshWordDetails("w1")
+
+        XCTAssertEqual(refreshed.translation, "table")
+        XCTAssertEqual(refreshed.sampleUsage, "De tafel staat bij het raam.")
+        XCTAssertEqual(refreshed.effectiveGrammar?.article, "de")
+        XCTAssertEqual(refreshed.effectiveGrammar?.diminutiveForm, "tafeltje")
+        XCTAssertEqual(refreshed.aiExpansion?.exampleClauses, ["aan tafel", "onder de tafel"])
+        XCTAssertEqual(controller.vocab.first?.translation, "table")
+        XCTAssertEqual(controller.settings.dailyAutoFillCount, 1)
+    }
+
+    @MainActor
+    func testRefreshWordBookRefreshesEntriesSequentially() async throws {
+        let store = MockStateStore(loadStateResult: .default)
+        let first = TestFixtures.word(id: "w1", word: "tafel", translation: "old table", language: "Dutch", createdAt: 200)
+        let second = TestFixtures.word(id: "w2", word: "lopen", translation: "old walk", language: "Dutch", createdAt: 100)
+
+        let controller = AppController(
+            stateStore: store,
+            aiClient: makeAIClient(
+                refreshWordDetails: { word, _, _, _ in
+                    WordRefreshResult(
+                        translation: word == "tafel" ? "table" : "walk",
+                        sampleUsage: "\(word) usage",
+                        sampleUsageTranslation: "\(word) usage translation",
+                        etymology: "Unknown",
+                        synonyms: [],
+                        grammar: word == "tafel"
+                            ? WordGrammarInfo(partOfSpeech: .noun, article: "de", pluralForm: "tafels")
+                            : WordGrammarInfo(partOfSpeech: .verb, presentForm: "loopt", pastForm: "liep", pastParticiple: "gelopen"),
+                        exampleSentence: "\(word) sentence",
+                        exampleClauses: []
+                    )
+                }
+            ),
+            initialState: TestFixtures.state(vocab: [first, second])
+        )
+
+        let refreshedCount = try await controller.refreshWordBook()
+
+        XCTAssertEqual(refreshedCount, 2)
+        XCTAssertEqual(controller.vocab.first(where: { $0.id == "w1" })?.translation, "table")
+        XCTAssertEqual(controller.vocab.first(where: { $0.id == "w2" })?.translation, "walk")
+        XCTAssertEqual(controller.settings.dailyAutoFillCount, 2)
     }
 
     @MainActor

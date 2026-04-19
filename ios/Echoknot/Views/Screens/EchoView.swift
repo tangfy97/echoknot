@@ -527,12 +527,6 @@ struct EchoView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
-        .simultaneousGesture(
-            TapGesture().onEnded {
-                focusedField = nil
-            },
-            including: .subviews
-        )
         .onAppear {
             rebuildCaches()
             if activeEcho == nil {

@@ -45,13 +45,22 @@ struct KnotTieSymbol: View {
 
     var body: some View {
         ZStack {
-            if shouldUseLiquidGlass {
-                RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            } else {
-                RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
-                    .fill(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.62))
-            }
+            RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: shouldUseLiquidGlass
+                            ? [
+                                AppTheme.cardBackground.opacity(colorScheme == .dark ? 0.88 : 0.96),
+                                AppTheme.cardBackground.opacity(colorScheme == .dark ? 0.74 : 0.84)
+                            ]
+                            : [
+                                Color.white.opacity(colorScheme == .dark ? 0.18 : 0.68),
+                                Color.white.opacity(colorScheme == .dark ? 0.14 : 0.54)
+                            ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
 
             RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
                 .stroke(
@@ -69,7 +78,6 @@ struct KnotTieSymbol: View {
             Text("∞")
                 .font(.system(size: size * 0.96, weight: .semibold, design: .rounded))
                 .foregroundStyle(colorScheme == .dark ? AppTheme.orange : color)
-                .shadow(color: (colorScheme == .dark ? AppTheme.orange : color).opacity(colorScheme == .dark ? 0.38 : 0.18), radius: 1.4, x: 0, y: 0.8)
         }
         .overlay(alignment: .top) {
             if shouldUseLiquidGlass {

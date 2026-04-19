@@ -13,7 +13,8 @@ enum AddWordDraftEngine {
         sampleUsageTranslation: String,
         context: String,
         language: String,
-        tags: [String] = []
+        tags: [String] = [],
+        grammar: WordGrammarInfo? = nil
     ) -> WordDraft? {
         guard canCapture(word: word, translation: translation, isAutoFilling: isAutoFilling) else { return nil }
 
@@ -24,7 +25,8 @@ enum AddWordDraftEngine {
             sampleUsageTranslation: sampleUsageTranslation,
             context: context,
             language: language,
-            tags: tags.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            tags: tags.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty },
+            grammar: grammar?.normalized(for: language)
         )
     }
 

@@ -60,8 +60,8 @@ Recent performance updates:
 ### Free-plan AI limits (current behavior)
 
 - Daily limits are enforced in `Models/AppSettings.swift`:
-  - `dailyAutoFillLimit = 20`
-  - `dailyEchoLimit = 6`
+  - `dailyAutoFillLimit = 30`
+  - `dailyEchoLimit = 10`
 - Daily counters are persisted in settings state:
   - `dailyAutoFillCount`
   - `dailyEchoCount`
@@ -127,21 +127,28 @@ GROQ_API_KEY = <your-groq-key>
 GROQ_MODEL = llama-3.1-8b-instant
 ```
 
-Alibaba Cloud Qwen (China-friendly):
+Alibaba Cloud Qwen (single-provider setup, works with regional endpoints such as Beijing or Frankfurt):
 
 ```xcconfig
 AI_PROVIDER = qwen
 QWEN_API_KEY = <your-dashscope-key>
 QWEN_MODEL = qwen3.5-plus
+QWEN_BASE_URL = https://<WorkspaceId>.eu-central-1.maas.aliyuncs.com/compatible-mode/v1
+```
+
+For mainland-only deployment, use:
+
+```xcconfig
 QWEN_BASE_URL = https://dashscope.aliyuncs.com/compatible-mode/v1
 ```
 
 Optional: set `QWEN_CHAT_COMPLETIONS_URL` to override the full endpoint directly.
 
-Provider gating rule:
-- If `AI_PROVIDER = qwen`, the app uses Qwen only when the detected public IP country is `CN`.
-- If IP is not in China, it automatically falls back to Groq.
-- For testing only, you can set `AI_IP_COUNTRY_CODE_OVERRIDE = CN` (or `US`).
+Provider selection rule:
+- If `AI_PROVIDER = qwen`, the app uses Qwen for all users.
+- If `AI_PROVIDER = groq`, the app uses Groq as primary.
+- If `AI_PROVIDER = auto`, the app prefers Qwen when only Qwen credentials are configured; otherwise it keeps Groq as primary.
+- For testing only, you can still set `AI_IP_COUNTRY_CODE_OVERRIDE = CN` (or `US`).
 
 Runtime fallback rule (outside China):
 - Primary provider is Groq.
