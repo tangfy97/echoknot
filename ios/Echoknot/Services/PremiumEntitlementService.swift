@@ -98,7 +98,10 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
     }
 
     func presentOfferCodeRedemptionSheet() {
-        SKPaymentQueue.default().presentCodeRedemptionSheet()
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }) else { return }
+        Task { try? await AppStore.presentOfferCodeRedeemSheet(in: scene) }
     }
 
     @discardableResult

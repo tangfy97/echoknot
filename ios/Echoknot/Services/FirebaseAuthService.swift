@@ -100,27 +100,9 @@ final class FirebaseAuthService: NSObject, AppAuthServing {
 
     private static func randomNonceString(length: Int = 32) -> String {
         precondition(length > 0)
-        let charset = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
-        var result = ""
-        var remainingLength = length
-
-        while remainingLength > 0 {
-            var randomBytes = [UInt8](repeating: 0, count: 16)
-            let status = SecRandomCopyBytes(kSecRandomDefault, randomBytes.count, &randomBytes)
-            if status != errSecSuccess {
-                fatalError("Unable to generate nonce. SecRandomCopyBytes failed with OSStatus \(status)")
-            }
-
-            randomBytes.forEach { byte in
-                guard remainingLength > 0 else { return }
-                if byte < charset.count {
-                    result.append(charset[Int(byte)])
-                    remainingLength -= 1
-                }
-            }
-        }
-
-        return result
+        let charset = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-._")
+        var rng = SystemRandomNumberGenerator()
+        return String((0..<length).map { _ in charset.randomElement(using: &rng)! })
     }
 }
 
@@ -156,12 +138,10 @@ private final class AppleAuthorizationCoordinator: NSObject, ASAuthorizationCont
     }
 
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        guard let scene = UIApplication.shared.connectedScenes
+        UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive }),
-              let window = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first else {
-            return ASPresentationAnchor()
-        }
-        return window
+            .first(where: { $0.activationState == .foregroundActive })
+            .flatMap({ $0.keyWindow })
+            ?? ASPresentationAnchor()
     }
 }

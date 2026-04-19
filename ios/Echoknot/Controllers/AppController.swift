@@ -49,6 +49,8 @@ final class AppController {
     @ObservationIgnored
     private var initialized = false
     @ObservationIgnored
+    private var hasHydrated = false
+    @ObservationIgnored
     private var hasStartedLoading = false
     @ObservationIgnored
     private var hasStartedObservingAuth = false
@@ -180,6 +182,8 @@ final class AppController {
                         syncNow()
                     }
                 }
+            } catch PremiumEntitlementError.purchaseCancelled {
+                await MainActor.run { isPremiumActionInFlight = false }
             } catch {
                 await MainActor.run {
                     premiumAccessState = .error(error.localizedDescription)
@@ -203,6 +207,8 @@ final class AppController {
                         syncNow()
                     }
                 }
+            } catch PremiumEntitlementError.purchaseCancelled {
+                await MainActor.run { isPremiumActionInFlight = false }
             } catch {
                 await MainActor.run {
                     premiumAccessState = .error(error.localizedDescription)
@@ -234,22 +240,24 @@ final class AppController {
 
     // MARK: – Daily AI quota
 
-    /// Today's date as a "yyyy-MM-dd" string in the device's local timezone.
-    private static func todayDateString() -> String {
+    private static let cloudSyncDebounceNs: UInt64 = 500_000_000
+
+    private static let dayFormatter: DateFormatter = {
         let fmt = DateFormatter()
         fmt.dateFormat = "yyyy-MM-dd"
         fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.timeZone = TimeZone.current
-        return fmt.string(from: Date())
+        fmt.timeZone = .current
+        return fmt
+    }()
+
+    /// Today's date as a "yyyy-MM-dd" string in the device's local timezone.
+    private static func todayDateString() -> String {
+        dayFormatter.string(from: Date())
     }
 
     private static func yesterdayDateString() -> String {
-        let fmt = DateFormatter()
-        fmt.dateFormat = "yyyy-MM-dd"
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.timeZone = TimeZone.current
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
-        return fmt.string(from: yesterday)
+        return dayFormatter.string(from: yesterday)
     }
 
     private static func currentTimeMs() -> Int64 {
@@ -974,6 +982,7 @@ final class AppController {
         if !didMutateBeforeHydration {
             applyLoadedState(state)
         }
+        hasHydrated = true
         initialized = true
         // Roll over the daily counter if the device date has changed since last launch.
         resetDailyAIQuotaIfNeeded()
@@ -983,7 +992,7 @@ final class AppController {
     }
 
     private func markStateMutation() {
-        if initialized {
+        if !hasHydrated {
             didMutateBeforeHydration = true
         }
         settings.lastMutationAtMs = Self.currentTimeMs()
@@ -1066,7 +1075,7 @@ final class AppController {
         pendingCloudUploadTask?.cancel()
         cloudSyncState = .syncing
         pendingCloudUploadTask = Task { [cloudSyncService] in
-            try? await Task.sleep(nanoseconds: 500_000_000)
+            try? await Task.sleep(nanoseconds: Self.cloudSyncDebounceNs)
             guard !Task.isCancelled else { return }
 
             do {
