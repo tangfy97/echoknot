@@ -134,8 +134,6 @@ struct RootContainerView: View {
                 premiumAccessState: controller.premiumAccessState,
                 isPremiumActionInFlight: controller.isPremiumActionInFlight,
                 locale: controller.locale,
-                showStoryCard: controller.settings.showStoryCard,
-                showReliabilityNote: !controller.settings.reliabilityNotesSeen,
                 knotCount: controller.vocab.count,
                 favoriteEchoCount: controller.favoriteEchos.count,
                 dailyAutoFillsUsed: controller.settings.dailyAutoFillCount,
@@ -148,16 +146,7 @@ struct RootContainerView: View {
                 onToggleRecentPreview: { next in
                     controller.updateSettings { $0.showRecentPreview = next }
                 },
-                onToggleStoryCard: { next in
-                    controller.updateSettings { $0.showStoryCard = next }
-                },
                 onReplayWalkthrough: controller.replayWalkthrough,
-                onHideStoryCard: {
-                    controller.updateSettings { $0.showStoryCard = false }
-                },
-                onDismissReliabilityNote: {
-                    controller.updateSettings { $0.reliabilityNotesSeen = true }
-                },
                 onSaveAppLanguage: { lang in
                     controller.updateSettings { $0.appLanguage = lang }
                 },
@@ -193,6 +182,9 @@ struct RootContainerView: View {
                 onRestorePremiumPurchases: controller.restorePremiumPurchases,
                 onRedeemOfferCode: controller.redeemPremiumOfferCode,
                 onRedeemInviteCode: controller.redeemPremiumInviteCode,
+                onAcceptLegalTerms: {
+                    controller.updateSettings { $0.hasAcceptedLegalTerms = true }
+                },
                 premiumHasInviteCodePath: controller.premiumHasInviteCodePath
             )
         case .echoLab:

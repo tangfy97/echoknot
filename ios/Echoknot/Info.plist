@@ -50,8 +50,6 @@
 	<string>$(OPENROUTER_BASE_URL)</string>
 	<key>OPENROUTER_CHAT_COMPLETIONS_URL</key>
 	<string>$(OPENROUTER_CHAT_COMPLETIONS_URL)</string>
-	<key>PREMIUM_INVITE_CODE</key>
-	<string>$(PREMIUM_INVITE_CODE)</string>
 	<key>PREMIUM_SUBSCRIPTION_PRODUCT_ID</key>
 	<string>$(PREMIUM_SUBSCRIPTION_PRODUCT_ID)</string>
 	<key>QWEN_API_KEY</key>
@@ -62,6 +60,14 @@
 	<string>$(QWEN_CHAT_COMPLETIONS_URL)</string>
 	<key>QWEN_MODEL</key>
 	<string>$(QWEN_MODEL)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>PlusJakartaSans-Light.ttf</string>
+		<string>PlusJakartaSans-Regular.ttf</string>
+		<string>PlusJakartaSans-Medium.ttf</string>
+		<string>PlusJakartaSans-SemiBold.ttf</string>
+		<string>PlusJakartaSans-Bold.ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
@@ -80,8 +86,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>FirebaseAppDelegateProxyEnabled</key>
-	<false/>
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
 </dict>

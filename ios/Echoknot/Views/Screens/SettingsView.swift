@@ -11,8 +11,6 @@ struct SettingsView: View {
     let premiumAccessState: PremiumAccessState
     let isPremiumActionInFlight: Bool
     let locale: AppLocale
-    let showStoryCard: Bool
-    let showReliabilityNote: Bool
     let knotCount: Int
     let favoriteEchoCount: Int
     let dailyAutoFillsUsed: Int
@@ -21,10 +19,7 @@ struct SettingsView: View {
     let dailyEchoLimit: Int
     let onSaveLanguage: (String) -> Void
     let onToggleRecentPreview: (Bool) -> Void
-    let onToggleStoryCard: (Bool) -> Void
     let onReplayWalkthrough: () -> Void
-    let onHideStoryCard: () -> Void
-    let onDismissReliabilityNote: () -> Void
     let onSaveAppLanguage: (AppLanguagePreference) -> Void
     let onSaveThemeMode: (AppThemeMode) -> Void
     let onSaveFontScale: (AppFontScale) -> Void
@@ -42,6 +37,7 @@ struct SettingsView: View {
     let onRestorePremiumPurchases: () -> Void
     let onRedeemOfferCode: () -> Void
     let onRedeemInviteCode: (String) -> Bool
+    let onAcceptLegalTerms: () -> Void
     let premiumHasInviteCodePath: Bool
 
     @Environment(\.colorScheme) private var colorScheme
@@ -52,60 +48,57 @@ struct SettingsView: View {
     @State private var showInviteCodeAlert = false
     @State private var inviteCodeInput = ""
     @State private var showInviteCodeError = false
+    @State private var showLegalConsentSheet = false
     @State private var labTapCount = 0
     @State private var labTapResetTask: Task<Void, Never>?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(I18n.t(locale, "settings_title"))
-                    .font(AppTheme.pageHeaderFont)
-                    .tracking(0.4)
-                    .onTapGesture {
-                        handleLabSecretTap()
-                    }
-
-                // ── Card 1: Learning (language + level) ──────────────────
-                learningCard
-
-                // ── Card 2: Appearance (theme + app lang + text size) ────
-                appearanceCard
-
-                // ── Card 3: Echo AI settings ─────────────────────────────
-                echoCard
-
-                // ── Card 4: Account and sync ──────────────────────────────
+                // Account / Backup — always first, it's the highest-value action
                 accountCard
 
-                // ── Card 4b: AI daily usage (after account, natural reading order) ──
+                // AI daily usage — contextually right after account
                 aiUsageCard
 
-                // ── Card 5: Dashboard layout ─────────────────────────────
+                // Learning — core settings
+                learningCard
+
+                // Appearance — personalisation
+                appearanceCard
+
+                // Dashboard — advanced layout preferences
                 dashboardLayoutCard
 
-                // ── Card 6: Data (export + reset) ────────────────────────
+                // Data — export and reset
                 dataCard
 
-                // ── Card 7: About & Privacy ───────────────────────────────
+                // About — links, walkthrough, legal
                 aboutCard
-
-                // ── Optional: Reliability note ───────────────────────────
-                if showReliabilityNote {
-                    reliabilityCard
-                }
-
-                // ── Optional: Brand story ────────────────────────────────
-                if showStoryCard {
-                    storyCard
-                }
 
                 AppFooterView(locale: locale)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 4)
+                    .onTapGesture { handleLabSecretTap() }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 14)
+            .padding(.top, 20)
             .padding(.bottom, 24)
+        }
+        .sheet(isPresented: $showLegalConsentSheet) {
+            LegalConsentView(
+                locale: locale,
+                onAgree: {
+                    showLegalConsentSheet = false
+                    onAcceptLegalTerms()
+                    onSignInWithApple()
+                },
+                onCancel: {
+                    showLegalConsentSheet = false
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.hidden)
         }
         .sheet(item: $exportShareItem) { item in
             ShareSheet(activityItems: [item.url])
@@ -161,11 +154,13 @@ struct SettingsView: View {
     // MARK: – Card 1: Learning
 
     private var learningCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Prominent language picker
+        VStack(alignment: .leading, spacing: 0) {
+            cardSectionHeader(I18n.t(locale, "settings_section_learning"))
+
+            // Language picker
             HStack(spacing: 10) {
                 Text(learningLanguageTitle)
-                    .font(.headline)
+                    .font(.subheadline.weight(.medium))
                 Spacer()
                 Menu {
                     ForEach(UIHelpers.learningLanguageOptions(for: locale, include: settings.targetLanguage), id: \.self) { language in
@@ -178,27 +173,29 @@ struct SettingsView: View {
                 }
                 .foregroundStyle(AppTheme.textPrimary)
             }
-
-            HStack(alignment: .top, spacing: 7) {
-                Text("•")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .padding(.top, 1)
-                Text(I18n.t(locale, "settings_learning_language_note"))
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .padding(.vertical, 4)
 
             cardDivider
 
-            // Proficiency as a compact inline row
             inlinePickerRow(
                 title: I18n.t(locale, "settings_proficiency_level"),
                 value: proficiencyLevelLabel(settings.proficiencyLevel)
             ) {
                 ForEach(AppProficiencyLevel.allCases, id: \.self) { level in
                     Button(proficiencyLevelLabel(level)) { onSaveProficiencyLevel(level) }
+                }
+            }
+
+            cardDivider
+
+            inlinePickerRow(
+                title: I18n.t(locale, "settings_echo_sentence_limit"),
+                value: I18n.t(locale, "settings_echo_sentence_limit_value", ["count": settings.echoSentenceLimit])
+            ) {
+                ForEach(Array(5 ... 10), id: \.self) { count in
+                    Button(I18n.t(locale, "settings_echo_sentence_limit_value", ["count": count])) {
+                        onSaveEchoSentenceLimit(count)
+                    }
                 }
             }
         }
@@ -240,26 +237,6 @@ struct SettingsView: View {
             ) {
                 ForEach(AppFontScale.allCases, id: \.self) { scale in
                     Button(fontScaleLabel(scale)) { onSaveFontScale(scale) }
-                }
-            }
-        }
-        .flatCard()
-    }
-
-    // MARK: – Card 3: Echo
-
-    private var echoCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            cardSectionHeader(I18n.t(locale, "settings_section_echo"))
-
-            inlinePickerRow(
-                title: I18n.t(locale, "settings_echo_sentence_limit"),
-                value: I18n.t(locale, "settings_echo_sentence_limit_value", ["count": settings.echoSentenceLimit])
-            ) {
-                ForEach(Array(5 ... 10), id: \.self) { count in
-                    Button(I18n.t(locale, "settings_echo_sentence_limit_value", ["count": count])) {
-                        onSaveEchoSentenceLimit(count)
-                    }
                 }
             }
         }
@@ -501,38 +478,30 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 10)
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            AppTheme.cardBackground.opacity(colorScheme == .dark ? 0.94 : 0.98),
-                            AppTheme.cardBackground.opacity(colorScheme == .dark ? 0.82 : 0.90)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+
+            if premiumHasInviteCodePath {
+                Button {
+                    showInviteCodeAlert = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "key.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(I18n.t(locale, "settings_invite_code_cta"))
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(AppTheme.orange)
                     )
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [AppTheme.glassStrokeStrong, AppTheme.glassStrokeSoft],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        )
-        .shadow(
-            color: AppTheme.glassShadow.opacity(colorScheme == .dark ? 0.82 : 0.60),
-            radius: colorScheme == .dark ? 10 : 6,
-            x: 0,
-            y: 3
-        )
+                    .foregroundStyle(Color.white)
+                }
+                .springyButton(pressScale: 0.97)
+                .padding(.top, 6)
+            }
+        }
+        .flatCard()
     }
 
     @ViewBuilder
@@ -587,9 +556,13 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            // Apple Sign In button
+            // Apple Sign In button — show consent sheet first if not yet accepted
             Button {
-                onSignInWithApple()
+                if settings.hasAcceptedLegalTerms {
+                    onSignInWithApple()
+                } else {
+                    showLegalConsentSheet = true
+                }
             } label: {
                 HStack(spacing: 8) {
                     if isAccountActionInFlight {
@@ -781,7 +754,7 @@ struct SettingsView: View {
         case .synced:
             Image(systemName: "checkmark.icloud.fill")
                 .font(.system(size: 14))
-                .foregroundStyle(Color.green.opacity(0.85))
+                .foregroundStyle(AppTheme.syncSuccess)
                 .transition(.scale.combined(with: .opacity))
         case .failed:
             Image(systemName: "exclamationmark.icloud.fill")
@@ -797,7 +770,7 @@ struct SettingsView: View {
     private func syncStatusColor(state: CloudSyncState) -> Color {
         switch state {
         case .failed: return AppTheme.orangeStrong
-        case .synced: return Color.green.opacity(0.85)
+        case .synced: return AppTheme.syncSuccess
         default: return AppTheme.textSecondary
         }
     }
@@ -865,13 +838,6 @@ struct SettingsView: View {
                 isOn: Binding(get: { settings.showRecentPreview }, set: onToggleRecentPreview)
             )
 
-            cardDivider
-
-            toggleRow(
-                title: I18n.t(locale, "settings_story_card"),
-                subtitle: storyCardSubtitle,
-                isOn: Binding(get: { settings.showStoryCard }, set: onToggleStoryCard)
-            )
         }
         .flatCard()
     }
@@ -932,11 +898,9 @@ struct SettingsView: View {
     // MARK: – Card 6: About & Privacy
 
     private var aboutCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(I18n.t(locale, "settings_section_about"))
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 0) {
+            cardSectionHeader(I18n.t(locale, "settings_section_about"))
 
-            // Replay walkthrough
             Button {
                 onReplayWalkthrough()
             } label: {
@@ -944,7 +908,7 @@ struct SettingsView: View {
                     Image(systemName: "play.circle.fill")
                         .font(.system(size: 14, weight: .semibold))
                     Text(I18n.t(locale, "settings_replay_walkthrough"))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.custom("PlusJakartaSans-Medium", size: 14))
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
@@ -952,84 +916,24 @@ struct SettingsView: View {
                 .liquidPill(cornerRadius: 12)
             }
             .buttonStyle(.plain)
+            .padding(.bottom, 10)
 
             cardDivider
 
-            // Privacy summary
-            Text(privacySummaryText)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-
-            VStack(alignment: .leading, spacing: 5) {
-                privacyBullet(I18n.t(locale, "settings_data_privacy_point_local"))
-                privacyBullet(I18n.t(locale, "settings_data_privacy_point_ai"))
-                privacyBullet(I18n.t(locale, "settings_data_privacy_point_export"))
-                privacyBullet(cloudPrivacyBullet)
+            HStack(spacing: 0) {
+                Link(I18n.t(locale, "settings_terms"),
+                     destination: URL(string: "https://tang-spark.no/echoknot-support")!)
+                    .font(.custom("PlusJakartaSans-Regular", size: 13))
+                    .foregroundStyle(AppTheme.textSecondary)
+                Text("  ·  ")
+                    .font(.custom("PlusJakartaSans-Regular", size: 13))
+                    .foregroundStyle(AppTheme.textSecondary.opacity(0.4))
+                Link(I18n.t(locale, "settings_privacy"),
+                     destination: URL(string: "https://tang-spark.no/echoknot-support")!)
+                    .font(.custom("PlusJakartaSans-Regular", size: 13))
+                    .foregroundStyle(AppTheme.textSecondary)
             }
-        }
-        .flatCard()
-    }
-
-    // MARK: – Optional cards
-
-    private var reliabilityCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(I18n.t(locale, "settings_reliability_title"))
-                    .font(.headline)
-                Spacer()
-                Button {
-                    onDismissReliabilityNote()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .padding(8)
-                        .liquidPill(cornerRadius: 8)
-                }
-                .buttonStyle(.plain)
-            }
-            Text(I18n.t(locale, "settings_reliability_body"))
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-        }
-        .flatCard()
-    }
-
-    private var storyCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(I18n.t(locale, "story_title"))
-                        .font(.headline)
-
-                    let lines = I18n.t(locale, "story_body", ["brand": "Echoknot"]).split(separator: "\n")
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                            UIHelpers.renderBrandAwareText(String(line))
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .lineSpacing(3)
-                        }
-                    }
-
-                    UIHelpers.renderBrandAwareText(I18n.t(locale, "story_koselig_note"))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .padding(.top, 2)
-                }
-                Spacer()
-                Button {
-                    onHideStoryCard()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .padding(8)
-                        .liquidPill(cornerRadius: 8)
-                }
-                .buttonStyle(.plain)
-            }
+            .padding(.top, 10)
         }
         .flatCard()
     }
@@ -1079,7 +983,6 @@ struct SettingsView: View {
             Text(label)
                 .font(.footnote)
                 .lineLimit(1)
-                .minimumScaleFactor(0.82)
             Image(systemName: "chevron.down")
                 .font(.caption2.weight(.semibold))
         }
@@ -1125,20 +1028,6 @@ struct SettingsView: View {
         .disabled(knotCount == 0 && favoriteEchoCount == 0)
     }
 
-    @ViewBuilder
-    private func privacyBullet(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 7) {
-            Text("•")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(AppTheme.textSecondary)
-                .padding(.top, 1)
-            Text(text)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     // MARK: – Labels & helpers
 
     private var learningLanguageTitle: String {
@@ -1146,32 +1035,6 @@ struct SettingsView: View {
         case .en:   return "Learning language"
         case .zhCN: return "学习语言"
         case .zhTW: return "學習語言"
-        }
-    }
-
-    private var storyCardSubtitle: String {
-        switch locale {
-        case .en:   return "Show the story card in this page."
-        case .zhCN: return "在本页显示故事卡片。"
-        case .zhTW: return "在本頁顯示故事卡片。"
-        }
-    }
-
-    private var privacySummaryText: String {
-        switch premiumAccessState {
-        case .premium:
-            return I18n.t(locale, "settings_data_privacy_body_premium")
-        case .checking, .unavailable, .freeTier, .error:
-            return I18n.t(locale, "settings_data_privacy_body_free")
-        }
-    }
-
-    private var cloudPrivacyBullet: String {
-        switch premiumAccessState {
-        case .premium:
-            return I18n.t(locale, "settings_data_privacy_point_cloud_premium")
-        case .checking, .unavailable, .freeTier, .error:
-            return I18n.t(locale, "settings_data_privacy_point_cloud_free")
         }
     }
 

@@ -91,7 +91,7 @@ enum AppTheme {
         dark:  UIColor(white: 1, alpha: 0.26)
     )
     static let glassShadow = dynamicColor(
-        light: UIColor(red: 0.20, green: 0.12, blue: 0.06, alpha: 0.07), // warm shadow tint
+        light: UIColor(red: 0.20, green: 0.12, blue: 0.06, alpha: 0.13), // warm shadow tint
         dark:  UIColor(white: 0, alpha: 0.35)
     )
 
@@ -105,33 +105,33 @@ enum AppTheme {
         dark:  UIColor(red: 0.95, green: 0.84, blue: 0.76, alpha: 1)
     )
 
-    // MARK: – Part-of-speech accent colours (muted, readable in both modes)
+    // MARK: – Part-of-speech accent colours (distinct hues, halved chroma for muted pastel palette)
     static func posColor(for pos: WordPartOfSpeech?) -> Color {
         switch pos {
         case .noun:
             return dynamicColor(
-                light: UIColor(red: 0.32, green: 0.47, blue: 0.70, alpha: 1),   // steel blue
-                dark:  UIColor(red: 0.48, green: 0.67, blue: 0.90, alpha: 1)
+                light: UIColor(red: 0.46, green: 0.56, blue: 0.72, alpha: 1),   // periwinkle slate
+                dark:  UIColor(red: 0.60, green: 0.72, blue: 0.88, alpha: 1)
             )
         case .verb:
             return dynamicColor(
-                light: UIColor(red: 0.76, green: 0.40, blue: 0.18, alpha: 1),   // warm amber
-                dark:  UIColor(red: 0.95, green: 0.62, blue: 0.36, alpha: 1)
+                light: UIColor(red: 0.72, green: 0.54, blue: 0.36, alpha: 1),   // warm sand amber
+                dark:  UIColor(red: 0.86, green: 0.70, blue: 0.52, alpha: 1)
             )
         case .adjective:
             return dynamicColor(
-                light: UIColor(red: 0.28, green: 0.58, blue: 0.44, alpha: 1),   // sage green
-                dark:  UIColor(red: 0.44, green: 0.76, blue: 0.60, alpha: 1)
+                light: UIColor(red: 0.38, green: 0.60, blue: 0.50, alpha: 1),   // soft sage
+                dark:  UIColor(red: 0.54, green: 0.74, blue: 0.64, alpha: 1)
             )
         case .adverb:
             return dynamicColor(
-                light: UIColor(red: 0.52, green: 0.38, blue: 0.72, alpha: 1),   // soft lavender
-                dark:  UIColor(red: 0.72, green: 0.58, blue: 0.90, alpha: 1)
+                light: UIColor(red: 0.56, green: 0.48, blue: 0.70, alpha: 1),   // soft lavender
+                dark:  UIColor(red: 0.70, green: 0.62, blue: 0.84, alpha: 1)
             )
         case .phrase:
             return dynamicColor(
-                light: UIColor(red: 0.68, green: 0.36, blue: 0.54, alpha: 1),   // dusty rose
-                dark:  UIColor(red: 0.86, green: 0.56, blue: 0.72, alpha: 1)
+                light: UIColor(red: 0.66, green: 0.48, blue: 0.60, alpha: 1),   // dusty mauve
+                dark:  UIColor(red: 0.80, green: 0.62, blue: 0.74, alpha: 1)
             )
         default:
             return dynamicColor(
@@ -147,14 +147,36 @@ enum AppTheme {
         })
     }
 
-    // MARK: – Typography: Nordic editorial — serif for headers, system for body
-    /// Uses New York (serif) on device for an editorial, Nordic-magazine feel.
+    // MARK: – Sync status
+    static let syncSuccess = dynamicColor(
+        light: UIColor(red: 0.30, green: 0.55, blue: 0.44, alpha: 1),   // muted sage — warm-palette green
+        dark:  UIColor(red: 0.46, green: 0.70, blue: 0.58, alpha: 1)
+    )
+
+    // MARK: – Typography (Plus Jakarta Sans)
     static var pageHeaderFont: Font {
-        .system(size: 34, weight: .bold, design: .serif)
+        .custom("PlusJakartaSans-SemiBold", size: 30)
     }
 
     static var pageSubtitleFont: Font {
-        .system(size: 15, weight: .regular)
+        .custom("PlusJakartaSans-Regular", size: 15)
+    }
+
+    static func jakartaSans(_ weight: JakartaWeight, size: CGFloat) -> Font {
+        .custom(weight.postScriptName, size: size)
+    }
+
+    enum JakartaWeight {
+        case light, regular, medium, semiBold, bold
+        var postScriptName: String {
+            switch self {
+            case .light:    return "PlusJakartaSans-Light"
+            case .regular:  return "PlusJakartaSans-Regular"
+            case .medium:   return "PlusJakartaSans-Medium"
+            case .semiBold: return "PlusJakartaSans-SemiBold"
+            case .bold:     return "PlusJakartaSans-Bold"
+            }
+        }
     }
 }
 
@@ -162,7 +184,7 @@ enum AppTheme {
 
 struct LiquidGlassCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
-    var cornerRadius: CGFloat = 16
+    var cornerRadius: CGFloat = 18
 
     func body(content: Content) -> some View {
         content
@@ -244,10 +266,11 @@ struct SpringyButtonStyle: ButtonStyle {
 
 struct ShimmerModifier: ViewModifier {
     @State private var phase: CGFloat = -1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var isActive: Bool
 
     func body(content: Content) -> some View {
-        if isActive {
+        if isActive && !reduceMotion {
             content
                 .overlay(
                     GeometryReader { geo in

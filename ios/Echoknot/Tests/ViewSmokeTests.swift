@@ -138,8 +138,6 @@ final class ViewSmokeTests: XCTestCase {
             premiumAccessState: .freeTier(nil),
             isPremiumActionInFlight: false,
             locale: .en,
-            showStoryCard: true,
-            showReliabilityNote: true,
             knotCount: sampleEntries.count,
             favoriteEchoCount: 1,
             dailyAutoFillsUsed: 2,
@@ -148,10 +146,7 @@ final class ViewSmokeTests: XCTestCase {
             dailyEchoLimit: AppSettings.dailyEchoLimit,
             onSaveLanguage: { _ in },
             onToggleRecentPreview: { _ in },
-            onToggleStoryCard: { _ in },
             onReplayWalkthrough: {},
-            onHideStoryCard: {},
-            onDismissReliabilityNote: {},
             onSaveAppLanguage: { _ in },
             onSaveThemeMode: { _ in },
             onSaveFontScale: { _ in },
@@ -167,7 +162,8 @@ final class ViewSmokeTests: XCTestCase {
             onSyncNow: {},
             onPurchasePremium: {},
             onRestorePremiumPurchases: {},
-            onRedeemOfferCode: {}
+            onRedeemOfferCode: {},
+            onAcceptLegalTerms: {}
         )
         render(view)
     }

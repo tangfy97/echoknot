@@ -80,6 +80,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     var onboardingSeen: Bool
     var showStoryCard: Bool
     var reliabilityNotesSeen: Bool
+    var hasAcceptedLegalTerms: Bool
     var appLanguage: AppLanguagePreference
     var fontScale: AppFontScale
     var proficiencyLevel: AppProficiencyLevel
@@ -109,6 +110,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         onboardingSeen: Bool,
         showStoryCard: Bool,
         reliabilityNotesSeen: Bool,
+        hasAcceptedLegalTerms: Bool = false,
         appLanguage: AppLanguagePreference,
         fontScale: AppFontScale,
         proficiencyLevel: AppProficiencyLevel,
@@ -130,6 +132,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.onboardingSeen = onboardingSeen
         self.showStoryCard = showStoryCard
         self.reliabilityNotesSeen = reliabilityNotesSeen
+        self.hasAcceptedLegalTerms = hasAcceptedLegalTerms
         self.appLanguage = appLanguage
         self.fontScale = fontScale
         self.proficiencyLevel = proficiencyLevel
@@ -153,6 +156,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         case onboardingSeen
         case showStoryCard
         case reliabilityNotesSeen
+        case hasAcceptedLegalTerms
         case appLanguage
         case fontScale
         case proficiencyLevel
@@ -179,6 +183,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         onboardingSeen = try container.decodeIfPresent(Bool.self, forKey: .onboardingSeen) ?? defaults.onboardingSeen
         showStoryCard = try container.decodeIfPresent(Bool.self, forKey: .showStoryCard) ?? defaults.showStoryCard
         reliabilityNotesSeen = try container.decodeIfPresent(Bool.self, forKey: .reliabilityNotesSeen) ?? defaults.reliabilityNotesSeen
+        hasAcceptedLegalTerms = try container.decodeIfPresent(Bool.self, forKey: .hasAcceptedLegalTerms) ?? defaults.hasAcceptedLegalTerms
         appLanguage = try container.decodeIfPresent(AppLanguagePreference.self, forKey: .appLanguage) ?? defaults.appLanguage
         fontScale = try container.decodeIfPresent(AppFontScale.self, forKey: .fontScale) ?? defaults.fontScale
         proficiencyLevel = try container.decodeIfPresent(AppProficiencyLevel.self, forKey: .proficiencyLevel) ?? defaults.proficiencyLevel

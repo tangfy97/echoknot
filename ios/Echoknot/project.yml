@@ -25,6 +25,8 @@ targets:
       - path: Services
       - path: Views
       - path: Assets.xcassets
+      - path: Fonts
+        buildPhase: resources
       - path: GoogleService-Info.plist
         buildPhase: resources
     dependencies:
@@ -68,6 +70,12 @@ targets:
         ECHOLAB_AUDIO_FORMAT: "$(ECHOLAB_AUDIO_FORMAT)"
         ECHOLAB_SENTENCE_MODEL: "$(ECHOLAB_SENTENCE_MODEL)"
         ECHOLAB_TRANSCRIBE_MODEL: "$(ECHOLAB_TRANSCRIBE_MODEL)"
+        UIAppFonts:
+          - PlusJakartaSans-Light.ttf
+          - PlusJakartaSans-Regular.ttf
+          - PlusJakartaSans-Medium.ttf
+          - PlusJakartaSans-SemiBold.ttf
+          - PlusJakartaSans-Bold.ttf
         LSApplicationQueriesSchemes:
           - https
         UISupportedInterfaceOrientations:
