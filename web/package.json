@@ -10,7 +10,7 @@
     "start": "serve -s dist -l $PORT"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
