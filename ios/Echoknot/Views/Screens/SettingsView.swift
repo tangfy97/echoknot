@@ -806,9 +806,8 @@ struct SettingsView: View {
     }
 
     private var dashboardLayoutCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(I18n.t(locale, "settings_dashboard_layout"))
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 0) {
+            cardSectionHeader(I18n.t(locale, "settings_dashboard_layout"))
 
             inlinePickerRow(
                 title: I18n.t(locale, "settings_recent_knots_count"),
@@ -834,7 +833,6 @@ struct SettingsView: View {
 
             toggleRow(
                 title: I18n.t(locale, "settings_recent_preview"),
-                subtitle: I18n.t(locale, "settings_recent_preview_desc"),
                 isOn: Binding(get: { settings.showRecentPreview }, set: onToggleRecentPreview)
             )
 
@@ -992,20 +990,30 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private func toggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
+    private func toggleRow(title: String, subtitle: String? = nil, isOn: Binding<Bool>) -> some View {
+        let hasSubtitle = !(subtitle?.isEmpty ?? true)
+
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: hasSubtitle ? .top : .center, spacing: 12) {
                 Text(title)
                     .font(.subheadline.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 8)
+
+                Toggle("", isOn: isOn)
+                    .labelsHidden()
+                    .tint(AppTheme.orange)
+            }
+
+            if hasSubtitle, let subtitle {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
-            Toggle("", isOn: isOn)
-                .labelsHidden()
-                .tint(AppTheme.orange)
         }
+        .padding(.vertical, 2)
     }
 
     @ViewBuilder

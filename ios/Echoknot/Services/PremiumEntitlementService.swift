@@ -63,7 +63,7 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
         self.configuredInviteCode = trimmedInvite?.isEmpty == false ? trimmedInvite : nil
 
         // Restore invite-based premium from a previous launch.
-        if self.productID == nil, let saved = Self.savedRedeemedCode(), saved == self.configuredInviteCode {
+        if let saved = Self.savedRedeemedCode(), saved == self.configuredInviteCode {
             currentState = .premium(nil)
         } else if self.productID == nil {
             currentState = .unavailable(PremiumEntitlementError.missingProductID.localizedDescription)
@@ -139,11 +139,11 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
 
     @discardableResult
     private func refreshState() async -> PremiumAccessState {
+        if let saved = Self.savedRedeemedCode(), saved == configuredInviteCode {
+            return setState(.premium(nil))
+        }
+
         guard productID != nil else {
-            // Keep invite-granted premium alive; only fall back to unavailable if no invite redeemed.
-            if let saved = Self.savedRedeemedCode(), saved == configuredInviteCode {
-                return setState(.premium(nil))
-            }
             return setState(.unavailable(PremiumEntitlementError.missingProductID.localizedDescription))
         }
 

@@ -52,6 +52,8 @@
 	<string>$(OPENROUTER_CHAT_COMPLETIONS_URL)</string>
 	<key>PREMIUM_SUBSCRIPTION_PRODUCT_ID</key>
 	<string>$(PREMIUM_SUBSCRIPTION_PRODUCT_ID)</string>
+	<key>PREMIUM_INVITE_CODE</key>
+	<string>$(PREMIUM_INVITE_CODE)</string>
 	<key>QWEN_API_KEY</key>
 	<string>$(QWEN_API_KEY)</string>
 	<key>QWEN_BASE_URL</key>
