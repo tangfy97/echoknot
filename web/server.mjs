@@ -41,7 +41,7 @@ const resolveQwenEndpoint = () => {
     return url;
   }
 
-  const baseURL = configuredValue("QWEN_BASE_URL") ?? "https://dashscope.aliyuncs.com/compatible-mode/v1";
+  const baseURL = configuredValue("QWEN_BASE_URL") ?? "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
   const normalizedBase = baseURL.endsWith("/") ? baseURL.slice(0, -1) : baseURL;
   const endpoint = normalizedBase.endsWith("/chat/completions")
     ? normalizedBase
@@ -118,7 +118,7 @@ app.post("/api/ai/chat", async (req, res) => {
     return res.status(502).json({
       error: {
         type: "upstream",
-        message: error instanceof Error ? error.message : "Unknown upstream error.",
+        message: error instanceof Error ? `Upstream fetch failed: ${error.message}` : "Upstream fetch failed.",
       },
     });
   }

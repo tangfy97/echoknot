@@ -27,6 +27,9 @@ QWEN_MODEL=qwen3.5-plus
 # QWEN_CHAT_COMPLETIONS_URL=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
 
 # Optional base URL override. If set, /chat/completions is appended automatically.
+# Default server fallback is Singapore international:
+# QWEN_BASE_URL=https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+# China mainland:
 # QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 ```
 
