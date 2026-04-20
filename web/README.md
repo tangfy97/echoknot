@@ -74,6 +74,6 @@ QWEN_CHAT_COMPLETIONS_URL=https://dashscope.aliyuncs.com/compatible-mode/v1/chat
 ```
 
 Important:
-- These env vars are embedded into the frontend build at deploy time.
-- Changing them requires a rebuild/redeploy.
-- This phase still keeps AI credentials client-side. A later backend phase should move AI traffic behind Railway.
+- These env vars are read by the Railway Node server, not the browser bundle.
+- Changing them requires a redeploy or service restart.
+- The browser now calls same-origin `/api/ai/chat`, and Railway proxies that request to Qwen/DashScope server-side.

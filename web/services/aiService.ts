@@ -17,73 +17,6 @@ type OpenAICompatibleResponse = {
   choices?: Array<{ message?: { content?: string } }>;
 };
 
-const DEFAULT_QWEN_MODEL = "qwen3.5-plus";
-const DEFAULT_QWEN_ENDPOINT = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
-
-const env = import.meta.env as Record<string, string | undefined>;
-
-const sanitizeConfiguredValue = (raw?: string) => {
-  const trimmed = raw?.trim();
-  if (!trimmed) return undefined;
-  if (trimmed.startsWith("$(") && trimmed.endsWith(")")) return undefined;
-  return trimmed;
-};
-
-const configuredValue = (...keys: string[]) => {
-  for (const key of keys) {
-    const value = sanitizeConfiguredValue(env[key]);
-    if (value) return value;
-  }
-  return undefined;
-};
-
-const validatedHTTPURL = (raw: string) => {
-  try {
-    const url = new URL(raw);
-    if (!["http:", "https:"].includes(url.protocol) || !url.host) {
-      return undefined;
-    }
-    return url;
-  } catch {
-    return undefined;
-  }
-};
-
-const resolveEndpoint = () => {
-  const fullOverride = configuredValue("QWEN_CHAT_COMPLETIONS_URL", "VITE_QWEN_CHAT_COMPLETIONS_URL");
-  if (fullOverride) {
-    const url = validatedHTTPURL(fullOverride);
-    if (!url) {
-      throw new AIServiceError("MISCONFIGURED", "Invalid QWEN_CHAT_COMPLETIONS_URL.");
-    }
-    return url;
-  }
-
-  const baseURL = configuredValue("QWEN_BASE_URL", "VITE_QWEN_BASE_URL") ?? DEFAULT_QWEN_ENDPOINT.replace(/\/chat\/completions$/, "");
-  const normalizedBase = baseURL.endsWith("/") ? baseURL.slice(0, -1) : baseURL;
-  const endpoint = normalizedBase.endsWith("/chat/completions")
-    ? normalizedBase
-    : `${normalizedBase}/chat/completions`;
-  const url = validatedHTTPURL(endpoint);
-  if (!url) {
-    throw new AIServiceError("MISCONFIGURED", "Invalid QWEN_BASE_URL.");
-  }
-  return url;
-};
-
-const resolveAPIKey = () => {
-  const apiKey = configuredValue("QWEN_API_KEY", "DASHSCOPE_API_KEY", "VITE_QWEN_API_KEY");
-  if (!apiKey) {
-    throw new AIServiceError(
-      "MISCONFIGURED",
-      "Missing QWEN_API_KEY (or DASHSCOPE_API_KEY). AI features are unavailable until it is configured."
-    );
-  }
-  return apiKey;
-};
-
-const resolveModel = () => configuredValue("QWEN_MODEL", "VITE_QWEN_MODEL") ?? DEFAULT_QWEN_MODEL;
-
 const extractJsonObject = (text: string): string => {
   const trimmed = text.trim();
   if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
@@ -103,23 +36,16 @@ const callQwen = async (
   prompt: string,
   options?: { jsonMode?: boolean; temperature?: number }
 ): Promise<string> => {
-  const apiKey = resolveAPIKey();
-  const endpoint = resolveEndpoint();
-  const model = resolveModel();
-
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch("/api/ai/chat", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model,
-        messages: [{ role: "user", content: prompt }],
+        prompt,
         temperature: options?.temperature ?? 0.4,
-        response_format: options?.jsonMode ? { type: "json_object" } : undefined,
-        enable_thinking: false,
+        jsonMode: options?.jsonMode ?? false,
       }),
     });
 
