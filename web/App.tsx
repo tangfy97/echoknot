@@ -7,6 +7,7 @@ import { useAppController } from './hooks/useAppController';
 import { fontScaleFactor } from './lib/uiHelpers';
 import { AddWordView } from './views/AddWordView';
 import { DashboardView } from './views/DashboardView';
+import { DictionaryView } from './views/DictionaryView';
 import { EchoView } from './views/EchoView';
 import { SettingsView } from './views/SettingsView';
 
@@ -23,7 +24,11 @@ export default function App() {
     hasStreakToday,
     updateSettings,
     addWord,
+    editWord,
     deleteWord,
+    normalizeWordBookCapitalization,
+    refreshWordDetails,
+    refreshWordBook,
     markAIQuotaExceeded,
     consumeAutoFillCredit,
     consumeEchoCredit,
@@ -45,8 +50,8 @@ export default function App() {
   const appShellClass = useMemo(
     () =>
       isDarkMode
-        ? 'relative min-h-screen overflow-x-hidden bg-slate-950 text-slate-100 pb-20'
-        : 'relative min-h-screen overflow-x-hidden bg-stone-50 text-slate-900 pb-20',
+        ? 'relative min-h-screen overflow-x-hidden bg-[#11161f] text-slate-100 pb-28'
+        : 'relative min-h-screen overflow-x-hidden bg-[#f7efe7] text-stone-900 pb-28',
     [isDarkMode]
   );
 
@@ -60,8 +65,8 @@ export default function App() {
         <div
           className={`fixed inset-0 -z-10 ${
             isDarkMode
-              ? 'bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.18),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(56,189,248,0.14),_transparent_24%),linear-gradient(180deg,_#020617,_#0f172a_45%,_#111827)]'
-              : 'bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.18),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(14,165,233,0.14),_transparent_24%),linear-gradient(180deg,_#f8fafc,_#f5f5f4_52%,_#e7e5e4)]'
+              ? 'bg-[radial-gradient(circle_at_top_left,_rgba(214,145,108,0.18),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(112,126,156,0.14),_transparent_26%),linear-gradient(180deg,_#171e2b,_#121720_45%,_#0d121c)]'
+              : 'bg-[radial-gradient(circle_at_top_left,_rgba(214,145,108,0.18),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(193,164,132,0.18),_transparent_22%),linear-gradient(180deg,_#faf5ef,_#f7efe7_55%,_#efe2d5)]'
           }`}
         />
 
@@ -74,8 +79,26 @@ export default function App() {
                 settings={settings}
                 hasStreakToday={hasStreakToday}
                 onDelete={deleteWord}
+                onEdit={editWord}
+                onRefreshDetails={refreshWordDetails}
                 onReplayWalkthrough={replayWalkthrough}
                 locale={locale}
+                isDarkMode={isDarkMode}
+              />
+            }
+          />
+          <Route
+            path="/dictionary"
+            element={
+              <DictionaryView
+                vocab={vocab}
+                locale={locale}
+                preferredLanguage={settings.targetLanguage}
+                onDelete={deleteWord}
+                onEdit={editWord}
+                onNormalizeWords={normalizeWordBookCapitalization}
+                onRefreshWordBook={refreshWordBook}
+                onRefreshDetails={refreshWordDetails}
                 isDarkMode={isDarkMode}
               />
             }
