@@ -10,6 +10,7 @@ struct KnotDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var currentEntry: WordEntry
     @State private var confirmDelete = false
+    @State private var confirmDiscardEdit = false
     @State private var isEditing = false
     @State private var copiedWord = false
     @State private var isRefreshingDetails = false
@@ -104,6 +105,18 @@ struct KnotDetailSheet: View {
             .padding(.bottom, 20)
         }
         .scrollIndicators(.hidden)
+        .confirmationDialog(
+            I18n.t(locale, "echo_edit_discard_title"),
+            isPresented: $confirmDiscardEdit,
+            titleVisibility: .visible
+        ) {
+            Button(I18n.t(locale, "echo_edit_discard_confirm"), role: .destructive) {
+                isEditing = false
+            }
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        } message: {
+            Text(I18n.t(locale, "echo_edit_discard_body"))
+        }
         .confirmationDialog(
             I18n.t(locale, "confirm_delete"),
             isPresented: $confirmDelete,
@@ -375,7 +388,7 @@ struct KnotDetailSheet: View {
     private var editHeader: some View {
         HStack {
             Button {
-                isEditing = false
+                confirmDiscardEdit = true
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 12, weight: .bold))
@@ -552,8 +565,9 @@ struct KnotDetailSheet: View {
     private func copyWord() {
         UIPasteboard.general.string = currentEntry.word
         copiedWord = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            copiedWord = false
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            await MainActor.run { copiedWord = false }
         }
     }
 

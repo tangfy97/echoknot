@@ -21,6 +21,7 @@ struct KnotDictionaryView: View {
     @State private var highlightedSectionID: String?
     @State private var isRefreshingWordBook = false
     @State private var refreshWordBookErrorMessage: String?
+    @State private var showNormalizeConfirm = false
     @FocusState private var focusedField: InputField?
 
     init(
@@ -176,6 +177,18 @@ struct KnotDictionaryView: View {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
+        .confirmationDialog(
+            I18n.t(locale, "dictionary_normalize_confirm_title"),
+            isPresented: $showNormalizeConfirm,
+            titleVisibility: .visible
+        ) {
+            Button(I18n.t(locale, "dictionary_normalize_confirm_button"), role: .destructive) {
+                onNormalizeWords?()
+            }
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        } message: {
+            Text(I18n.t(locale, "dictionary_normalize_confirm_body"))
+        }
         .alert(
             I18n.t(locale, "dictionary_refresh_failed_title"),
             isPresented: Binding(
@@ -220,8 +233,10 @@ struct KnotDictionaryView: View {
     @ViewBuilder
     private var headerActions: some View {
         HStack(spacing: 8) {
-            if let onNormalizeWords {
-                Button(action: onNormalizeWords) {
+            if onNormalizeWords != nil {
+                Button {
+                    showNormalizeConfirm = true
+                } label: {
                     Image(systemName: "textformat.size.smaller")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textPrimary)

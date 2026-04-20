@@ -164,13 +164,16 @@ struct DashboardView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(I18n.t(locale, "header_home_title"))
-                        .font(AppTheme.pageHeaderFont)
-                        .tracking(0.4)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(I18n.t(locale, "header_home_title"))
+                            .font(AppTheme.pageHeaderFont)
+                            .tracking(0.4)
+                        Spacer()
+                        streakBadge
+                    }
                     Text(I18n.t(locale, "header_home_subtitle", ["count": vocab.count]))
                         .font(AppTheme.pageSubtitleFont)
                         .foregroundStyle(AppTheme.textSecondary)
-                    streakLine
                 }
 
                 if vocab.isEmpty {
@@ -244,25 +247,34 @@ struct DashboardView: View {
 
     // MARK: – Streak badge
 
-    // Single-line streak indicator — only shown when a streak is active.
-    @ViewBuilder
-    private var streakLine: some View {
-        if streakCount > 0 {
-            HStack(spacing: 5) {
-                Text("🔥")
-                    .font(.system(size: 13))
-                Text(I18n.t(locale, "streak_label", ["count": streakCount]))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.orangeStrong)
-                if hasStreakToday {
-                    Text("·")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary.opacity(0.5))
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Color.green.opacity(0.72))
-                }
+    private var streakBadge: some View {
+        HStack(spacing: 4) {
+            Text(streakEmoji)
+                .font(.system(size: 14))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(streakCount > 0 ? "\(streakCount)" : "–")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(streakCount > 0 ? AppTheme.orangeStrong : AppTheme.textSecondary)
+                Text("day streak")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(AppTheme.textSecondary)
             }
+            if hasStreakToday {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.green.opacity(0.80))
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(AppTheme.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private var streakEmoji: String {
+        switch streakCount {
+        case 0:     return "🌱"
+        case ..<30: return "🔥"
+        default:    return "💎"
         }
     }
 
@@ -319,7 +331,7 @@ struct DashboardView: View {
     }
 
     private var knotOfDay: WordEntry? {
-        guard !vocab.isEmpty else { return nil }
+        guard vocab.count >= 3 else { return nil }
         let calendar = Calendar.current
         let dayOfYear = calendar.ordinality(of: .day, in: .year, for: Date()) ?? 1
         let index = dayOfYear % vocab.count

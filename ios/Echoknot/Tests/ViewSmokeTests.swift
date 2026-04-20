@@ -156,7 +156,6 @@ final class ViewSmokeTests: XCTestCase {
             onSaveAllKnotsCollapsedLimit: { _ in },
             onExportKnots: { _ in nil },
             onResetAllData: {},
-            onOpenEchoLab: {},
             onSignInWithApple: {},
             onSignOut: {},
             onSyncNow: {},
@@ -195,9 +194,6 @@ final class ViewSmokeTests: XCTestCase {
         render(RootContainerView(controller: controller))
 
         controller.currentScreen = .settings
-        render(RootContainerView(controller: controller))
-
-        controller.currentScreen = .echoLab
         render(RootContainerView(controller: controller))
 
         controller.showWalkthrough = true

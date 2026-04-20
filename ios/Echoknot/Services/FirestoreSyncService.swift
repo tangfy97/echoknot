@@ -152,8 +152,6 @@ private extension PersistedState {
         return !vocab.isEmpty
             || !recentEchos.isEmpty
             || !favoriteEchos.isEmpty
-            || !echoLabRuns.isEmpty
-            || !echoLabLibrary.isEmpty
             || settingsDiffer
     }
 
@@ -166,8 +164,6 @@ private extension PersistedState {
         let contentTimestamps = vocab.map(\.createdAt)
             + recentEchos.map(\.createdAt)
             + favoriteEchos.map(\.createdAt)
-            + echoLabRuns.map(\.createdAt)
-            + echoLabLibrary.map(\.savedAt)
         return contentTimestamps.max() ?? firestoreSyncCurrentTimeMs()
     }
 

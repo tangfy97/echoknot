@@ -33,17 +33,13 @@ enum TestFixtures {
         vocab: [WordEntry],
         settings: AppSettings = .default,
         recentEchos: [EchoStory] = [],
-        favoriteEchos: [EchoStory] = [],
-        echoLabRuns: [EchoLabRun] = [],
-        echoLabLibrary: [EchoLabLibraryItem] = []
+        favoriteEchos: [EchoStory] = []
     ) -> PersistedState {
         PersistedState(
             vocab: vocab,
             settings: settings,
             recentEchos: recentEchos,
-            favoriteEchos: favoriteEchos,
-            echoLabRuns: echoLabRuns,
-            echoLabLibrary: echoLabLibrary
+            favoriteEchos: favoriteEchos
         )
     }
 }

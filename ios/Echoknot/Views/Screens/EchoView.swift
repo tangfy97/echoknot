@@ -244,7 +244,35 @@ struct EchoView: View {
                         .foregroundStyle(AppTheme.textSecondary)
                 }
 
-                VStack(alignment: .leading, spacing: 10) {
+                if orderedEntries.isEmpty {
+                    VStack(spacing: 16) {
+                        ZStack {
+                            Circle()
+                                .fill(AppTheme.orange.opacity(0.08))
+                                .frame(width: 72, height: 72)
+                            Image(systemName: "wand.and.stars")
+                                .font(.system(size: 28, weight: .medium))
+                                .foregroundStyle(AppTheme.orange.opacity(0.60))
+                        }
+                        VStack(spacing: 6) {
+                            Text(I18n.t(locale, "echo_empty_vocab_title"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .multilineTextAlignment(.center)
+                            Text(I18n.t(locale, "echo_empty_vocab_body"))
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(4)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 36)
+                    .padding(.horizontal, 12)
+                    .flatCard()
+                }
+
+                if !orderedEntries.isEmpty { VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         HStack(spacing: 6) {
                             Text(I18n.t(locale, "echo_choose_knots"))
@@ -388,6 +416,7 @@ struct EchoView: View {
                     }
                 }
                 .flatCard()
+                } // end if !orderedEntries.isEmpty
 
                 if !favoriteEchos.isEmpty || !recentEchos.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {

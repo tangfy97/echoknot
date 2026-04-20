@@ -29,7 +29,6 @@ struct SettingsView: View {
     let onSaveAllKnotsCollapsedLimit: (Int) -> Void
     let onExportKnots: (AppController.ExportFormat) -> URL?
     let onResetAllData: () -> Void
-    let onOpenEchoLab: () -> Void
     let onSignInWithApple: () -> Void
     let onSignOut: () -> Void
     let onSyncNow: () -> Void
@@ -49,8 +48,6 @@ struct SettingsView: View {
     @State private var inviteCodeInput = ""
     @State private var showInviteCodeError = false
     @State private var showLegalConsentSheet = false
-    @State private var labTapCount = 0
-    @State private var labTapResetTask: Task<Void, Never>?
 
     var body: some View {
         ScrollView {
@@ -79,7 +76,6 @@ struct SettingsView: View {
                 AppFooterView(locale: locale)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 4)
-                    .onTapGesture { handleLabSecretTap() }
             }
             .padding(.horizontal, 16)
             .padding(.top, 20)
@@ -714,6 +710,26 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.bordered)
             }
+
+            Button {
+                showInviteCodeAlert = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "key.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                    Text(I18n.t(locale, "settings_invite_code_cta"))
+                        .font(.subheadline.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(AppTheme.orange)
+                )
+                .foregroundStyle(Color.white)
+            }
+            .springyButton(pressScale: 0.97)
+            .padding(.top, 4)
         }
         .flatCard()
     }
@@ -991,27 +1007,25 @@ struct SettingsView: View {
 
     @ViewBuilder
     private func toggleRow(title: String, subtitle: String? = nil, isOn: Binding<Bool>) -> some View {
-        let hasSubtitle = !(subtitle?.isEmpty ?? true)
-
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: hasSubtitle ? .top : .center, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.subheadline.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true)
 
-                Spacer(minLength: 8)
-
-                Toggle("", isOn: isOn)
-                    .labelsHidden()
-                    .tint(AppTheme.orange)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
-            if hasSubtitle, let subtitle {
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Spacer(minLength: 8)
+
+            Toggle("", isOn: isOn)
+                .labelsHidden()
+                .tint(AppTheme.orange)
         }
         .padding(.vertical, 2)
     }
@@ -1088,21 +1102,6 @@ struct SettingsView: View {
         exportShareItem = ExportShareItem(url: fileURL)
     }
 
-    private func handleLabSecretTap() {
-        labTapCount += 1
-        labTapResetTask?.cancel()
-        if labTapCount >= 7 {
-            labTapCount = 0
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            onOpenEchoLab()
-            return
-        }
-        labTapResetTask = Task {
-            try? await Task.sleep(nanoseconds: 1_800_000_000)
-            guard !Task.isCancelled else { return }
-            await MainActor.run { labTapCount = 0 }
-        }
-    }
 }
 
 private struct ExportShareItem: Identifiable {

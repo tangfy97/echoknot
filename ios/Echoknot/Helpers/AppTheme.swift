@@ -39,8 +39,8 @@ enum AppTheme {
 
     // MARK: – Accent tint: for selected states and muted tag pills
     static let accentBg = dynamicColor(
-        light: UIColor(red: 0.97, green: 0.92, blue: 0.86, alpha: 1),   // oklch 94.5% 0.036 68 – warm accent tint
-        dark:  UIColor(red: 0.25, green: 0.18, blue: 0.14, alpha: 0.80)
+        light: UIColor(red: 0.93, green: 0.83, blue: 0.73, alpha: 1),   // oklch 88% 0.058 62 – warm terracotta tint (clearly distinct from page)
+        dark:  UIColor(red: 0.30, green: 0.20, blue: 0.15, alpha: 0.90)
     )
 
     // MARK: – Card surface: warm white tint
@@ -91,18 +91,18 @@ enum AppTheme {
         dark:  UIColor(white: 1, alpha: 0.26)
     )
     static let glassShadow = dynamicColor(
-        light: UIColor(red: 0.20, green: 0.12, blue: 0.06, alpha: 0.13), // warm shadow tint
-        dark:  UIColor(white: 0, alpha: 0.35)
+        light: UIColor(red: 0.20, green: 0.12, blue: 0.06, alpha: 0.18), // warm shadow tint – slight bump for card depth
+        dark:  UIColor(white: 0, alpha: 0.40)
     )
 
     // MARK: – Story highlight: warm amber tones
     static let storyHighlightBackground = dynamicColor(
-        light: UIColor(red: 1.00, green: 0.94, blue: 0.86, alpha: 0.92), // warm cream
-        dark:  UIColor(red: 0.93, green: 0.53, blue: 0.29, alpha: 0.32)
+        light: UIColor(red: 0.96, green: 0.84, blue: 0.70, alpha: 1.00), // deeper warm amber — clearly readable highlight
+        dark:  UIColor(red: 0.93, green: 0.53, blue: 0.29, alpha: 0.45)
     )
     static let storyHighlightForeground = dynamicColor(
-        light: UIColor(red: 0.53, green: 0.37, blue: 0.32, alpha: 1),
-        dark:  UIColor(red: 0.95, green: 0.84, blue: 0.76, alpha: 1)
+        light: UIColor(red: 0.42, green: 0.27, blue: 0.21, alpha: 1),    // deeper terracotta for contrast on amber bg
+        dark:  UIColor(red: 0.97, green: 0.88, blue: 0.78, alpha: 1)
     )
 
     // MARK: – Part-of-speech accent colours (distinct hues, halved chroma for muted pastel palette)

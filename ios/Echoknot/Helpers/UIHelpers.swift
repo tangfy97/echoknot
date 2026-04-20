@@ -48,6 +48,15 @@ enum UIHelpers {
     private static let nounArticlePrefixLanguages: Set<String> = [
         "Dutch", "French", "German", "Italian", "Spanish", "Portuguese", "Norwegian", "Swedish"
     ]
+    // Reflexive pronouns that appear as a leading word in verb entries (e.g. "zich verheugen", "sich freuen", "se lever").
+    // Stripped only for sort/section keys so the word files under its root letter, not the pronoun's letter.
+    private static let reflexivePronounPrefixes: [String: [String]] = [
+        "Dutch":     ["zich"],
+        "German":    ["sich"],
+        "French":    ["se", "s'"],
+        "Norwegian": ["seg"],
+        "Swedish":   ["sig"],
+    ]
     private static let genericInfinitiveLabels = [
         "infinitive", "base form", "dictionary form", "lemma", "plain form"
     ]
@@ -170,7 +179,15 @@ enum UIHelpers {
     }
 
     static func dictionarySortKey(_ entry: WordEntry) -> String {
-        preferredLemma(for: entry)
+        let lemma = preferredLemma(for: entry)
+        guard let prefixes = reflexivePronounPrefixes[entry.language] else { return lemma }
+        for prefix in prefixes {
+            let candidate = prefix + " "
+            if lemma.lowercased().hasPrefix(candidate.lowercased()) {
+                return String(lemma.dropFirst(candidate.count))
+            }
+        }
+        return lemma
     }
 
     static func displayWord(_ entry: WordEntry) -> String {
