@@ -347,7 +347,7 @@ struct EchoView: View {
                                                 target: entry.translation,
                                                 sourceFont: .subheadline.weight(.semibold),
                                                 targetFont: .subheadline.weight(.semibold),
-                                                sourceColor: AppTheme.orange,
+                                                sourceColor: AppTheme.orangeStrong,
                                                 targetColor: AppTheme.textPrimary,
                                                 lineLimit: 1,
                                                 symbolSize: 12,
@@ -366,7 +366,9 @@ struct EchoView: View {
                                     .background(
                                         Group {
                                             let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            if denseListMode {
+                                            if checked {
+                                                shape.fill(AppTheme.accentBg)
+                                            } else if denseListMode {
                                                 shape.fill(AppTheme.cardBackground.opacity(0.9))
                                             } else {
                                                 shape.fill(.ultraThinMaterial)
@@ -468,7 +470,7 @@ struct EchoView: View {
                             .shadow(color: Color.black.opacity(0.18), radius: 0, x: 0, y: 1)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(AppTheme.orangeStrong, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .stroke(Color.white.opacity(0.65), lineWidth: 1)
@@ -505,11 +507,11 @@ struct EchoView: View {
                     if isDailyQuotaExceeded {
                         Text(I18n.t(locale, "ai_daily_limit_title"))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.orange)
+                            .foregroundStyle(AppTheme.orangeStrong)
                     } else if echoCallsRemaining <= 2 {
                         Text(I18n.t(locale, "ai_echo_remaining", ["count": echoCallsRemaining]))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.orange)
+                            .foregroundStyle(AppTheme.orangeStrong)
                     }
 
                     if let parsedStory {

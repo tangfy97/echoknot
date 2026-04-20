@@ -137,7 +137,7 @@ struct KnotDetailSheet: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(UIHelpers.displayWord(currentEntry))
                         .font(.system(size: 34, weight: .bold, design: .serif))
-                        .foregroundStyle(AppTheme.orange)
+                        .foregroundStyle(AppTheme.orangeStrong)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(currentEntry.translation)
@@ -349,7 +349,7 @@ struct KnotDetailSheet: View {
             } label: {
                 Image(systemName: copiedWord ? "checkmark.circle.fill" : "ellipsis.circle")
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(copiedWord ? AppTheme.orange : AppTheme.textSecondary)
+                    .foregroundStyle(copiedWord ? AppTheme.orangeStrong : AppTheme.textSecondary)
                     .frame(width: 34, height: 34)
                     .liquidPill(cornerRadius: 10)
                     .animation(.easeInOut(duration: 0.18), value: copiedWord)
@@ -394,7 +394,7 @@ struct KnotDetailSheet: View {
             .foregroundStyle(.white)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .background(AppTheme.orange, in: Capsule(style: .continuous))
+            .background(AppTheme.orangeStrong, in: Capsule(style: .continuous))
             .springyButton()
         }
     }
@@ -404,7 +404,7 @@ struct KnotDetailSheet: View {
         editBlock(label: I18n.t(locale, "add_word_label")) {
             TextField("", text: $draftWord)
                 .font(.title3.weight(.bold))
-                .foregroundStyle(AppTheme.orange)
+                .foregroundStyle(AppTheme.orangeStrong)
         }
 
         editBlock(label: I18n.t(locale, "modal_translation")) {
@@ -483,7 +483,7 @@ struct KnotDetailSheet: View {
                     Button { commitNewTag() } label: {
                         Image(systemName: "plus.circle.fill")
                             .font(.system(size: 18))
-                            .foregroundStyle(AppTheme.orange)
+                            .foregroundStyle(AppTheme.orangeStrong)
                     }
                     .buttonStyle(.plain)
                     .transition(.scale.combined(with: .opacity))
@@ -621,7 +621,7 @@ struct KnotDetailSheet: View {
                                 }
                             }
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.orange)
+                            .foregroundStyle(AppTheme.orangeStrong)
                             .buttonStyle(.plain)
                         }
                     }
@@ -642,7 +642,7 @@ struct KnotDetailSheet: View {
                     } label: {
                         Label(I18n.t(locale, "detail_refresh_action"), systemImage: "arrow.clockwise")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.orange)
+                            .foregroundStyle(AppTheme.orangeStrong)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background(
@@ -784,7 +784,7 @@ struct KnotDetailSheet: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "graduationcap.fill")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(AppTheme.orange)
+                .foregroundStyle(AppTheme.orangeStrong)
                 .padding(.top, 1)
 
             VStack(alignment: .leading, spacing: 4) {

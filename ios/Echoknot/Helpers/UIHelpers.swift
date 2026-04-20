@@ -454,7 +454,7 @@ enum UIHelpers {
             if idx != chunks.count - 1 {
                 result = result
                     + Text("Echo").fontWeight(.bold)
-                    + Text("knot").fontWeight(.bold).foregroundStyle(AppTheme.orange)
+                    + Text("knot").fontWeight(.bold).foregroundStyle(AppTheme.orangeStrong)
             }
         }
         return result

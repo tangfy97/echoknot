@@ -74,11 +74,11 @@ struct SettingsView: View {
                 // ── Card 3: Echo AI settings ─────────────────────────────
                 echoCard
 
-                // ── Card 3b: AI daily usage ───────────────────────────────
-                aiUsageCard
-
                 // ── Card 4: Account and sync ──────────────────────────────
                 accountCard
+
+                // ── Card 4b: AI daily usage (after account, natural reading order) ──
+                aiUsageCard
 
                 // ── Card 5: Dashboard layout ─────────────────────────────
                 dashboardLayoutCard
@@ -306,7 +306,7 @@ struct SettingsView: View {
                 Spacer()
                 Text("\(used) / \(limit)")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(exhausted ? AppTheme.orange : AppTheme.textPrimary)
+                    .foregroundStyle(exhausted ? AppTheme.orangeStrong : AppTheme.textPrimary)
                     .contentTransition(.numericText())
                     .animation(.easeInOut(duration: 0.25), value: used)
             }
@@ -540,7 +540,7 @@ struct SettingsView: View {
         HStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(AppTheme.orange)
+                .foregroundStyle(AppTheme.orangeStrong)
                 .frame(width: 20)
             Text(text)
                 .font(.subheadline)
@@ -569,7 +569,7 @@ struct SettingsView: View {
                 Text(I18n.t(locale, "settings_premium_active_badge"))
                     .font(.caption.weight(.semibold))
             }
-            .foregroundStyle(AppTheme.orange)
+            .foregroundStyle(AppTheme.orangeStrong)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(
@@ -637,7 +637,7 @@ struct SettingsView: View {
                         .fill(AppTheme.orange.opacity(colorScheme == .dark ? 0.28 : 0.16))
                     Text(profile.primaryLabel.prefix(1).uppercased())
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(AppTheme.orange)
+                        .foregroundStyle(AppTheme.orangeStrong)
                 }
                 .frame(width: 44, height: 44)
 
@@ -658,7 +658,7 @@ struct SettingsView: View {
                         Text(I18n.t(locale, "settings_premium_active_badge"))
                             .font(.caption2.weight(.semibold))
                     }
-                    .foregroundStyle(AppTheme.orange)
+                    .foregroundStyle(AppTheme.orangeStrong)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(
@@ -722,10 +722,10 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Label(I18n.t(locale, "settings_account_title"), systemImage: "exclamationmark.icloud")
                 .font(.headline)
-                .foregroundStyle(AppTheme.orange)
+                .foregroundStyle(AppTheme.orangeStrong)
             Text(message)
                 .font(.caption)
-                .foregroundStyle(AppTheme.orange)
+                .foregroundStyle(AppTheme.orangeStrong)
             Text(I18n.t(locale, "settings_account_local_only_caption"))
                 .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)
@@ -764,7 +764,7 @@ struct SettingsView: View {
                     onSyncNow()
                 }
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.orange)
+                .foregroundStyle(AppTheme.orangeStrong)
                 .disabled(isAccountActionInFlight)
             }
         }
@@ -786,7 +786,7 @@ struct SettingsView: View {
         case .failed:
             Image(systemName: "exclamationmark.icloud.fill")
                 .font(.system(size: 14))
-                .foregroundStyle(AppTheme.orange)
+                .foregroundStyle(AppTheme.orangeStrong)
         case .localOnly:
             Image(systemName: "icloud.slash")
                 .font(.system(size: 14))
@@ -796,7 +796,7 @@ struct SettingsView: View {
 
     private func syncStatusColor(state: CloudSyncState) -> Color {
         switch state {
-        case .failed: return AppTheme.orange
+        case .failed: return AppTheme.orangeStrong
         case .synced: return Color.green.opacity(0.85)
         default: return AppTheme.textSecondary
         }

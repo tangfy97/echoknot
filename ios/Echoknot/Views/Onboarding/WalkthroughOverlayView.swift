@@ -259,7 +259,7 @@ struct WalkthroughOverlayView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 9)
-                                .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .background(AppTheme.orangeStrong, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .foregroundStyle(.white)
                         }
                     }

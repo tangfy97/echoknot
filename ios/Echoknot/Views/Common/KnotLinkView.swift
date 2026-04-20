@@ -5,7 +5,7 @@ struct KnotLinkedPairView: View {
     let target: String
     var sourceFont: Font = .subheadline.weight(.semibold)
     var targetFont: Font = .subheadline.weight(.semibold)
-    var sourceColor: Color = AppTheme.orange
+    var sourceColor: Color = AppTheme.orangeStrong
     var targetColor: Color = AppTheme.textPrimary
     var lineLimit: Int = 1
     var symbolSize: CGFloat = 13
@@ -77,7 +77,7 @@ struct KnotTieSymbol: View {
 
             Text("∞")
                 .font(.system(size: size * 0.96, weight: .semibold, design: .rounded))
-                .foregroundStyle(colorScheme == .dark ? AppTheme.orange : color)
+                .foregroundStyle(colorScheme == .dark ? AppTheme.orangeStrong : color)
         }
         .overlay(alignment: .top) {
             if shouldUseLiquidGlass {

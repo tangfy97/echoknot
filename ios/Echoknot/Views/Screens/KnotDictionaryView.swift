@@ -264,7 +264,7 @@ struct KnotDictionaryView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(AppTheme.orange, in: Capsule(style: .continuous))
+                        .background(AppTheme.orangeStrong, in: Capsule(style: .continuous))
                         .overlay(
                             Capsule(style: .continuous).stroke(Color.white.opacity(0.55), lineWidth: 1)
                         )
@@ -316,7 +316,7 @@ struct KnotDictionaryView: View {
             .padding(.vertical, 9)
             .background {
                 Capsule(style: .continuous)
-                    .fill(isSelected ? AppTheme.orange : AppTheme.cardBackground.opacity(0.92))
+                    .fill(isSelected ? AppTheme.orangeStrong : AppTheme.cardBackground.opacity(0.92))
             }
             .overlay(
                 Capsule(style: .continuous)
@@ -372,7 +372,7 @@ struct KnotDictionaryView: View {
             HStack(spacing: 10) {
                 Text(section.id)
                     .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(AppTheme.orange)
+                    .foregroundStyle(AppTheme.orangeStrong)
                     .frame(width: 22, alignment: .leading)
                 Rectangle()
                     .fill(AppTheme.textSecondary.opacity(0.14))
@@ -482,7 +482,7 @@ struct KnotDictionaryView: View {
                 .foregroundStyle(
                     isHighlighted && available
                         ? Color.white
-                        : (available ? AppTheme.orange : AppTheme.textSecondary.opacity(0.35))
+                        : (available ? AppTheme.orangeStrong : AppTheme.textSecondary.opacity(0.35))
                 )
                 .minimumScaleFactor(0.7)
         }
@@ -493,8 +493,8 @@ struct KnotDictionaryView: View {
             .font(.system(size: 16, weight: .bold, design: .rounded))
             .foregroundStyle(.white)
             .frame(width: 38, height: 38)
-            .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .shadow(color: AppTheme.orange.opacity(0.20), radius: 8, x: 0, y: 3)
+            .background(AppTheme.orangeStrong, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .shadow(color: AppTheme.orangeStrong.opacity(0.20), radius: 8, x: 0, y: 3)
     }
 
     private func handleAlphabetInteraction(at location: CGPoint, railSize: CGSize, proxy: ScrollViewProxy) {
@@ -701,7 +701,7 @@ private struct DictionaryEmptyState: View {
                     .frame(width: 72, height: 72)
                 Image(systemName: hasSearchText ? "magnifyingglass" : "character.book.closed")
                     .font(.system(size: 28, weight: .medium))
-                    .foregroundStyle(AppTheme.orange.opacity(0.65))
+                    .foregroundStyle(AppTheme.orangeStrong.opacity(0.80))
             }
 
             VStack(spacing: 6) {

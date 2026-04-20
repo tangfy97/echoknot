@@ -3,28 +3,44 @@ import UIKit
 
 enum AppTheme {
 
-    // MARK: – Accent: terracotta amber (warm, earthy – replaces neon orange)
+    // MARK: – Accent: muted pastel terracotta (oklch 67% 0.058 38 light / oklch 75% 0.058 43 dark)
     static let orange = dynamicColor(
-        light: UIColor(red: 0.80, green: 0.37, blue: 0.17, alpha: 1),   // #CC5E2B – rich terracotta
-        dark:  UIColor(red: 0.93, green: 0.53, blue: 0.29, alpha: 1)    // #ED874A – warm amber
+        light: UIColor(red: 0.71, green: 0.54, blue: 0.48, alpha: 1),   // oklch 67% 0.058 38 – dusty terracotta
+        dark:  UIColor(red: 0.81, green: 0.64, blue: 0.57, alpha: 1)    // oklch 75% 0.058 43 – soft warm amber
     )
     static let orangeStrong = dynamicColor(
-        light: UIColor(red: 0.66, green: 0.27, blue: 0.08, alpha: 1),   // #A84514
-        dark:  UIColor(red: 1.00, green: 0.68, blue: 0.42, alpha: 1)    // #FFAD6B
+        light: UIColor(red: 0.53, green: 0.37, blue: 0.32, alpha: 1),   // oklch 52% 0.058 38 – deeper dusty terracotta
+        dark:  UIColor(red: 0.78, green: 0.61, blue: 0.54, alpha: 1)    // oklch 70% 0.058 43 – muted amber
     )
 
-    // MARK: – Page background: warm linen / stone (replaces cold blue-grey)
+    // MARK: – Page background: warm linen / stone (bumped chroma for deliberate warmth)
     static let pageBackground = dynamicColor(
-        light: UIColor(red: 0.97, green: 0.95, blue: 0.93, alpha: 1),   // #F7F2ED – warm linen
+        light: UIColor(red: 0.98, green: 0.96, blue: 0.93, alpha: 1),   // oklch 97% 0.022 70 – warm linen
         dark:  UIColor(red: 0.07, green: 0.09, blue: 0.12, alpha: 1)    // #121720
     )
     static let pageTop = dynamicColor(
-        light: UIColor(red: 0.97, green: 0.95, blue: 0.94, alpha: 1),   // #F7F2F0 – warm linen top
+        light: UIColor(red: 0.98, green: 0.96, blue: 0.93, alpha: 1),   // oklch 97.5% 0.022 70 – warm linen top
         dark:  UIColor(red: 0.09, green: 0.12, blue: 0.17, alpha: 1)    // #171E2B
     )
     static let pageBottom = dynamicColor(
-        light: UIColor(red: 0.92, green: 0.88, blue: 0.84, alpha: 1),   // #EBE0D6 – warm stone
+        light: UIColor(red: 0.95, green: 0.90, blue: 0.84, alpha: 1),   // oklch 93.5% 0.025 66 – warm stone
         dark:  UIColor(red: 0.05, green: 0.07, blue: 0.11, alpha: 1)    // #0D121C
+    )
+
+    // MARK: – Card depth: L2 / L3 warm-tinted nested surfaces
+    static let cardL2 = dynamicColor(
+        light: UIColor(red: 0.98, green: 0.94, blue: 0.89, alpha: 1),   // oklch 96% 0.020 69 – warm nested surface
+        dark:  UIColor(red: 0.14, green: 0.12, blue: 0.10, alpha: 1)
+    )
+    static let cardL3 = dynamicColor(
+        light: UIColor(red: 0.95, green: 0.89, blue: 0.82, alpha: 1),   // oklch 92.5% 0.028 67 – warm chip/pill bg
+        dark:  UIColor(red: 0.18, green: 0.15, blue: 0.13, alpha: 1)
+    )
+
+    // MARK: – Accent tint: for selected states and muted tag pills
+    static let accentBg = dynamicColor(
+        light: UIColor(red: 0.97, green: 0.92, blue: 0.86, alpha: 1),   // oklch 94.5% 0.036 68 – warm accent tint
+        dark:  UIColor(red: 0.25, green: 0.18, blue: 0.14, alpha: 0.80)
     )
 
     // MARK: – Card surface: warm white tint
@@ -53,8 +69,8 @@ enum AppTheme {
         dark:  UIColor(red: 0.55, green: 0.50, blue: 0.44, alpha: 0.20)
     )
     static let glowAccent = dynamicColor(
-        light: UIColor(red: 0.80, green: 0.37, blue: 0.17, alpha: 0.14),
-        dark:  UIColor(red: 0.93, green: 0.53, blue: 0.29, alpha: 0.22)
+        light: UIColor(red: 0.71, green: 0.54, blue: 0.48, alpha: 0.14),
+        dark:  UIColor(red: 0.81, green: 0.64, blue: 0.57, alpha: 0.22)
     )
 
     // MARK: – Glass strokes
@@ -85,8 +101,8 @@ enum AppTheme {
         dark:  UIColor(red: 0.93, green: 0.53, blue: 0.29, alpha: 0.32)
     )
     static let storyHighlightForeground = dynamicColor(
-        light: UIColor(red: 0.66, green: 0.27, blue: 0.08, alpha: 1),
-        dark:  UIColor(red: 1.00, green: 0.88, blue: 0.70, alpha: 1)
+        light: UIColor(red: 0.53, green: 0.37, blue: 0.32, alpha: 1),
+        dark:  UIColor(red: 0.95, green: 0.84, blue: 0.76, alpha: 1)
     )
 
     // MARK: – Part-of-speech accent colours (muted, readable in both modes)

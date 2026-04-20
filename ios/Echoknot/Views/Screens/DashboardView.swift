@@ -279,7 +279,7 @@ struct DashboardView: View {
                         HStack(spacing: 6) {
                             Text(I18n.t(locale, "knot_of_day_title").uppercased())
                                 .font(.caption2.weight(.bold))
-                                .foregroundStyle(AppTheme.orange.opacity(0.80))
+                                .foregroundStyle(AppTheme.orangeStrong)
                             Spacer(minLength: 0)
                             Text(UIHelpers.learningLanguageLabel(knot.language, locale: locale))
                                 .font(.caption2.weight(.semibold))
@@ -292,7 +292,7 @@ struct DashboardView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(knot.word)
                                 .font(.title3.weight(.bold))
-                                .foregroundStyle(AppTheme.orange)
+                                .foregroundStyle(AppTheme.orangeStrong)
                                 .lineLimit(1)
                             Text(knot.translation)
                                 .font(.subheadline)
@@ -391,7 +391,7 @@ struct DashboardView: View {
                     target: entry.translation,
                     sourceFont: .body.weight(.semibold),
                     targetFont: .body,
-                    sourceColor: AppTheme.orange,
+                    sourceColor: AppTheme.orangeStrong,
                     targetColor: AppTheme.textPrimary,
                     lineLimit: 1,
                     symbolSize: 13,
@@ -587,7 +587,7 @@ struct DashboardView: View {
             HStack(spacing: 10) {
                 Text(group.uppercased())
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(AppTheme.orange.opacity(0.85))
+                    .foregroundStyle(AppTheme.orangeStrong)
                     .fixedSize()
                 Rectangle()
                     .fill(AppTheme.textSecondary.opacity(0.18))
@@ -613,7 +613,7 @@ struct DashboardView: View {
                 target: entry.translation,
                 sourceFont: .body.weight(.semibold),
                 targetFont: .body,
-                sourceColor: AppTheme.orange,
+                sourceColor: AppTheme.orangeStrong,
                 targetColor: AppTheme.textPrimary,
                 lineLimit: 1,
                 symbolSize: 13,
@@ -809,14 +809,14 @@ struct DashboardView: View {
                 ForEach(entry.tags, id: \.self) { tag in
                     Text(tag)
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(AppTheme.orangeStrong.opacity(0.85))
+                        .foregroundStyle(AppTheme.orangeStrong)
                         .lineLimit(1)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(AppTheme.orange.opacity(0.12), in: Capsule(style: .continuous))
+                        .background(AppTheme.accentBg, in: Capsule(style: .continuous))
                         .overlay(
                             Capsule(style: .continuous)
-                                .stroke(AppTheme.orange.opacity(0.28), lineWidth: 1)
+                                .stroke(AppTheme.orange.opacity(0.20), lineWidth: 1)
                         )
                 }
             }

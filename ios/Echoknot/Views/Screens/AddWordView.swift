@@ -83,7 +83,7 @@ struct AddWordView: View {
                         )
                         // Hero treatment: large, bold, orange — the word is the star
                         .font(.title2.weight(.bold))
-                        .foregroundStyle(AppTheme.orange)
+                        .foregroundStyle(AppTheme.orangeStrong)
                         .textFieldStyle(.plain)
                         .focused($focusedField, equals: .word)
 
@@ -96,7 +96,7 @@ struct AddWordView: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .padding(11)
                                     .background(
-                                        (isAutoFilling || aiQuotaExceeded || isDailyQuotaExceeded) ? AppTheme.cardBorder : AppTheme.orange,
+                                        (isAutoFilling || aiQuotaExceeded || isDailyQuotaExceeded) ? AppTheme.cardBorder : AppTheme.orangeStrong,
                                         in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                                     )
                                     .overlay(
@@ -129,15 +129,15 @@ struct AddWordView: View {
                     if isDailyQuotaExceeded {
                         Text(I18n.t(locale, "ai_daily_limit_title"))
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(AppTheme.orange)
+                            .foregroundStyle(AppTheme.orangeStrong)
                     } else if aiQuotaExceeded {
                         Text(I18n.t(locale, "add_quota_paused"))
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(AppTheme.orange)
+                            .foregroundStyle(AppTheme.orangeStrong)
                     } else if autoFillCallsRemaining <= 5 {
                         Text(I18n.t(locale, "ai_autofill_remaining", ["count": autoFillCallsRemaining]))
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(AppTheme.orange)
+                            .foregroundStyle(AppTheme.orangeStrong)
                     }
                 }
                 .flatCard()
@@ -322,7 +322,7 @@ struct AddWordView: View {
                                 Button { commitNewTag() } label: {
                                     Image(systemName: "plus.circle.fill")
                                         .font(.system(size: 17))
-                                        .foregroundStyle(AppTheme.orange)
+                                        .foregroundStyle(AppTheme.orangeStrong)
                                 }
                                 .buttonStyle(.plain)
                                 .transition(.scale.combined(with: .opacity))
@@ -355,7 +355,7 @@ struct AddWordView: View {
                     .shadow(color: Color.black.opacity(0.15), radius: 0, x: 0, y: 1)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
-                    .background(AppTheme.orange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(AppTheme.orangeStrong, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .stroke(Color.white.opacity(0.65), lineWidth: 1)
