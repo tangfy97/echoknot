@@ -50,7 +50,6 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen:
           UIColorName: LaunchBackground
-        UIUserInterfaceStyle: Light
         AI_PROVIDER: "$(AI_PROVIDER)"
         AI_IP_COUNTRY_CODE_OVERRIDE: "$(AI_IP_COUNTRY_CODE_OVERRIDE)"
         GROQ_API_KEY: "$(GROQ_API_KEY)"
