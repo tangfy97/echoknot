@@ -155,15 +155,15 @@ enum AppTheme {
 
     // MARK: – Typography (Plus Jakarta Sans)
     static var pageHeaderFont: Font {
-        .custom("PlusJakartaSans-SemiBold", size: 30)
+        .custom("PlusJakartaSans-SemiBold", size: 30, relativeTo: .title)
     }
 
     static var pageSubtitleFont: Font {
-        .custom("PlusJakartaSans-Regular", size: 15)
+        .custom("PlusJakartaSans-Regular", size: 15, relativeTo: .subheadline)
     }
 
-    static func jakartaSans(_ weight: JakartaWeight, size: CGFloat) -> Font {
-        .custom(weight.postScriptName, size: size)
+    static func jakartaSans(_ weight: JakartaWeight, size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
+        .custom(weight.postScriptName, size: size, relativeTo: style)
     }
 
     enum JakartaWeight {
