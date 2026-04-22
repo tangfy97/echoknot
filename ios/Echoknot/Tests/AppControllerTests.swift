@@ -118,6 +118,31 @@ final class AppControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testRefreshDailyAIQuotaIfNeededResetsStaleCounters() async {
+        let store = MockStateStore(loadStateResult: .default)
+        var settings = AppSettings.default
+        settings.dailyAutoFillCount = 7
+        settings.dailyEchoCount = 3
+        settings.dailyAICallDate = "2000-01-01"
+        let controller = AppController(
+            stateStore: store,
+            aiClient: makeAIClient(),
+            initialState: TestFixtures.state(vocab: [], settings: settings)
+        )
+
+        controller.refreshDailyAIQuotaIfNeeded()
+
+        await waitUntil {
+            await store.recordedSaves().count == 1
+        }
+
+        XCTAssertEqual(controller.settings.dailyAutoFillCount, 0)
+        XCTAssertEqual(controller.settings.dailyEchoCount, 0)
+        XCTAssertNotEqual(controller.settings.dailyAICallDate, "2000-01-01")
+        XCTAssertFalse(controller.settings.dailyAICallDate.isEmpty)
+    }
+
+    @MainActor
     func testWarmStateIsVisibleBeforeHydration() {
         let warm = TestFixtures.state(vocab: [TestFixtures.word(word: "warm", createdAt: 100)])
         let store = MockStateStore(loadStateResult: .default, loadDelayNs: 300_000_000)
@@ -164,6 +189,27 @@ final class AppControllerTests: XCTestCase {
         }
 
         XCTAssertFalse(controller.showWalkthrough)
+    }
+
+    @MainActor
+    func testStartRefreshesDailyQuotaAfterHydration() async {
+        var loadedSettings = AppSettings.default
+        loadedSettings.dailyAutoFillCount = 4
+        loadedSettings.dailyEchoCount = 2
+        loadedSettings.dailyAICallDate = "2000-01-01"
+        let loadedState = TestFixtures.state(vocab: [], settings: loadedSettings)
+        let store = MockStateStore(loadStateResult: loadedState)
+        let controller = AppController(stateStore: store, aiClient: makeAIClient())
+
+        controller.start()
+
+        await waitUntil {
+            controller.settings.dailyAutoFillCount == 0 &&
+            controller.settings.dailyEchoCount == 0 &&
+            controller.settings.dailyAICallDate != "2000-01-01"
+        }
+
+        XCTAssertFalse(controller.settings.dailyAICallDate.isEmpty)
     }
 
     @MainActor

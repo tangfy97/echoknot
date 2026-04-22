@@ -162,7 +162,9 @@ final class ViewSmokeTests: XCTestCase {
             onPurchasePremium: {},
             onRestorePremiumPurchases: {},
             onRedeemOfferCode: {},
-            onAcceptLegalTerms: {}
+            onRedeemInviteCode: { _ in false },
+            onAcceptLegalTerms: {},
+            premiumHasInviteCodePath: false
         )
         render(view)
     }
