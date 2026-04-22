@@ -1,0 +1,96 @@
+<view class="page-shell">
+
+  <!-- Word Selection -->
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">选择词结</view>
+      <view class="section-desc">至少选 3 个，最多取前 8 个生成故事。</view>
+    </view>
+    <view class="form-block">
+      <input
+        class="form-input"
+        value="{{query}}"
+        bindinput="onInputQuery"
+        placeholder="搜索词语或场景…"
+        placeholder-class="echo-placeholder"
+      />
+    </view>
+    <view class="pill-list">
+      <view class="pill" bindtap="onQuickSelectRecent">最近 5 个</view>
+      <view class="pill" bindtap="onClearSelected">清空选择</view>
+    </view>
+    <word-card
+      wx:for="{{words}}"
+      wx:key="id"
+      word="{{item}}"
+      selectable="{{true}}"
+      selected="{{item.selected}}"
+      bind:tap="onToggleWord"
+    />
+    <view wx:if="{{!words.length}}" class="empty-state">先去添加一些词结，再回来生成回声。</view>
+    <view class="button-row">
+      <view class="primary-button generate-btn" bindtap="onGenerate">生成回声</view>
+    </view>
+  </view>
+
+  <!-- Current Story -->
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">当前回声</view>
+      <view class="section-desc">正文与中文翻译可切换查看。</view>
+    </view>
+
+    <view wx:if="{{activeEcho}}">
+      <!-- Toggle Tabs -->
+      <view class="story-tabs">
+        <view class="story-tab {{!showTranslation ? 'story-tab-active' : ''}}" bindtap="onShowSource">原文</view>
+        <view class="story-tab {{showTranslation ? 'story-tab-active' : ''}}" bindtap="onShowTranslation">译文</view>
+      </view>
+      <!-- Story Content -->
+      <view class="story-body">
+        <text class="story-text">{{showTranslation ? activeEcho.translationStory : activeEcho.sourceStory}}</text>
+      </view>
+      <view class="story-meta-row">
+        <view class="story-saved-badge">已自动保存</view>
+        <view class="story-saved-count" bindtap="onScrollToSaved">查看记录（{{savedCount}}）</view>
+        <view class="story-action-link {{activeEcho.isFavorite ? 'story-action-link-on' : ''}}" bindtap="onToggleActiveFavorite">
+          {{activeEcho.isFavorite ? '★ 已收藏' : '☆ 收藏'}}
+        </view>
+        <view class="story-action-link story-action-delete" bindtap="onDeleteActiveEcho">删除</view>
+      </view>
+    </view>
+
+    <view wx:else class="empty-state">生成后将在这里展示故事。</view>
+  </view>
+
+  <!-- Saved Echos -->
+  <view id="saved-echos" class="section">
+    <view class="section-header">
+      <view class="section-title">已保存回声（{{savedCount}}）</view>
+      <view class="section-desc">支持收藏和删除。</view>
+    </view>
+
+    <view
+      wx:for="{{recentEchos}}"
+      wx:key="id"
+      class="echo-row"
+      data-echo="{{item}}"
+      bindtap="onOpenEcho"
+    >
+      <view class="echo-row-main">
+        <view class="echo-words">{{item.displayTitle}}</view>
+        <view class="echo-preview">{{item.displayPreview}}</view>
+      </view>
+      <view class="echo-row-actions" catchtap="">
+        <view class="echo-action-fav {{item.isFavorite ? 'echo-action-fav-on' : ''}}" data-id="{{item.id}}" catchtap="onToggleFavorite">
+          {{item.isFavorite ? '★' : '☆'}}
+        </view>
+        <view class="echo-action-del" data-id="{{item.id}}" catchtap="onDeleteEcho">删除</view>
+      </view>
+    </view>
+
+    <view wx:if="{{!recentEchos.length}}" class="empty-state">还没有保存的回声。</view>
+  </view>
+
+  <bottom-nav active="echo" />
+</view>

@@ -1,0 +1,64 @@
+@import "../../app.wxss";
+
+.dictionary-page {
+  padding-top: 24rpx;
+}
+
+.dictionary-search-section {
+  background: rgba(255, 253, 249, 0.9);
+  box-shadow:
+    0 2rpx 8rpx rgba(51, 31, 15, 0.04),
+    0 8rpx 22rpx rgba(51, 31, 15, 0.07);
+}
+
+.search-input {
+  background: #F7EEE4;
+  border-color: rgba(180, 140, 110, 0.16);
+}
+
+.search-placeholder {
+  color: #A08070;
+}
+
+.dictionary-group {
+  margin-bottom: 22rpx;
+}
+
+.dictionary-group-header {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 4rpx 6rpx 10rpx;
+}
+
+.dictionary-group-title {
+  width: 24rpx;
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #7A5043;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.dictionary-group-rule {
+  height: 1rpx;
+  flex: 1;
+  background: rgba(160, 128, 112, 0.16);
+}
+
+.dictionary-group-count {
+  font-size: 20rpx;
+  color: #A08070;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.dictionary-list {
+  border-radius: 28rpx;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1rpx solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 2rpx 8rpx rgba(51, 31, 15, 0.04),
+    0 8rpx 18rpx rgba(51, 31, 15, 0.06);
+}

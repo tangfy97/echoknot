@@ -1,0 +1,21 @@
+{
+  "pages": [
+    "pages/onboarding/index",
+    "pages/dashboard/index",
+    "pages/dictionary/index",
+    "pages/word-detail/index",
+    "pages/add-word/index",
+    "pages/echo/index",
+    "pages/settings/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "Echoknot",
+    "navigationBarBackgroundColor": "#FAF5EE",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#FAF5EE",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

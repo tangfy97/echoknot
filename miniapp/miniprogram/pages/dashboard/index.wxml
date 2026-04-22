@@ -1,0 +1,60 @@
+<view class="page-shell">
+
+  <!-- Hero Banner -->
+  <view class="hero">
+    <view class="hero-top">
+      <view class="hero-greeting">今天继续记词结</view>
+      <view class="hero-sync">{{summary.syncLabel}}</view>
+    </view>
+    <view class="hero-stats">
+      <view class="hero-stat">
+        <text class="hero-num">{{summary.wordCount}}</text>
+        <text class="hero-unit">个词结</text>
+      </view>
+      <view class="hero-divider"></view>
+      <view class="hero-stat">
+        <text class="hero-num">{{summary.streakCount}}</text>
+        <text class="hero-unit">天连击</text>
+      </view>
+    </view>
+    <view class="hero-tag-row">
+      <view class="hero-tag">{{summary.targetLanguageLabel}}</view>
+      <view class="hero-tag">{{summary.proficiencyLabel}}</view>
+    </view>
+    <view class="hero-actions">
+      <view class="hero-btn-primary" bindtap="onGoAdd">＋ 添加词结</view>
+      <view class="hero-btn-ghost" bindtap="onGoDictionary">词库</view>
+    </view>
+  </view>
+
+  <!-- Recent Words -->
+  <view wx:if="{{showRecentPreview && recentWords.length}}" class="section">
+    <view class="section-header">
+      <view class="section-title">最近词结</view>
+      <view class="section-desc">优先回顾刚刚记下来的内容。</view>
+    </view>
+    <word-card
+      wx:for="{{recentWords}}"
+      wx:key="id"
+      word="{{item}}"
+      dense="{{true}}"
+      bind:tap="onOpenWord"
+    />
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">词库入口</view>
+      <view class="section-desc">完整词结列表、搜索和详情都放在词库页。</view>
+    </view>
+    <view wx:if="{{summary.wordCount > 0}}" class="button-row">
+      <view class="secondary-button" bindtap="onGoDictionary">打开词库</view>
+    </view>
+    <view wx:else class="empty-state">还没有词结，先去添加第一个吧。</view>
+    <view wx:if="{{summary.wordCount === 0}}" class="button-row">
+      <view class="secondary-button" bindtap="onGoAdd">去添加词结</view>
+    </view>
+  </view>
+
+  <bottom-nav active="dashboard" />
+</view>

@@ -1,0 +1,15 @@
+<view class="nav-shell">
+  <view
+    wx:for="{{navItems}}"
+    wx:key="key"
+    class="nav-item {{item.key === active ? 'nav-item-active' : ''}}"
+    data-path="{{item.path}}"
+    data-key="{{item.key}}"
+    bindtap="onTapItem"
+  >
+    <view class="nav-icon-wrap">
+      <text class="nav-icon">{{item.icon}}</text>
+    </view>
+    <text class="nav-label">{{item.label}}</text>
+  </view>
+</view>

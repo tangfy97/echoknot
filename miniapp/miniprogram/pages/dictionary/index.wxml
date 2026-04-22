@@ -1,0 +1,49 @@
+<view class="page-shell dictionary-page">
+
+  <!-- Search & Filter -->
+  <view class="section dictionary-search-section">
+    <view class="section-header">
+      <view class="section-title">词库</view>
+      <view class="section-desc">只看词语、释义和词性，细节留到详情页。</view>
+    </view>
+    <view class="form-block">
+      <input
+        class="form-input search-input"
+        placeholder="搜索词语、释义或场景…"
+        placeholder-class="search-placeholder"
+        value="{{query}}"
+        bindinput="onInputQuery"
+      />
+    </view>
+    <view class="pill-list">
+      <view class="pill {{groupMode === 'alphabet' ? 'pill-active' : ''}}" data-mode="alphabet" bindtap="onChangeGroupMode">按字母</view>
+      <view class="pill {{groupMode === 'language' ? 'pill-active' : ''}}" data-mode="language" bindtap="onChangeGroupMode">按语言</view>
+      <view class="pill {{groupMode === 'anchor' ? 'pill-active' : ''}}" data-mode="anchor" bindtap="onChangeGroupMode">按场景</view>
+    </view>
+  </view>
+
+  <!-- Groups -->
+  <view wx:for="{{groups}}" wx:key="title" wx:for-item="group" class="dictionary-group">
+    <view class="dictionary-group-header">
+      <text class="dictionary-group-title">{{group.title}}</text>
+      <view class="dictionary-group-rule"></view>
+      <text class="dictionary-group-count">{{group.items.length}}</text>
+    </view>
+    <view class="dictionary-list">
+      <word-card
+        wx:for="{{group.items}}"
+        wx:for-item="word"
+        wx:key="id"
+        word="{{word}}"
+        compact="{{true}}"
+        bind:tap="onOpenWord"
+      />
+    </view>
+  </view>
+
+  <view wx:if="{{!groups.length}}" class="section dictionary-search-section">
+    <view class="empty-state">没有找到符合条件的词结。</view>
+  </view>
+
+  <bottom-nav active="dictionary" />
+</view>

@@ -1,0 +1,190 @@
+.card {
+  padding: 28rpx 32rpx 24rpx;
+  border-top: 1rpx solid rgba(180, 140, 110, 0.13);
+  transition: background 0.12s;
+}
+
+.card-compact {
+  padding: 18rpx 22rpx 16rpx;
+}
+
+.card-dense {
+  padding: 20rpx 26rpx 18rpx;
+}
+
+.card:first-child {
+  border-top: none;
+}
+
+.card-selected {
+  background: #FAF0E4;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.card-dense .card-body {
+  gap: 4rpx;
+}
+
+.card-body-compact {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.compact-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6rpx;
+  min-width: 0;
+}
+
+.compact-article {
+  font-size: 24rpx;
+  color: #8f7263;
+  flex-shrink: 0;
+}
+
+.card-header-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.card-word {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #211C17;
+  letter-spacing: -0.3rpx;
+  flex: 1;
+}
+
+.card-dense .card-word {
+  font-size: 30rpx;
+}
+
+.card-word-compact {
+  font-size: 29rpx;
+  line-height: 1.25;
+}
+
+.card-badge {
+  padding: 4rpx 14rpx;
+  border-radius: 9999rpx;
+  background: #EDD4BA;
+  color: #7A5043;
+  font-size: 20rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.card-chevron {
+  flex-shrink: 0;
+  font-size: 30rpx;
+  color: #b0907c;
+  line-height: 1;
+}
+
+.card-translation {
+  font-size: 26rpx;
+  color: #B08070;
+  font-weight: 500;
+}
+
+.card-dense .card-translation {
+  font-size: 24rpx;
+}
+
+.card-translation-compact {
+  margin-top: 2rpx;
+  font-size: 23rpx;
+  line-height: 1.28;
+  color: #8f7263;
+}
+
+.card-context {
+  font-size: 24rpx;
+  color: #A08070;
+  line-height: 1.55;
+}
+
+.card-dense .card-context {
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+.compact-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.compact-side {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  flex-shrink: 0;
+}
+
+.compact-pos {
+  padding: 4rpx 10rpx;
+  border-radius: 9999rpx;
+  background: rgba(176, 128, 112, 0.11);
+  color: #8f7263;
+  font-size: 19rpx;
+  font-weight: 700;
+}
+
+
+/* Selection checkbox */
+.card-check {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 9999rpx;
+  border: 2rpx solid #D4B8A4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.card-check-on {
+  background: #B08070;
+  border-color: #B08070;
+}
+
+.card-check-mark {
+  font-size: 22rpx;
+  color: #FFF8F5;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Action footer */
+.card-actions {
+  display: flex;
+  gap: 0;
+  margin-top: 20rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid rgba(180, 140, 110, 0.10);
+}
+
+.card-action-edit,
+.card-action-delete {
+  font-size: 24rpx;
+  font-weight: 500;
+  padding: 8rpx 0;
+}
+
+.card-action-edit {
+  color: #7A5043;
+  margin-right: 32rpx;
+}
+
+.card-action-delete {
+  color: #B03020;
+}

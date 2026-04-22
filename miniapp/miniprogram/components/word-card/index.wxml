@@ -1,0 +1,31 @@
+<view class="card {{selected ? 'card-selected' : ''}} {{compact ? 'card-compact' : ''}} {{dense ? 'card-dense' : ''}}" bindtap="onTapCard">
+  <view wx:if="{{compact}}" class="card-body card-body-compact">
+    <view class="compact-main">
+      <view class="compact-title-row">
+        <text wx:if="{{word.displayArticle}}" class="compact-article">{{word.displayArticle}}</text>
+        <text class="card-word card-word-compact">{{word.displayWord || word.word}}</text>
+      </view>
+      <text class="card-translation card-translation-compact">{{word.translation}}</text>
+    </view>
+    <view class="compact-side">
+      <text wx:if="{{word.displayPartOfSpeech}}" class="compact-pos">{{word.displayPartOfSpeech}}</text>
+      <text class="card-chevron">›</text>
+    </view>
+  </view>
+  <view wx:else class="card-body">
+    <view class="card-header-row">
+      <text class="card-word">{{word.word}}</text>
+      <text wx:if="{{highlightLabel}}" class="card-badge">{{highlightLabel}}</text>
+      <view wx:if="{{selectable}}" class="card-check {{selected ? 'card-check-on' : 'card-check-off'}}">
+        <text class="card-check-mark">{{selected ? '✓' : ''}}</text>
+      </view>
+      <text wx:if="{{!selectable}}" class="card-chevron">›</text>
+    </view>
+    <text class="card-translation">{{word.translation}}</text>
+    <text wx:if="{{word.context || word.sampleUsage}}" class="card-context">{{word.context || word.sampleUsage}}</text>
+  </view>
+  <view wx:if="{{showActions}}" class="card-actions" catchtap="noop">
+    <view class="card-action-edit" bindtap="onEditTap">编辑</view>
+    <view class="card-action-delete" bindtap="onDeleteTap">删除</view>
+  </view>
+</view>

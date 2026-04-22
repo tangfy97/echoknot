@@ -1,0 +1,42 @@
+<view class="page-shell onboarding-shell">
+
+  <!-- Brand Hero -->
+  <view class="brand-hero">
+    <view class="brand-mark">词</view>
+    <view class="brand-name">Echoknot</view>
+    <view class="brand-tagline">用故事记住每一个词结</view>
+  </view>
+
+  <!-- Setup Card -->
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">两步开始学习</view>
+      <view class="section-desc">选择你的目标语言和当前水平，就可以开始了。</view>
+    </view>
+
+    <view class="form-block">
+      <text class="form-label">学习语言</text>
+      <picker range="{{languageOptions}}" range-key="label" value="{{languageIndex}}" bindchange="onChangeLanguage">
+        <view class="form-picker onboarding-picker">
+          <text>{{languageOptions[languageIndex].label}}</text>
+          <text class="picker-arrow">›</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-block">
+      <text class="form-label">当前水平</text>
+      <picker range="{{proficiencyOptions}}" range-key="label" value="{{proficiencyIndex}}" bindchange="onChangeProficiency">
+        <view class="form-picker onboarding-picker">
+          <text>{{proficiencyOptions[proficiencyIndex].label}}</text>
+          <text class="picker-arrow">›</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="button-row">
+      <view class="onboarding-start-btn" bindtap="onFinish">开始使用 →</view>
+    </view>
+  </view>
+
+</view>

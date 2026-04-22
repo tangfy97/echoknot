@@ -1,0 +1,190 @@
+<view class="page-shell add-word-page">
+  <view class="page-intro">
+    <view class="page-intro-title">{{mode === 'edit' ? '编辑词结' : '添加词结'}}</view>
+    <view class="page-intro-desc">先记下词语，再用 AI 快速补齐释义、例句和语法信息。</view>
+  </view>
+
+  <view class="section add-hero">
+    <view class="section-header add-hero-header">
+      <view class="section-title">词语</view>
+      <view class="section-desc">建议先输入原词，再点一次自动补全。</view>
+    </view>
+
+    <view class="form-block add-hero-form">
+      <input
+        class="form-input form-input-strong form-input-word"
+        value="{{word}}"
+        data-field="word"
+        bindinput="onInputField"
+        placeholder="输入你刚刚遇到的词语"
+        placeholder-class="input-placeholder"
+      />
+    </view>
+
+    <view class="ai-panel">
+      <view class="ai-copy">
+        <view class="ai-copy-title">AI 自动补全</view>
+        <view class="ai-copy-desc">自动生成中文释义、目标语言例句、例句翻译和基础词形。</view>
+      </view>
+      <view class="ai-button" bindtap="onAutoFill">
+        <text class="ai-icon">✦</text>
+        <text class="ai-label">立即补全</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">释义与例句</view>
+      <view class="section-desc">先保证释义准确，再补一句你愿意复习的自然表达。</view>
+    </view>
+
+    <view class="form-block">
+      <text class="form-label form-label-cn">释义</text>
+      <input
+        class="form-input form-input-strong form-input-medium"
+        value="{{translation}}"
+        data-field="translation"
+        bindinput="onInputField"
+        placeholder="用简体中文解释这个词"
+        placeholder-class="input-placeholder"
+      />
+    </view>
+
+    <view class="form-block">
+      <text class="form-label form-label-cn">例句</text>
+      <textarea
+        class="form-textarea form-textarea-large"
+        value="{{sampleUsage}}"
+        data-field="sampleUsage"
+        bindinput="onInputField"
+        placeholder="填写目标语言例句"
+        placeholder-class="input-placeholder"
+      />
+    </view>
+
+    <view class="form-block">
+      <text class="form-label form-label-cn">例句翻译</text>
+      <textarea
+        class="form-textarea"
+        value="{{sampleUsageTranslation}}"
+        data-field="sampleUsageTranslation"
+        bindinput="onInputField"
+        placeholder="填写简体中文翻译"
+        placeholder-class="input-placeholder"
+      />
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">记忆场景</view>
+      <view class="section-desc">写下你在哪里、因为什么遇见了它，后面回看会更容易记住。</view>
+    </view>
+
+    <view class="form-block">
+      <textarea
+        class="form-textarea"
+        value="{{context}}"
+        data-field="context"
+        bindinput="onInputField"
+        placeholder="例如：今天开会时同事提到这个词"
+        placeholder-class="input-placeholder"
+      />
+    </view>
+
+    <view class="pill-list quick-hint-list">
+      <view wx:for="{{quickHints}}" wx:key="*this" class="pill quick-hint-pill" data-hint="{{item}}" bindtap="onApplyHint">{{item}}</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">可选信息</view>
+      <view class="section-desc">{{targetLanguageLabel}}会显示对应的冠词、词形和常见变化，不再强行用同一套模板。</view>
+    </view>
+
+    <view class="form-block">
+      <text class="form-label form-label-cn">标签</text>
+      <input
+        class="form-input form-input-medium"
+        value="{{tagsText}}"
+        data-field="tagsText"
+        bindinput="onInputField"
+        placeholder="多个标签用逗号分隔"
+        placeholder-class="input-placeholder"
+      />
+    </view>
+
+    <view class="form-block">
+      <text class="form-label form-label-cn">语法概览</text>
+      <input class="form-input grammar-input" value="{{partOfSpeech}}" data-field="partOfSpeech" bindinput="onInputField" placeholder="词性" placeholder-class="input-placeholder" />
+      <input class="form-input grammar-input" value="{{headlineInfo}}" data-field="headlineInfo" bindinput="onInputField" placeholder="{{grammarProfile.summaryPlaceholder}}" placeholder-class="input-placeholder" />
+      <textarea class="form-textarea grammar-hint" value="{{briefHint}}" data-field="briefHint" bindinput="onInputField" placeholder="{{grammarProfile.briefHintPlaceholder}}" placeholder-class="input-placeholder" />
+    </view>
+
+    <view class="form-block">
+      <text class="form-label form-label-cn">语法与词形</text>
+      <view class="grammar-grid">
+        <view wx:if="{{grammarUi.showArticle}}" class="grammar-field">
+          <text class="grammar-field-label">{{grammarUi.articleLabel}}</text>
+          <input class="form-input grammar-input" value="{{article}}" data-field="article" bindinput="onInputField" placeholder="{{grammarUi.articlePlaceholder}}" placeholder-class="input-placeholder" />
+        </view>
+        <view wx:if="{{grammarUi.showPlural}}" class="grammar-field">
+          <text class="grammar-field-label">{{grammarUi.pluralLabel}}</text>
+          <input class="form-input grammar-input" value="{{pluralForm}}" data-field="pluralForm" bindinput="onInputField" placeholder="{{grammarUi.pluralPlaceholder}}" placeholder-class="input-placeholder" />
+        </view>
+        <view wx:if="{{grammarUi.showDiminutive}}" class="grammar-field">
+          <text class="grammar-field-label">{{grammarUi.diminutiveLabel}}</text>
+          <input class="form-input grammar-input" value="{{diminutiveForm}}" data-field="diminutiveForm" bindinput="onInputField" placeholder="{{grammarUi.diminutivePlaceholder}}" placeholder-class="input-placeholder" />
+        </view>
+        <view wx:if="{{grammarUi.showPresent}}" class="grammar-field">
+          <text class="grammar-field-label">{{grammarUi.presentLabel}}</text>
+          <input class="form-input grammar-input" value="{{presentForm}}" data-field="presentForm" bindinput="onInputField" placeholder="{{grammarUi.presentPlaceholder}}" placeholder-class="input-placeholder" />
+        </view>
+        <view wx:if="{{grammarUi.showPast}}" class="grammar-field">
+          <text class="grammar-field-label">{{grammarUi.pastLabel}}</text>
+          <input class="form-input grammar-input" value="{{pastForm}}" data-field="pastForm" bindinput="onInputField" placeholder="{{grammarUi.pastPlaceholder}}" placeholder-class="input-placeholder" />
+        </view>
+        <view wx:if="{{grammarUi.showComparative}}" class="grammar-field">
+          <text class="grammar-field-label">{{grammarUi.comparativeLabel}}</text>
+          <input class="form-input grammar-input" value="{{comparativeForm}}" data-field="comparativeForm" bindinput="onInputField" placeholder="{{grammarUi.comparativePlaceholder}}" placeholder-class="input-placeholder" />
+        </view>
+        <view wx:if="{{grammarUi.showSuperlative}}" class="grammar-field">
+          <text class="grammar-field-label">{{grammarUi.superlativeLabel}}</text>
+          <input class="form-input grammar-input" value="{{superlativeForm}}" data-field="superlativeForm" bindinput="onInputField" placeholder="{{grammarUi.superlativePlaceholder}}" placeholder-class="input-placeholder" />
+        </view>
+        <view wx:if="{{grammarUi.showPastParticiple}}" class="grammar-field grammar-field-full">
+          <text class="grammar-field-label">{{grammarUi.pastParticipleLabel}}</text>
+          <input class="form-input grammar-input grammar-input-full" value="{{pastParticiple}}" data-field="pastParticiple" bindinput="onInputField" placeholder="{{grammarUi.pastParticiplePlaceholder}}" placeholder-class="input-placeholder" />
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{paradigmItems.length}}" class="form-block grammar-list-block">
+      <text class="form-label form-label-cn">AI 给出的词形表</text>
+      <view class="grammar-list">
+        <view wx:for="{{paradigmItems}}" wx:key="index" class="grammar-list-item">
+          <text class="grammar-list-label">{{item.label}}</text>
+          <text class="grammar-list-value">{{item.value}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{notesItems.length}}" class="form-block grammar-list-block">
+      <text class="form-label form-label-cn">AI 给出的语法备注</text>
+      <view class="grammar-list">
+        <view wx:for="{{notesItems}}" wx:key="index" class="grammar-list-item">
+          <text class="grammar-list-label">{{item.label}}</text>
+          <text class="grammar-list-value">{{item.value}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="save-bar">
+    <view class="primary-button save-btn" bindtap="onSave">{{mode === 'edit' ? '保存修改' : '保存词结'}}</view>
+  </view>
+
+  <bottom-nav active="add" />
+</view>

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "添加词结",
+  "usingComponents": {
+    "bottom-nav": "/components/bottom-nav/index"
+  }
+}

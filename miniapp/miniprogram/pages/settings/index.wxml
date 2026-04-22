@@ -1,0 +1,81 @@
+<view class="page-shell">
+
+  <view class="settings-header">
+    <view class="page-title">设置</view>
+    <view class="page-subtitle">只保留学习、同步和数据管理这几项核心设置。</view>
+  </view>
+
+  <!-- Learning Settings -->
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">学习偏好</view>
+    </view>
+    <view class="form-block">
+      <text class="form-label">学习语言</text>
+      <picker range="{{languageOptions}}" range-key="label" value="{{languageIndex}}" bindchange="onChangeLanguage">
+        <view class="form-picker picker-row">
+          <text>{{languageOptions[languageIndex].label}}</text>
+          <text class="picker-arrow">›</text>
+        </view>
+      </picker>
+    </view>
+    <view class="form-block">
+      <text class="form-label">当前水平</text>
+      <picker range="{{proficiencyOptions}}" range-key="label" value="{{proficiencyIndex}}" bindchange="onChangeProficiency">
+        <view class="form-picker picker-row">
+          <text>{{proficiencyOptions[proficiencyIndex].label}}</text>
+          <text class="picker-arrow">›</text>
+        </view>
+      </picker>
+    </view>
+    <view class="form-block">
+      <text class="form-label">回声故事长度</text>
+      <picker range="{{sentenceLimitOptions}}" value="{{sentenceLimitIndex}}" bindchange="onChangeSentenceLimit">
+        <view class="form-picker picker-row">
+          <text>{{sentenceLimitOptions[sentenceLimitIndex]}} 句</text>
+          <text class="picker-arrow">›</text>
+        </view>
+      </picker>
+    </view>
+  </view>
+
+  <!-- Sync & AI -->
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">同步与 AI</view>
+      <view class="section-desc">微信账号自动归档学习数据。</view>
+    </view>
+    <view class="cell">
+      <text class="cell-label">同步状态</text>
+      <text class="cell-value">{{syncLabel}}</text>
+    </view>
+    <view class="cell">
+      <text class="cell-label">用户标识</text>
+      <text class="cell-value">{{profileUserId || '同步后可见'}}</text>
+    </view>
+    <view class="cell">
+      <text class="cell-label">今日自动补全剩余</text>
+      <view class="quota-badge">{{autoFillRemaining}} 次</view>
+    </view>
+    <view class="cell">
+      <text class="cell-label">今日回声剩余</text>
+      <view class="quota-badge">{{echoRemaining}} 次</view>
+    </view>
+    <view class="button-row">
+      <view class="primary-button" bindtap="onSyncNow">立即同步</view>
+    </view>
+  </view>
+
+  <!-- Data Management -->
+  <view class="section">
+    <view class="section-header">
+      <view class="section-title">数据管理</view>
+    </view>
+    <view class="button-row">
+      <view class="secondary-button" bindtap="onExportJson">导出 JSON</view>
+      <view class="danger-button" bindtap="onResetAllData">清空全部数据</view>
+    </view>
+  </view>
+
+  <bottom-nav active="settings" />
+</view>

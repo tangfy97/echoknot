@@ -1,0 +1,270 @@
+/* ─── Design Tokens ─────────────────────────────────────────── */
+page {
+  /* Backgrounds */
+  --bg:          #FAF5EE;
+  --bg-deep:     #F2E4D4;
+  --card:        #FFFDF9;
+  --card-l2:     #FAF0E4;
+  --card-l3:     #F2E5D3;
+  --accent-bg:   #EDD4BA;
+
+  /* Accent */
+  --accent:        #B08070;
+  --accent-strong: #7A5043;
+
+  /* Text */
+  --t1: #211C17;
+  --t2: #705E52;
+  --t3: #A08070;
+
+  /* Feedback */
+  --danger:     #B03020;
+  --danger-bg:  #FEF2EE;
+  --success:    #3E7A60;
+  --success-bg: #EAF5EF;
+
+  /* Surfaces */
+  --border-glass: rgba(255, 255, 255, 0.72);
+  --divider:      rgba(180, 140, 110, 0.13);
+  --shadow-xs:    rgba(51, 31, 15, 0.06);
+  --shadow-sm:    rgba(51, 31, 15, 0.10);
+  --shadow-md:    rgba(51, 31, 15, 0.16);
+
+  /* Radii */
+  --r-sm:   16rpx;
+  --r-md:   24rpx;
+  --r-lg:   32rpx;
+  --r-xl:   40rpx;
+  --r-full: 9999rpx;
+
+  background: var(--bg);
+  color: var(--t1);
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+/* ─── Layout Shell ──────────────────────────────────────────── */
+.page-shell {
+  padding: 32rpx 24rpx 160rpx;
+  box-sizing: border-box;
+}
+
+/* ─── Section Card ──────────────────────────────────────────── */
+.section {
+  margin-bottom: 24rpx;
+  background: var(--card);
+  border-radius: var(--r-xl);
+  border: 1.5rpx solid var(--border-glass);
+  box-shadow:
+    0 2rpx 8rpx var(--shadow-xs),
+    0 10rpx 32rpx var(--shadow-sm);
+  overflow: hidden;
+}
+
+.section-header {
+  padding: 24rpx 28rpx 12rpx;
+}
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--t1);
+  letter-spacing: -0.3rpx;
+}
+
+.section-desc {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--t3);
+  line-height: 1.5;
+}
+
+/* ─── Page Typography ───────────────────────────────────────── */
+.page-title {
+  font-size: 44rpx;
+  font-weight: 800;
+  color: var(--t1);
+  letter-spacing: -0.5rpx;
+  line-height: 1.2;
+}
+
+.page-subtitle {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  color: var(--t2);
+  line-height: 1.5;
+}
+
+/* ─── Cell Row ──────────────────────────────────────────────── */
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 26rpx 32rpx;
+  border-top: 1rpx solid var(--divider);
+  box-sizing: border-box;
+}
+
+.cell:first-child {
+  border-top: none;
+}
+
+.cell-label {
+  font-size: 28rpx;
+  color: var(--t1);
+  font-weight: 500;
+}
+
+.cell-value {
+  font-size: 26rpx;
+  color: var(--t2);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* ─── Buttons ───────────────────────────────────────────────── */
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88rpx;
+  padding: 0 36rpx;
+  border-radius: var(--r-md);
+  font-size: 28rpx;
+  font-weight: 600;
+  box-sizing: border-box;
+  letter-spacing: 0.2rpx;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #FFF8F5;
+  box-shadow: 0 4rpx 16rpx rgba(176, 128, 112, 0.32);
+}
+
+.btn-secondary {
+  background: var(--card-l3);
+  color: var(--t1);
+  border: 1rpx solid var(--border-glass);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--accent-strong);
+  border: 1.5rpx solid var(--accent-bg);
+}
+
+.btn-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1rpx solid rgba(176, 48, 32, 0.12);
+}
+
+.button-row {
+  display: flex;
+  gap: 16rpx;
+  padding: 0 28rpx 28rpx;
+  box-sizing: border-box;
+}
+
+.button-row .btn-primary,
+.button-row .btn-secondary,
+.button-row .btn-ghost,
+.button-row .btn-danger {
+  flex: 1;
+}
+
+/* ─── Pill Chips ────────────────────────────────────────────── */
+.pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  padding: 0 28rpx 24rpx;
+}
+
+.pill {
+  padding: 12rpx 24rpx;
+  border-radius: var(--r-full);
+  background: var(--card-l3);
+  color: var(--t2);
+  font-size: 24rpx;
+  font-weight: 500;
+  border: 1rpx solid rgba(255, 255, 255, 0.55);
+}
+
+.pill-active {
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+  font-weight: 600;
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+/* ─── Forms ─────────────────────────────────────────────────── */
+.form-block {
+  padding: 0 28rpx 20rpx;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 12rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--t2);
+  letter-spacing: 0.3rpx;
+  text-transform: uppercase;
+}
+
+.form-input,
+.form-textarea,
+.form-picker {
+  width: 100%;
+  border-radius: var(--r-md);
+  background: var(--card-l2);
+  border: 1.5rpx solid rgba(180, 140, 110, 0.18);
+  box-sizing: border-box;
+  font-size: 28rpx;
+  color: var(--t1);
+}
+
+.form-input {
+  height: 88rpx;
+  min-height: 88rpx;
+  padding: 0 28rpx;
+  line-height: 88rpx;
+}
+
+.form-textarea {
+  min-height: 160rpx;
+  padding: 22rpx 28rpx;
+  line-height: 1.6;
+}
+
+.form-picker {
+  min-height: 88rpx;
+  padding: 0 28rpx;
+  display: flex;
+  align-items: center;
+  line-height: 1.5;
+}
+
+.form-input + .form-input {
+  margin-top: 16rpx;
+}
+
+/* ─── Empty State ───────────────────────────────────────────── */
+.empty-state {
+  padding: 48rpx 32rpx;
+  text-align: center;
+  color: var(--t3);
+  font-size: 26rpx;
+  line-height: 1.7;
+}
+
+/* ─── Backward-compat aliases ───────────────────────────────── */
+.primary-button   { display: inline-flex; align-items: center; justify-content: center; min-height: 88rpx; padding: 0 36rpx; border-radius: var(--r-md); font-size: 28rpx; font-weight: 600; box-sizing: border-box; background: var(--accent); color: #FFF8F5; box-shadow: 0 4rpx 16rpx rgba(176,128,112,0.32); }
+.secondary-button { display: inline-flex; align-items: center; justify-content: center; min-height: 88rpx; padding: 0 36rpx; border-radius: var(--r-md); font-size: 28rpx; font-weight: 600; box-sizing: border-box; background: var(--card-l3); color: var(--t1); border: 1rpx solid var(--border-glass); }
+.danger-button    { display: inline-flex; align-items: center; justify-content: center; min-height: 88rpx; padding: 0 36rpx; border-radius: var(--r-md); font-size: 28rpx; font-weight: 600; box-sizing: border-box; background: var(--danger-bg); color: var(--danger); }

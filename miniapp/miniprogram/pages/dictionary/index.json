@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "词库",
+  "usingComponents": {
+    "bottom-nav": "/components/bottom-nav/index",
+    "word-card": "/components/word-card/index"
+  }
+}

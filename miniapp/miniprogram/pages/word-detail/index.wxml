@@ -1,0 +1,117 @@
+<view class="page-shell detail-page">
+  <view wx:if="{{exists}}" class="detail-hero section">
+    <view class="detail-hero-main">
+      <view class="detail-word">{{title}}</view>
+      <view class="detail-translation">{{translation}}</view>
+      <view class="detail-meta-row">
+        <view class="detail-pill">{{languageLabel}}</view>
+        <view wx:if="{{partOfSpeech}}" class="detail-pill detail-pill-soft">{{partOfSpeech}}</view>
+      </view>
+      <view wx:if="{{headlineInfo}}" class="detail-headline">{{headlineInfo}}</view>
+      <view class="detail-time">{{createdAtLabel}}</view>
+    </view>
+
+    <view class="detail-action-row">
+      <view class="btn-secondary detail-action-btn" bindtap="onRefreshAI">{{busy ? '补充中…' : 'AI 补充'}}</view>
+      <view class="btn-ghost detail-action-btn" bindtap="onEdit">编辑</view>
+      <view class="btn-danger detail-action-btn" bindtap="onDelete">删除</view>
+    </view>
+  </view>
+
+  <view wx:if="{{exists && sampleUsage}}" class="section">
+    <view class="section-header">
+      <view class="section-title">例句</view>
+    </view>
+    <view class="detail-block">
+      <view class="detail-example">{{sampleUsage}}</view>
+      <view wx:if="{{sampleUsageTranslation}}" class="detail-example-translation">{{sampleUsageTranslation}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{exists && briefHint}}" class="section">
+    <view class="section-header">
+      <view class="section-title">用法提示</view>
+    </view>
+    <view class="detail-block">
+      <view class="detail-hint">{{briefHint}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{exists && grammarRows.length}}" class="section">
+    <view class="section-header">
+      <view class="section-title">语法信息</view>
+    </view>
+    <view class="detail-definition-list">
+      <view wx:for="{{grammarRows}}" wx:key="index" class="detail-definition-row">
+        <text class="detail-definition-label">{{item.label}}</text>
+        <text class="detail-definition-value">{{item.value}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{exists && noteRows.length}}" class="section">
+    <view class="section-header">
+      <view class="section-title">语法备注</view>
+    </view>
+    <view class="detail-definition-list">
+      <view wx:for="{{noteRows}}" wx:key="index" class="detail-definition-row">
+        <text class="detail-definition-label">{{item.label}}</text>
+        <text class="detail-definition-value">{{item.value}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{exists && synonyms.length}}" class="section">
+    <view class="section-header">
+      <view class="section-title">近义表达</view>
+    </view>
+    <view class="pill-list detail-chip-list">
+      <view wx:for="{{synonyms}}" wx:key="index" class="pill detail-chip">{{item}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{exists && exampleClauses.length}}" class="section">
+    <view class="section-header">
+      <view class="section-title">常见搭配</view>
+    </view>
+    <view class="detail-bullet-list">
+      <view wx:for="{{exampleClauses}}" wx:key="index" class="detail-bullet-row">
+        <text class="detail-bullet-dot">•</text>
+        <text class="detail-bullet-text">{{item}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{exists && etymology}}" class="section">
+    <view class="section-header">
+      <view class="section-title">词源</view>
+    </view>
+    <view class="detail-block">
+      <view class="detail-copy">{{etymology}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{exists && context}}" class="section">
+    <view class="section-header">
+      <view class="section-title">记忆场景</view>
+    </view>
+    <view class="detail-block">
+      <view class="detail-copy">{{context}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{exists && tags.length}}" class="section">
+    <view class="section-header">
+      <view class="section-title">标签</view>
+    </view>
+    <view class="pill-list detail-chip-list">
+      <view wx:for="{{tags}}" wx:key="index" class="pill detail-chip">{{item}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{!exists}}" class="section">
+    <view class="empty-state">这个词结不存在，可能已经被删除了。</view>
+  </view>
+
+  <bottom-nav active="" />
+</view>

@@ -1,0 +1,12 @@
+{
+  "name": "echoknot-miniapp",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Echoknot 微信小程序",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@echoknot/core": "file:../packages/echoknot-core"
+  }
+}
