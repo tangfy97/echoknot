@@ -264,22 +264,28 @@ final class AppController {
 
     private static let cloudSyncDebounceNs: UInt64 = 500_000_000
 
-    private static let dayFormatter: DateFormatter = {
-        let fmt = DateFormatter()
-        fmt.dateFormat = "yyyy-MM-dd"
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.timeZone = .current
-        return fmt
-    }()
+    nonisolated private static func currentCalendar() -> Calendar {
+        Calendar.autoupdatingCurrent
+    }
+
+    nonisolated private static func dateString(for date: Date, calendar: Calendar) -> String {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        let year = components.year ?? 0
+        let month = components.month ?? 0
+        let day = components.day ?? 0
+        return String(format: "%04d-%02d-%02d", year, month, day)
+    }
 
     /// Today's date as a "yyyy-MM-dd" string in the device's local timezone.
     private static func todayDateString() -> String {
-        dayFormatter.string(from: Date())
+        let calendar = currentCalendar()
+        return dateString(for: Date(), calendar: calendar)
     }
 
     private static func yesterdayDateString() -> String {
-        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
-        return dayFormatter.string(from: yesterday)
+        let calendar = currentCalendar()
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        return dateString(for: yesterday, calendar: calendar)
     }
 
     private static func currentTimeMs() -> Int64 {
@@ -302,13 +308,21 @@ final class AppController {
         settings.lastKnotDateString == Self.todayDateString()
     }
 
-    /// Resets both daily counters when the stored date differs from today.
-    private func resetDailyAIQuotaIfNeeded() {
+    /// Resets both daily counters when the stored date differs from the current local day.
+    func refreshDailyAIQuotaIfNeeded() {
         let today = Self.todayDateString()
         guard settings.dailyAICallDate != today else { return }
+        settings.lastMutationAtMs = Self.currentTimeMs()
         settings.dailyAutoFillCount = 0
         settings.dailyEchoCount = 0
         settings.dailyAICallDate = today
+        persist()
+    }
+
+    private func clearAIQuotaPauseIfNeeded() {
+        guard settings.aiQuotaExceeded else { return }
+        settings.lastMutationAtMs = Self.currentTimeMs()
+        settings.aiQuotaExceeded = false
         persist()
     }
 
@@ -325,7 +339,7 @@ final class AppController {
     /// Call after a successful auto-fill (bolt button). Background expansions must NOT call this.
     func consumeAutoFillCredit() {
         markStateMutation()
-        resetDailyAIQuotaIfNeeded()
+        refreshDailyAIQuotaIfNeeded()
         guard remainingDailyAutoFills > 0 else { return }
         settings.dailyAutoFillCount += 1
         persist()
@@ -334,7 +348,7 @@ final class AppController {
     /// Call after a successful Echo story generation.
     func consumeEchoCredit() {
         markStateMutation()
-        resetDailyAIQuotaIfNeeded()
+        refreshDailyAIQuotaIfNeeded()
         guard remainingDailyEchos > 0 else { return }
         settings.dailyEchoCount += 1
         persist()
@@ -460,6 +474,7 @@ final class AppController {
 
     @discardableResult
     func refreshWordBook() async throws -> Int {
+        refreshDailyAIQuotaIfNeeded()
         guard !settings.aiQuotaExceeded else {
             throw AIServiceError(
                 code: .quotaExceeded,
@@ -531,6 +546,7 @@ final class AppController {
     }
 
     func refreshWordDetails(_ id: String) async throws -> WordEntry {
+        refreshDailyAIQuotaIfNeeded()
         guard !settings.aiQuotaExceeded else {
             throw AIServiceError(
                 code: .quotaExceeded,
@@ -976,7 +992,10 @@ final class AppController {
         hasHydrated = true
         initialized = true
         // Roll over the daily counter if the device date has changed since last launch.
-        resetDailyAIQuotaIfNeeded()
+        refreshDailyAIQuotaIfNeeded()
+        if premiumAccessState.hasPremiumAccess {
+            clearAIQuotaPauseIfNeeded()
+        }
         if accountSession.isSignedIn {
             syncNow()
         }
@@ -1041,6 +1060,7 @@ final class AppController {
         premiumAccessState = state
 
         if state.hasPremiumAccess {
+            clearAIQuotaPauseIfNeeded()
             if initialized, accountSession.isSignedIn {
                 cloudSyncState = .syncing
                 syncNow()
