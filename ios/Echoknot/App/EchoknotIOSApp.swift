@@ -31,9 +31,15 @@ struct EchoknotIOSApp: App {
         WindowGroup {
             RootContainerView(controller: controller)
                 .onChange(of: scenePhase) { _, nextPhase in
-                    guard nextPhase == .inactive || nextPhase == .background else { return }
-                    Task {
-                        await controller.flushPersistence()
+                    switch nextPhase {
+                    case .active:
+                        controller.refreshDailyAIQuotaIfNeeded()
+                    case .inactive, .background:
+                        Task {
+                            await controller.flushPersistence()
+                        }
+                    @unknown default:
+                        break
                     }
                 }
         }

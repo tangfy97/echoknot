@@ -1,15 +1,19 @@
 import SwiftUI
+import UIKit
 
 struct RootContainerView: View {
     @Bindable var controller: AppController
     @State private var addOriginScreen: AppController.Screen = .dashboard
-    @State private var fabPulse = false
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var isRegularWidth: Bool { horizontalSizeClass == .regular }
 
     var body: some View {
         ZStack {
             background
 
             currentScreenView
+                .frame(maxWidth: isRegularWidth ? 680 : .infinity)
                 .transition(.asymmetric(
                     insertion: .opacity.combined(with: .offset(y: 8)),
                     removal: .opacity
@@ -51,6 +55,12 @@ struct RootContainerView: View {
         }
         .task {
             controller.start()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            controller.refreshDailyAIQuotaIfNeeded()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            controller.refreshDailyAIQuotaIfNeeded()
         }
     }
 
@@ -196,19 +206,6 @@ struct RootContainerView: View {
                     openAdd()
                 } label: {
                     ZStack {
-                        if controller.vocab.isEmpty {
-                            Circle()
-                                .fill(AppTheme.orange.opacity(0.22))
-                                .frame(width: 76, height: 76)
-                                .scaleEffect(fabPulse ? 1.12 : 1.0)
-                                .opacity(fabPulse ? 0.0 : 1.0)
-                                .animation(
-                                    controller.vocab.isEmpty
-                                        ? .easeOut(duration: 1.4).repeatForever(autoreverses: false)
-                                        : .default,
-                                    value: fabPulse
-                                )
-                        }
                         Circle()
                             .fill(.ultraThinMaterial)
                             .frame(width: 62, height: 62)
@@ -223,21 +220,11 @@ struct RootContainerView: View {
                         Circle()
                             .stroke(Color.white.opacity(0.65), lineWidth: 1)
                     )
-                    .shadow(color: AppTheme.orange.opacity(0.35), radius: 12, x: 0, y: 5)
                 }
                 .buttonStyle(SpringyButtonStyle(pressScale: 0.88))
                 .accessibilityLabel(I18n.t(controller.locale, "add_title"))
                 .padding(.trailing, floatingAddButtonTrailingPadding)
                 .padding(.bottom, floatingAddButtonBottomPadding)
-                .onAppear {
-                    guard controller.vocab.isEmpty else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                        fabPulse = true
-                    }
-                }
-                .onChange(of: controller.vocab.isEmpty) { _, isEmpty in
-                    fabPulse = isEmpty
-                }
             }
         }
     }
@@ -250,8 +237,8 @@ struct RootContainerView: View {
         controller.currentScreen != .add
     }
 
-    private let floatingAddButtonTrailingPadding: CGFloat = 18
-    private let floatingAddButtonBottomPadding: CGFloat = 88
+    private var floatingAddButtonTrailingPadding: CGFloat { isRegularWidth ? 32 : 18 }
+    private var floatingAddButtonBottomPadding: CGFloat { isRegularWidth ? 32 : 88 }
 
     private func openAdd() {
         addOriginScreen = controller.currentScreen
