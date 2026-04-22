@@ -46,7 +46,7 @@ struct InfoPopoverCard: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
-        .frame(width: 286, alignment: .leading)
+        .frame(minWidth: 240, maxWidth: 320, alignment: .leading)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)

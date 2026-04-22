@@ -20,6 +20,9 @@ struct WalkthroughOverlayView: View {
     @State private var step = 0
     @State private var selectedLearningLanguage: String
     @State private var selectedProficiencyLevel: AppProficiencyLevel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var isRegularWidth: Bool { horizontalSizeClass == .regular }
 
     init(
         locale: AppLocale,
@@ -135,10 +138,12 @@ struct WalkthroughOverlayView: View {
                             .fixedSize(horizontal: false, vertical: true)
 
                         LazyVGrid(
-                            columns: [
-                                GridItem(.flexible(minimum: 0, maximum: .infinity), spacing: 10),
-                                GridItem(.flexible(minimum: 0, maximum: .infinity), spacing: 10)
-                            ],
+                            columns: isRegularWidth
+                                ? [GridItem(.adaptive(minimum: 160), spacing: 10)]
+                                : [
+                                    GridItem(.flexible(minimum: 0, maximum: .infinity), spacing: 10),
+                                    GridItem(.flexible(minimum: 0, maximum: .infinity), spacing: 10)
+                                ],
                             spacing: 10
                         ) {
                             ForEach(UIHelpers.learningLanguageOptions(for: locale, include: selectedLearningLanguage), id: \.self) { language in

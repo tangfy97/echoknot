@@ -10,7 +10,10 @@ struct AppNavigationBar: View {
     @Binding var screen: AppController.Screen
     let locale: AppLocale
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var impactGenerator = UIImpactFeedbackGenerator(style: .light)
+
+    private var isRegularWidth: Bool { horizontalSizeClass == .regular }
 
     private var items: [NavItem] {
         [
@@ -60,7 +63,8 @@ struct AppNavigationBar: View {
             )
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 24)
+        .frame(maxWidth: isRegularWidth ? 560 : .infinity)
+        .padding(.horizontal, isRegularWidth ? 0 : 24)
         .padding(.top, 2)
         .padding(.bottom, 4)
         .onAppear { impactGenerator.prepare() }

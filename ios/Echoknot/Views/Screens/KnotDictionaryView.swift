@@ -107,6 +107,10 @@ struct KnotDictionaryView: View {
 
     private var contentTrailingInset: CGFloat { showsAlphabetIndex ? 34 : 0 }
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    private var isRegularWidth: Bool { horizontalSizeClass == .regular }
+    private var navBarBottomPadding: CGFloat { isRegularWidth ? 72 : 112 }
+
     private var hasSearchText: Bool {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -142,7 +146,7 @@ struct KnotDictionaryView: View {
             if sectionedEntries.isEmpty {
                 DictionaryEmptyState(locale: locale, hasSearchText: hasSearchText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, 112)
+                    .padding(.bottom, navBarBottomPadding)
             } else {
                 ScrollViewReader { proxy in
                     ZStack(alignment: .trailing) {
@@ -155,7 +159,7 @@ struct KnotDictionaryView: View {
                             }
                             .padding(.horizontal, 16)
                             .padding(.trailing, contentTrailingInset)
-                            .padding(.bottom, 112)
+                            .padding(.bottom, navBarBottomPadding)
                         }
                         .scrollDismissesKeyboard(.interactively)
 
@@ -474,7 +478,7 @@ struct KnotDictionaryView: View {
                 .frame(width: 44, height: railHeight)
             }
             .padding(.trailing, 2)
-            .padding(.bottom, 94)
+            .padding(.bottom, isRegularWidth ? 56 : 94)
             .animation(.easeInOut(duration: 0.14), value: highlightedSectionID)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
