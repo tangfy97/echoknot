@@ -160,30 +160,48 @@ struct DashboardView: View {
         return result
     }
 
+    private var recentEntriesByDate: [WordEntry] {
+        vocab.sorted { lhs, rhs in lhs.createdAt > rhs.createdAt }
+    }
+
+    private var todayEntries: [WordEntry] {
+        let range = todayRangeMs
+        return vocab.filter { range.contains($0.createdAt) }
+    }
+
+    private var todayRangeMs: Range<Int64> {
+        let start = Calendar.current.startOfDay(for: Date())
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
+        return Int64(start.timeIntervalSince1970 * 1000) ..< Int64(end.timeIntervalSince1970 * 1000)
+    }
+
+    private var latestEntry: WordEntry? {
+        recentEntriesByDate.first
+    }
+
+    private var uniqueLanguageCount: Int {
+        Set(vocab.map(\.language)).count
+    }
+
+    private var echoProgressCount: Int {
+        min(vocab.count, 3)
+    }
+
+    private var echoNeededCount: Int {
+        max(3 - vocab.count, 0)
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(I18n.t(locale, "header_home_title"))
-                            .font(AppTheme.pageHeaderFont)
-                            .tracking(0.4)
-                        Spacer()
-                        streakBadge
-                    }
-                    Text(I18n.t(locale, "header_home_subtitle", ["count": vocab.count]))
-                        .font(AppTheme.pageSubtitleFont)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
+                homeHeader
 
                 if vocab.isEmpty {
                     dashboardEmptyState
                 } else {
-                    knotOfDayCard
-                    if showRecentPreview {
-                        recentSection
-                    }
-                    allKnotsSection
+                    homeOverviewCard
+                    practiceFocusCard
+                    echoReadinessCard
                 }
             }
             .contentShape(Rectangle())
@@ -192,7 +210,7 @@ struct DashboardView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
-            .padding(.bottom, 24)
+            .padding(.bottom, 132)
         }
         .scrollDismissesKeyboard(.interactively)
         .sheet(item: $selectedEntry) { entry in
@@ -245,12 +263,180 @@ struct DashboardView: View {
         }
     }
 
+    // MARK: – Home summary
+
+    private var homeHeader: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(I18n.t(locale, "header_home_title"))
+                .font(AppTheme.pageHeaderFont)
+                .foregroundStyle(AppTheme.textPrimary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.86)
+
+            Text(I18n.t(locale, "header_home_subtitle", ["count": vocab.count]))
+                .font(AppTheme.pageSubtitleFont)
+                .foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            streakBadge
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var homeOverviewCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(I18n.t(locale, "dashboard_overview_title"))
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(AppTheme.textPrimary)
+
+            HStack(alignment: .top, spacing: 10) {
+                homeMetric(
+                    title: I18n.t(locale, "dashboard_metric_today"),
+                    value: "\(todayEntries.count)",
+                    systemImage: "sun.max"
+                )
+
+                Divider().opacity(0.35)
+
+                homeMetric(
+                    title: I18n.t(locale, "dashboard_metric_total"),
+                    value: "\(vocab.count)",
+                    systemImage: "character.book.closed"
+                )
+
+                Divider().opacity(0.35)
+
+                homeMetric(
+                    title: I18n.t(locale, "dashboard_metric_languages"),
+                    value: "\(uniqueLanguageCount)",
+                    systemImage: "globe.europe.africa"
+                )
+            }
+        }
+        .flatCard()
+    }
+
+    private func homeMetric(title: String, value: String, systemImage: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Image(systemName: systemImage)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(AppTheme.orangeStrong)
+            Text(value)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(AppTheme.textPrimary)
+                .monospacedDigit()
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.textSecondary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.78)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var practiceFocusCard: some View {
+        if let entry = latestEntry {
+            Button {
+                selectedEntry = entry
+            } label: {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 8) {
+                        Text(I18n.t(locale, "dashboard_focus_title").uppercased())
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(AppTheme.orangeStrong)
+                        Spacer(minLength: 8)
+                        if let pos = entry.effectiveGrammar?.partOfSpeech {
+                            Text(UIHelpers.wordPartOfSpeechLabel(pos, locale: locale))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(AppTheme.posColor(for: pos))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(AppTheme.posColor(for: pos).opacity(0.12), in: Capsule(style: .continuous))
+                        }
+                    }
+
+                    KnotLinkedPairView(
+                        source: entry.word,
+                        target: entry.translation,
+                        sourceFont: .title3.weight(.bold),
+                        targetFont: .subheadline,
+                        sourceColor: AppTheme.orangeStrong,
+                        targetColor: AppTheme.textPrimary.opacity(0.82),
+                        lineLimit: 1,
+                        symbolSize: 14,
+                        useLiquidGlassConnector: true
+                    )
+
+                    if let sample = entry.sampleUsage, !sample.isEmpty {
+                        Text(UIHelpers.highlightedSampleSentence(sample, knot: entry.word))
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(2)
+                    } else if let context = entry.context, !context.isEmpty {
+                        Text(context)
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(2)
+                    } else {
+                        Text(I18n.t(locale, "dashboard_focus_body"))
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(2)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(SpringyButtonStyle(pressScale: 0.98))
+            .flatCard()
+        }
+    }
+
+    private var echoReadinessCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(I18n.t(locale, vocab.count >= 3 ? "dashboard_echo_ready_title" : "dashboard_echo_build_title"))
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Spacer(minLength: 8)
+                Text("\(echoProgressCount)/3")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(AppTheme.orangeStrong)
+                    .monospacedDigit()
+            }
+
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule(style: .continuous)
+                        .fill(AppTheme.cardL3.opacity(0.75))
+                    Capsule(style: .continuous)
+                        .fill(AppTheme.orangeStrong.opacity(0.72))
+                        .frame(width: proxy.size.width * (CGFloat(echoProgressCount) / 3))
+                }
+            }
+            .frame(height: 7)
+
+            Text(
+                I18n.t(
+                    locale,
+                    vocab.count >= 3 ? "dashboard_echo_ready_body" : "dashboard_echo_build_body",
+                    ["count": echoNeededCount]
+                )
+            )
+            .font(.subheadline)
+            .foregroundStyle(AppTheme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .flatCard()
+    }
+
     // MARK: – Streak badge
 
     private var streakBadge: some View {
         HStack(spacing: 4) {
-            Text(streakEmoji)
-                .font(.system(size: 14))
+            Image(systemName: streakCount > 0 ? "flame.fill" : "leaf.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(AppTheme.orangeStrong)
             VStack(alignment: .leading, spacing: 0) {
                 Text(streakCount > 0 ? "\(streakCount)" : "–")
                     .font(.caption.weight(.bold))
@@ -262,20 +448,12 @@ struct DashboardView: View {
             if hasStreakToday {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 12))
-                    .foregroundStyle(.green.opacity(0.80))
+                    .foregroundStyle(AppTheme.syncSuccess.opacity(0.88))
             }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(AppTheme.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-
-    private var streakEmoji: String {
-        switch streakCount {
-        case 0:     return "🌱"
-        case ..<30: return "🔥"
-        default:    return "💎"
-        }
     }
 
     // MARK: – Knot of the Day
@@ -801,7 +979,7 @@ struct DashboardView: View {
                 Group {
                     let shape = Capsule(style: .continuous)
                     if denseListMode {
-                        shape.fill(Color.white.opacity(0.48))
+                        shape.fill(AppTheme.cardBackground.opacity(0.92))
                     } else {
                         shape.fill(.ultraThinMaterial)
                     }
@@ -809,7 +987,7 @@ struct DashboardView: View {
             )
             .overlay(
                 Capsule(style: .continuous)
-                    .stroke(denseListMode ? Color.white.opacity(0.38) : Color.white.opacity(0.55), lineWidth: 1)
+                    .stroke(denseListMode ? AppTheme.cardBorder : AppTheme.glassPillStroke, lineWidth: 1)
             )
     }
 

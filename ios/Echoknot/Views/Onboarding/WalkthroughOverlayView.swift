@@ -101,7 +101,7 @@ struct WalkthroughOverlayView: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.26)
+            AppTheme.pageBottom.opacity(0.62)
                 .ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 14) {
@@ -265,7 +265,7 @@ struct WalkthroughOverlayView: View {
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 9)
                                 .background(AppTheme.orangeStrong, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppTheme.onAccent)
                         }
                     }
                     .buttonStyle(.plain)
@@ -274,12 +274,12 @@ struct WalkthroughOverlayView: View {
             }
             .padding(16)
             .frame(maxWidth: 560, alignment: .leading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AppTheme.cardL2, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Color.white.opacity(0.6), lineWidth: 1)
+                    .stroke(AppTheme.cardBorder, lineWidth: 1)
             )
-            .shadow(color: Color.black.opacity(0.12), radius: 20, x: 0, y: 10)
+            .shadow(color: AppTheme.glassShadow.opacity(0.42), radius: 20, x: 0, y: 10)
             .padding(20)
         }
         .onAppear {

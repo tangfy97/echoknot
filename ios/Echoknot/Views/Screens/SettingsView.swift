@@ -52,6 +52,11 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                AppScreenHeader(
+                    title: I18n.t(locale, "settings_title"),
+                    subtitle: I18n.t(locale, "settings_subtitle")
+                )
+
                 // Account / Backup — always first, it's the highest-value action
                 accountCard
 
@@ -79,7 +84,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 20)
-            .padding(.bottom, 24)
+            .padding(.bottom, 132)
         }
         .sheet(isPresented: $showLegalConsentSheet) {
             LegalConsentView(
@@ -349,7 +354,7 @@ struct SettingsView: View {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .fill(AppTheme.orange)
                     )
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(AppTheme.onAccent)
                 }
                 .springyButton(pressScale: 0.97)
             }
@@ -377,15 +382,14 @@ struct SettingsView: View {
                         HStack(spacing: 6) {
                             Image(systemName: "crown.fill")
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color.white.opacity(0.88))
+                                .foregroundStyle(AppTheme.onAccent.opacity(0.88))
                             Text(I18n.t(locale, "settings_account_title").uppercased())
                                 .font(.caption2.weight(.bold))
-                                .tracking(0.8)
-                                .foregroundStyle(Color.white.opacity(0.80))
+                                .foregroundStyle(AppTheme.onAccent.opacity(0.80))
                         }
                         Text(I18n.t(locale, "settings_account_locked_body"))
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(AppTheme.onAccent)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
@@ -428,7 +432,7 @@ struct SettingsView: View {
                 HStack(spacing: 8) {
                     if isPremiumActionInFlight {
                         ProgressView()
-                            .tint(Color.white)
+                            .tint(AppTheme.onAccent)
                             .scaleEffect(0.85)
                     } else {
                         Image(systemName: "crown.fill")
@@ -446,7 +450,7 @@ struct SettingsView: View {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .fill(AppTheme.orange)
                 )
-                .foregroundStyle(Color.white)
+                .foregroundStyle(AppTheme.onAccent)
                 .shimmer(isActive: !isPremiumActionInFlight)
             }
             .disabled(isPremiumActionInFlight)
@@ -491,7 +495,7 @@ struct SettingsView: View {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .fill(AppTheme.orange)
                     )
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(AppTheme.onAccent)
                 }
                 .springyButton(pressScale: 0.97)
                 .padding(.top, 6)
@@ -563,7 +567,7 @@ struct SettingsView: View {
                 HStack(spacing: 8) {
                     if isAccountActionInFlight {
                         ProgressView()
-                            .tint(colorScheme == .dark ? Color.black : Color.white)
+                            .tint(AppTheme.onAccent)
                             .scaleEffect(0.85)
                     } else {
                         Image(systemName: "apple.logo")
@@ -576,9 +580,9 @@ struct SettingsView: View {
                 .padding(.vertical, 13)
                 .background(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(colorScheme == .dark ? Color.white : Color.black)
+                        .fill(AppTheme.orangeStrong)
                 )
-                .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
+                .foregroundStyle(AppTheme.onAccent)
             }
             .disabled(isAccountActionInFlight)
             .springyButton(pressScale: 0.97)
@@ -726,7 +730,7 @@ struct SettingsView: View {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .fill(AppTheme.orange)
                 )
-                .foregroundStyle(Color.white)
+                .foregroundStyle(AppTheme.onAccent)
             }
             .springyButton(pressScale: 0.97)
             .padding(.top, 4)
@@ -901,7 +905,7 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .foregroundStyle(.red)
+                .foregroundStyle(AppTheme.destructive)
                 .liquidPill(cornerRadius: 12)
             }
             .buttonStyle(.plain)

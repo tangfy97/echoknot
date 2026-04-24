@@ -132,11 +132,11 @@ struct EchoView: View {
         if expandedChooseKnots {
             return filteredOrderedEntries
         }
-        return Array(filteredOrderedEntries.prefix(5))
+        return Array(filteredOrderedEntries.prefix(3))
     }
 
     private var canToggleChooseKnots: Bool {
-        filteredOrderedEntries.count > 5
+        filteredOrderedEntries.count > 3
     }
 
     private var denseListMode: Bool {
@@ -235,14 +235,10 @@ struct EchoView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(I18n.t(locale, "echo_title"))
-                        .font(AppTheme.pageHeaderFont)
-                        .tracking(0.4)
-                    Text(I18n.t(locale, "echo_subtitle"))
-                        .font(AppTheme.pageSubtitleFont)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
+                AppScreenHeader(
+                    title: I18n.t(locale, "echo_title"),
+                    subtitle: I18n.t(locale, "echo_subtitle")
+                )
 
                 if orderedEntries.isEmpty {
                     VStack(spacing: 16) {
@@ -450,7 +446,7 @@ struct EchoView: View {
                             } label: {
                                 Image(systemName: "trash")
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.red)
+                                    .foregroundStyle(AppTheme.destructive)
                                     .padding(9)
                                     .liquidPill(cornerRadius: 999)
                             }
@@ -496,19 +492,21 @@ struct EchoView: View {
                                     .font(.headline.weight(.bold))
                                     .multilineTextAlignment(.center)
                             }
-                            .shadow(color: Color.black.opacity(0.18), radius: 0, x: 0, y: 1)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(AppTheme.orangeStrong, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(
+                                canGenerate ? AppTheme.orangeStrong : AppTheme.disabledFill,
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(Color.white.opacity(0.65), lineWidth: 1)
+                                    .stroke(canGenerate ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
                             )
-                            .foregroundStyle(.white)
+                            .foregroundStyle(canGenerate ? AppTheme.onAccent : AppTheme.disabledForeground)
                         }
                         .buttonStyle(SpringyButtonStyle(pressScale: 0.96))
                         .disabled(!canGenerate)
-                        .opacity(canGenerate ? 1 : 0.52)
+                        .opacity(1)
 
                         Button {
                             showCostPopover.toggle()
@@ -555,7 +553,7 @@ struct EchoView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
-            .padding(.bottom, 24)
+            .padding(.bottom, 132)
         }
         .scrollDismissesKeyboard(.interactively)
         .onAppear {
@@ -896,7 +894,7 @@ struct EchoView: View {
                     } label: {
                         Image(systemName: "trash")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.red)
+                            .foregroundStyle(AppTheme.destructive)
                             .padding(9)
                             .liquidPill(cornerRadius: 8)
                     }
@@ -1055,7 +1053,7 @@ struct EchoView: View {
                 .padding(.vertical, 9)
                 .background(
                     Capsule(style: .continuous)
-                        .fill(isAnchor ? AppTheme.orange.opacity(0.18) : Color.white.opacity(0.44))
+                        .fill(isAnchor ? AppTheme.orange.opacity(0.18) : AppTheme.cardBackground.opacity(0.74))
                 )
                 .fixedSize(horizontal: true, vertical: false)
         }

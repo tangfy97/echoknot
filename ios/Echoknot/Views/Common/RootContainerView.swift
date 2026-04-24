@@ -19,6 +19,7 @@ struct RootContainerView: View {
                     removal: .opacity
                 ))
                 .safeAreaPadding(.top, 4)
+                .safeAreaPadding(.bottom, shouldShowNavigationBar ? 86 : 0)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
                 .animation(.spring(response: 0.32, dampingFraction: 0.88), value: controller.currentScreen)
 
@@ -207,18 +208,18 @@ struct RootContainerView: View {
                 } label: {
                     ZStack {
                         Circle()
-                            .fill(.ultraThinMaterial)
+                            .fill(AppTheme.cardBackground)
                             .frame(width: 62, height: 62)
                         Circle()
                             .fill(AppTheme.orange)
                             .frame(width: 52, height: 52)
                         Image(systemName: "plus")
                             .font(.system(size: 22, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(AppTheme.onAccent)
                     }
                     .overlay(
                         Circle()
-                            .stroke(Color.white.opacity(0.65), lineWidth: 1)
+                            .stroke(AppTheme.glassStrokeInner, lineWidth: 1)
                     )
                 }
                 .buttonStyle(SpringyButtonStyle(pressScale: 0.88))

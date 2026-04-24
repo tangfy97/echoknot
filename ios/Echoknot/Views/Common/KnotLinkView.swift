@@ -54,8 +54,8 @@ struct KnotTieSymbol: View {
                                 AppTheme.cardBackground.opacity(colorScheme == .dark ? 0.74 : 0.84)
                             ]
                             : [
-                                Color.white.opacity(colorScheme == .dark ? 0.18 : 0.68),
-                                Color.white.opacity(colorScheme == .dark ? 0.14 : 0.54)
+                                AppTheme.glassStrokeStrong.opacity(colorScheme == .dark ? 0.18 : 0.68),
+                                AppTheme.glassStrokeSoft.opacity(colorScheme == .dark ? 0.14 : 0.54)
                             ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing

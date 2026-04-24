@@ -51,14 +51,14 @@ struct AppNavigationBar: View {
                 Capsule(style: .continuous)
                     .stroke(
                         colorScheme == .dark
-                            ? Color.white.opacity(0.18)
-                            : Color.white.opacity(0.72),
+                            ? AppTheme.glassStrokeSoft
+                            : AppTheme.glassStrokeStrong,
                         lineWidth: 1
                     )
                     .allowsHitTesting(false)
             )
             .shadow(
-                color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.12),
+                color: AppTheme.glassShadow.opacity(colorScheme == .dark ? 0.40 : 0.35),
                 radius: 10, x: 0, y: 3
             )
             Spacer(minLength: 0)

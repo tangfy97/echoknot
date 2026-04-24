@@ -61,9 +61,9 @@ struct LegalConsentView: View {
                 .padding(.vertical, 14)
                 .background(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(colorScheme == .dark ? Color.white : Color.black)
+                        .fill(AppTheme.orangeStrong)
                 )
-                .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
+                .foregroundStyle(AppTheme.onAccent)
             }
             .springyButton(pressScale: 0.97)
 

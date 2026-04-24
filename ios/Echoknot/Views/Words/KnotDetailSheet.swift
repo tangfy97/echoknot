@@ -404,7 +404,7 @@ struct KnotDetailSheet: View {
                 saveEdit()
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(AppTheme.onAccent)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .background(AppTheme.orangeStrong, in: Capsule(style: .continuous))

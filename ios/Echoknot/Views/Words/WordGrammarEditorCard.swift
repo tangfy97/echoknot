@@ -34,7 +34,7 @@ struct WordGrammarEditorCard: View {
                 } label: {
                     Text(UIHelpers.wordPartOfSpeechLabel(partOfSpeech, locale: locale))
                         .font(.caption.weight(grammar.partOfSpeech == partOfSpeech ? .semibold : .regular))
-                        .foregroundStyle(grammar.partOfSpeech == partOfSpeech ? .white : AppTheme.textPrimary)
+                        .foregroundStyle(grammar.partOfSpeech == partOfSpeech ? AppTheme.onAccent : AppTheme.textPrimary)
                         .frame(maxWidth: .infinity)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
@@ -44,7 +44,7 @@ struct WordGrammarEditorCard: View {
                         }
                         .overlay(
                             Capsule(style: .continuous)
-                                .stroke(grammar.partOfSpeech == partOfSpeech ? Color.white.opacity(0.5) : AppTheme.cardBorder, lineWidth: 1)
+                                .stroke(grammar.partOfSpeech == partOfSpeech ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
                         )
                 }
                 .buttonStyle(.plain)
@@ -73,7 +73,7 @@ struct WordGrammarEditorCard: View {
                             } label: {
                                 Text(option)
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(grammar.article == option ? .white : AppTheme.textPrimary)
+                                    .foregroundStyle(grammar.article == option ? AppTheme.onAccent : AppTheme.textPrimary)
                                     .frame(maxWidth: .infinity)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 8)
@@ -83,7 +83,7 @@ struct WordGrammarEditorCard: View {
                                     }
                                     .overlay(
                                         Capsule(style: .continuous)
-                                            .stroke(grammar.article == option ? Color.white.opacity(0.5) : AppTheme.cardBorder, lineWidth: 1)
+                                            .stroke(grammar.article == option ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
                                     )
                             }
                             .buttonStyle(.plain)

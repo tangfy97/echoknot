@@ -3,140 +3,191 @@ import UIKit
 
 enum AppTheme {
 
-    // MARK: – Accent: muted pastel terracotta (oklch 67% 0.058 38 light / oklch 75% 0.058 43 dark)
+    // MARK: – Accent: muted monochrome clay
     static let orange = dynamicColor(
-        light: UIColor(red: 0.71, green: 0.54, blue: 0.48, alpha: 1),   // oklch 67% 0.058 38 – dusty terracotta
-        dark:  UIColor(red: 0.81, green: 0.64, blue: 0.57, alpha: 1)    // oklch 75% 0.058 43 – soft warm amber
+        light: UIColor(red: 0.70, green: 0.55, blue: 0.49, alpha: 1),
+        dark:  UIColor(red: 0.74, green: 0.62, blue: 0.56, alpha: 1)
     )
     static let orangeStrong = dynamicColor(
-        light: UIColor(red: 0.53, green: 0.37, blue: 0.32, alpha: 1),   // oklch 52% 0.058 38 – deeper dusty terracotta
-        dark:  UIColor(red: 0.78, green: 0.61, blue: 0.54, alpha: 1)    // oklch 70% 0.058 43 – muted amber
+        light: UIColor(red: 0.50, green: 0.37, blue: 0.32, alpha: 1),
+        dark:  UIColor(red: 0.78, green: 0.66, blue: 0.59, alpha: 1)
+    )
+    static let onAccent = dynamicColor(
+        light: UIColor(red: 1.00, green: 0.97, blue: 0.93, alpha: 1),
+        dark:  UIColor(red: 0.16, green: 0.12, blue: 0.10, alpha: 1)
     )
 
-    // MARK: – Page background: warm linen / stone (bumped chroma for deliberate warmth)
+    // MARK: – Page background: warm linen / smoked umber
     static let pageBackground = dynamicColor(
-        light: UIColor(red: 0.98, green: 0.96, blue: 0.93, alpha: 1),   // oklch 97% 0.022 70 – warm linen
-        dark:  UIColor(red: 0.07, green: 0.09, blue: 0.12, alpha: 1)    // #121720
+        light: UIColor(red: 0.98, green: 0.96, blue: 0.93, alpha: 1),
+        dark:  UIColor(red: 0.095, green: 0.085, blue: 0.075, alpha: 1)
     )
     static let pageTop = dynamicColor(
-        light: UIColor(red: 0.98, green: 0.96, blue: 0.93, alpha: 1),   // oklch 97.5% 0.022 70 – warm linen top
-        dark:  UIColor(red: 0.09, green: 0.12, blue: 0.17, alpha: 1)    // #171E2B
+        light: UIColor(red: 0.99, green: 0.97, blue: 0.94, alpha: 1),
+        dark:  UIColor(red: 0.12, green: 0.105, blue: 0.095, alpha: 1)
     )
     static let pageBottom = dynamicColor(
-        light: UIColor(red: 0.95, green: 0.90, blue: 0.84, alpha: 1),   // oklch 93.5% 0.025 66 – warm stone
-        dark:  UIColor(red: 0.05, green: 0.07, blue: 0.11, alpha: 1)    // #0D121C
+        light: UIColor(red: 0.94, green: 0.89, blue: 0.83, alpha: 1),
+        dark:  UIColor(red: 0.07, green: 0.062, blue: 0.056, alpha: 1)
     )
 
     // MARK: – Card depth: L2 / L3 warm-tinted nested surfaces
     static let cardL2 = dynamicColor(
-        light: UIColor(red: 0.98, green: 0.94, blue: 0.89, alpha: 1),   // oklch 96% 0.020 69 – warm nested surface
-        dark:  UIColor(red: 0.14, green: 0.12, blue: 0.10, alpha: 1)
+        light: UIColor(red: 0.97, green: 0.93, blue: 0.88, alpha: 1),
+        dark:  UIColor(red: 0.17, green: 0.145, blue: 0.125, alpha: 1)
     )
     static let cardL3 = dynamicColor(
-        light: UIColor(red: 0.95, green: 0.89, blue: 0.82, alpha: 1),   // oklch 92.5% 0.028 67 – warm chip/pill bg
-        dark:  UIColor(red: 0.18, green: 0.15, blue: 0.13, alpha: 1)
+        light: UIColor(red: 0.93, green: 0.87, blue: 0.80, alpha: 1),
+        dark:  UIColor(red: 0.22, green: 0.18, blue: 0.155, alpha: 1)
     )
 
     // MARK: – Accent tint: for selected states and muted tag pills
     static let accentBg = dynamicColor(
-        light: UIColor(red: 0.93, green: 0.83, blue: 0.73, alpha: 1),   // oklch 88% 0.058 62 – warm terracotta tint (clearly distinct from page)
-        dark:  UIColor(red: 0.30, green: 0.20, blue: 0.15, alpha: 0.90)
+        light: UIColor(red: 0.90, green: 0.80, blue: 0.71, alpha: 1),
+        dark:  UIColor(red: 0.34, green: 0.25, blue: 0.20, alpha: 0.94)
     )
 
     // MARK: – Card surface: warm white tint
     static let cardBackground = dynamicColor(
-        light: UIColor(red: 1.00, green: 0.98, blue: 0.96, alpha: 0.55), // warm-white tinted glass
-        dark:  UIColor(white: 1, alpha: 0.09)
+        light: UIColor(red: 0.99, green: 0.96, blue: 0.92, alpha: 0.68),
+        dark:  UIColor(red: 0.72, green: 0.62, blue: 0.55, alpha: 0.11)
     )
     static let cardBorder = dynamicColor(
-        light: UIColor(white: 1, alpha: 0.62),
-        dark:  UIColor(white: 1, alpha: 0.20)
+        light: UIColor(red: 0.73, green: 0.62, blue: 0.53, alpha: 0.24),
+        dark:  UIColor(red: 0.86, green: 0.76, blue: 0.68, alpha: 0.22)
     )
 
     // MARK: – Text: warm near-black / warm off-white
     static let textPrimary = dynamicColor(
-        light: UIColor(red: 0.13, green: 0.11, blue: 0.09, alpha: 1),   // #211C17 – warm near-black
-        dark:  UIColor(red: 0.92, green: 0.90, blue: 0.86, alpha: 1)    // #EBE6DB – warm off-white
+        light: UIColor(red: 0.13, green: 0.105, blue: 0.085, alpha: 1),
+        dark:  UIColor(red: 0.92, green: 0.88, blue: 0.82, alpha: 1)
     )
     static let textSecondary = dynamicColor(
-        light: UIColor(red: 0.44, green: 0.38, blue: 0.32, alpha: 1),   // #705E52 – warm mid-tone
-        dark:  UIColor(red: 0.65, green: 0.61, blue: 0.56, alpha: 1)    // #A69C8F – warm grey
+        light: UIColor(red: 0.43, green: 0.36, blue: 0.30, alpha: 1),
+        dark:  UIColor(red: 0.66, green: 0.60, blue: 0.54, alpha: 1)
     )
 
     // MARK: – Glow: apricot warmth (replaces cold blue-white)
     static let glowPrimary = dynamicColor(
-        light: UIColor(red: 0.99, green: 0.90, blue: 0.82, alpha: 0.65), // soft apricot
-        dark:  UIColor(red: 0.55, green: 0.50, blue: 0.44, alpha: 0.20)
+        light: UIColor(red: 0.95, green: 0.86, blue: 0.76, alpha: 0.44),
+        dark:  UIColor(red: 0.58, green: 0.46, blue: 0.38, alpha: 0.13)
     )
     static let glowAccent = dynamicColor(
-        light: UIColor(red: 0.71, green: 0.54, blue: 0.48, alpha: 0.14),
-        dark:  UIColor(red: 0.81, green: 0.64, blue: 0.57, alpha: 0.22)
+        light: UIColor(red: 0.64, green: 0.49, blue: 0.42, alpha: 0.10),
+        dark:  UIColor(red: 0.72, green: 0.57, blue: 0.48, alpha: 0.16)
     )
 
     // MARK: – Glass strokes
     static let glassStrokeStrong = dynamicColor(
-        light: UIColor(white: 1, alpha: 0.85),
-        dark:  UIColor(white: 1, alpha: 0.30)
+        light: UIColor(red: 0.72, green: 0.61, blue: 0.52, alpha: 0.28),
+        dark:  UIColor(red: 0.90, green: 0.80, blue: 0.70, alpha: 0.24)
     )
     static let glassStrokeSoft = dynamicColor(
-        light: UIColor(white: 1, alpha: 0.28),
-        dark:  UIColor(white: 1, alpha: 0.10)
+        light: UIColor(red: 0.72, green: 0.61, blue: 0.52, alpha: 0.10),
+        dark:  UIColor(red: 0.90, green: 0.80, blue: 0.70, alpha: 0.08)
     )
     static let glassStrokeInner = dynamicColor(
-        light: UIColor(white: 1, alpha: 0.18),
-        dark:  UIColor(white: 1, alpha: 0.12)
+        light: UIColor(red: 0.72, green: 0.61, blue: 0.52, alpha: 0.12),
+        dark:  UIColor(red: 0.90, green: 0.80, blue: 0.70, alpha: 0.10)
     )
     static let glassPillStroke = dynamicColor(
-        light: UIColor(white: 1, alpha: 0.55),
-        dark:  UIColor(white: 1, alpha: 0.26)
+        light: UIColor(red: 0.72, green: 0.61, blue: 0.52, alpha: 0.26),
+        dark:  UIColor(red: 0.90, green: 0.80, blue: 0.70, alpha: 0.22)
     )
     static let glassShadow = dynamicColor(
-        light: UIColor(red: 0.20, green: 0.12, blue: 0.06, alpha: 0.18), // warm shadow tint – slight bump for card depth
-        dark:  UIColor(white: 0, alpha: 0.40)
+        light: UIColor(red: 0.22, green: 0.14, blue: 0.08, alpha: 0.13),
+        dark:  UIColor(red: 0.00, green: 0.00, blue: 0.00, alpha: 0.34)
+    )
+    static let disabledFill = dynamicColor(
+        light: UIColor(red: 0.78, green: 0.68, blue: 0.60, alpha: 0.42),
+        dark:  UIColor(red: 0.52, green: 0.43, blue: 0.37, alpha: 0.42)
+    )
+    static let disabledForeground = dynamicColor(
+        light: UIColor(red: 0.49, green: 0.42, blue: 0.36, alpha: 0.62),
+        dark:  UIColor(red: 0.72, green: 0.64, blue: 0.58, alpha: 0.62)
+    )
+    static let destructive = dynamicColor(
+        light: UIColor(red: 0.57, green: 0.34, blue: 0.29, alpha: 1),
+        dark:  UIColor(red: 0.82, green: 0.57, blue: 0.49, alpha: 1)
     )
 
     // MARK: – Story highlight: warm amber tones
     static let storyHighlightBackground = dynamicColor(
-        light: UIColor(red: 0.96, green: 0.84, blue: 0.70, alpha: 1.00), // deeper warm amber — clearly readable highlight
-        dark:  UIColor(red: 0.93, green: 0.53, blue: 0.29, alpha: 0.45)
+        light: UIColor(red: 0.90, green: 0.78, blue: 0.66, alpha: 1.00),
+        dark:  UIColor(red: 0.50, green: 0.35, blue: 0.27, alpha: 0.72)
     )
     static let storyHighlightForeground = dynamicColor(
-        light: UIColor(red: 0.42, green: 0.27, blue: 0.21, alpha: 1),    // deeper terracotta for contrast on amber bg
-        dark:  UIColor(red: 0.97, green: 0.88, blue: 0.78, alpha: 1)
+        light: UIColor(red: 0.38, green: 0.26, blue: 0.21, alpha: 1),
+        dark:  UIColor(red: 0.94, green: 0.84, blue: 0.74, alpha: 1)
     )
 
-    // MARK: – Part-of-speech accent colours (distinct hues, halved chroma for muted pastel palette)
+    // MARK: – Part-of-speech accent tones
     static func posColor(for pos: WordPartOfSpeech?) -> Color {
         switch pos {
         case .noun:
             return dynamicColor(
-                light: UIColor(red: 0.46, green: 0.56, blue: 0.72, alpha: 1),   // periwinkle slate
-                dark:  UIColor(red: 0.60, green: 0.72, blue: 0.88, alpha: 1)
+                light: UIColor(red: 0.38, green: 0.47, blue: 0.65, alpha: 1),
+                dark:  UIColor(red: 0.62, green: 0.70, blue: 0.86, alpha: 1)
             )
         case .verb:
             return dynamicColor(
-                light: UIColor(red: 0.72, green: 0.54, blue: 0.36, alpha: 1),   // warm sand amber
-                dark:  UIColor(red: 0.86, green: 0.70, blue: 0.52, alpha: 1)
+                light: UIColor(red: 0.65, green: 0.45, blue: 0.30, alpha: 1),
+                dark:  UIColor(red: 0.84, green: 0.66, blue: 0.46, alpha: 1)
             )
         case .adjective:
             return dynamicColor(
-                light: UIColor(red: 0.38, green: 0.60, blue: 0.50, alpha: 1),   // soft sage
-                dark:  UIColor(red: 0.54, green: 0.74, blue: 0.64, alpha: 1)
+                light: UIColor(red: 0.35, green: 0.54, blue: 0.43, alpha: 1),
+                dark:  UIColor(red: 0.56, green: 0.73, blue: 0.62, alpha: 1)
             )
         case .adverb:
             return dynamicColor(
-                light: UIColor(red: 0.56, green: 0.48, blue: 0.70, alpha: 1),   // soft lavender
-                dark:  UIColor(red: 0.70, green: 0.62, blue: 0.84, alpha: 1)
+                light: UIColor(red: 0.50, green: 0.42, blue: 0.65, alpha: 1),
+                dark:  UIColor(red: 0.70, green: 0.63, blue: 0.84, alpha: 1)
+            )
+        case .pronoun:
+            return dynamicColor(
+                light: UIColor(red: 0.62, green: 0.42, blue: 0.54, alpha: 1),
+                dark:  UIColor(red: 0.80, green: 0.62, blue: 0.72, alpha: 1)
+            )
+        case .preposition:
+            return dynamicColor(
+                light: UIColor(red: 0.35, green: 0.55, blue: 0.58, alpha: 1),
+                dark:  UIColor(red: 0.58, green: 0.76, blue: 0.78, alpha: 1)
+            )
+        case .conjunction:
+            return dynamicColor(
+                light: UIColor(red: 0.60, green: 0.52, blue: 0.30, alpha: 1),
+                dark:  UIColor(red: 0.80, green: 0.72, blue: 0.48, alpha: 1)
+            )
+        case .determiner:
+            return dynamicColor(
+                light: UIColor(red: 0.48, green: 0.49, blue: 0.40, alpha: 1),
+                dark:  UIColor(red: 0.70, green: 0.71, blue: 0.60, alpha: 1)
+            )
+        case .interjection:
+            return dynamicColor(
+                light: UIColor(red: 0.67, green: 0.39, blue: 0.36, alpha: 1),
+                dark:  UIColor(red: 0.86, green: 0.60, blue: 0.56, alpha: 1)
+            )
+        case .numeral:
+            return dynamicColor(
+                light: UIColor(red: 0.33, green: 0.50, blue: 0.66, alpha: 1),
+                dark:  UIColor(red: 0.56, green: 0.70, blue: 0.84, alpha: 1)
+            )
+        case .particle:
+            return dynamicColor(
+                light: UIColor(red: 0.43, green: 0.55, blue: 0.36, alpha: 1),
+                dark:  UIColor(red: 0.64, green: 0.74, blue: 0.55, alpha: 1)
             )
         case .phrase:
             return dynamicColor(
-                light: UIColor(red: 0.66, green: 0.48, blue: 0.60, alpha: 1),   // dusty mauve
-                dark:  UIColor(red: 0.80, green: 0.62, blue: 0.74, alpha: 1)
+                light: UIColor(red: 0.58, green: 0.42, blue: 0.62, alpha: 1),
+                dark:  UIColor(red: 0.78, green: 0.64, blue: 0.82, alpha: 1)
             )
         default:
             return dynamicColor(
-                light: UIColor(red: 0.55, green: 0.52, blue: 0.48, alpha: 1),
-                dark:  UIColor(red: 0.68, green: 0.64, blue: 0.58, alpha: 1)
+                light: UIColor(red: 0.48, green: 0.42, blue: 0.36, alpha: 1),
+                dark:  UIColor(red: 0.74, green: 0.66, blue: 0.59, alpha: 1)
             )
         }
     }
@@ -149,17 +200,21 @@ enum AppTheme {
 
     // MARK: – Sync status
     static let syncSuccess = dynamicColor(
-        light: UIColor(red: 0.30, green: 0.55, blue: 0.44, alpha: 1),   // muted sage — warm-palette green
-        dark:  UIColor(red: 0.46, green: 0.70, blue: 0.58, alpha: 1)
+        light: UIColor(red: 0.45, green: 0.38, blue: 0.32, alpha: 1),
+        dark:  UIColor(red: 0.74, green: 0.66, blue: 0.58, alpha: 1)
     )
 
     // MARK: – Typography (Plus Jakarta Sans)
     static var pageHeaderFont: Font {
-        .custom("PlusJakartaSans-SemiBold", size: 30, relativeTo: .title)
+        .system(.largeTitle, design: .serif, weight: .semibold)
     }
 
     static var pageSubtitleFont: Font {
         .custom("PlusJakartaSans-Regular", size: 15, relativeTo: .subheadline)
+    }
+
+    static var pageEyebrowFont: Font {
+        .custom("PlusJakartaSans-SemiBold", size: 11, relativeTo: .caption2)
     }
 
     static func jakartaSans(_ weight: JakartaWeight, size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
@@ -264,6 +319,62 @@ struct SpringyButtonStyle: ButtonStyle {
     }
 }
 
+struct AppScreenHeader<Trailing: View>: View {
+    let eyebrow: String?
+    let title: String
+    let subtitle: String?
+    let trailing: Trailing
+
+    init(
+        eyebrow: String? = nil,
+        title: String,
+        subtitle: String? = nil,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.eyebrow = eyebrow
+        self.title = title
+        self.subtitle = subtitle
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                if let eyebrow, !eyebrow.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text(eyebrow.uppercased())
+                        .font(AppTheme.pageEyebrowFont)
+                        .foregroundStyle(AppTheme.orangeStrong.opacity(0.82))
+                }
+
+                Text(title)
+                    .font(AppTheme.pageHeaderFont)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.86)
+
+                if let subtitle {
+                    Text(subtitle)
+                        .font(AppTheme.pageSubtitleFont)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .layoutPriority(1)
+
+            Spacer(minLength: 8)
+            trailing
+        }
+    }
+}
+
+extension AppScreenHeader where Trailing == EmptyView {
+    init(eyebrow: String? = nil, title: String, subtitle: String? = nil) {
+        self.init(eyebrow: eyebrow, title: title, subtitle: subtitle) {
+            EmptyView()
+        }
+    }
+}
+
 struct ShimmerModifier: ViewModifier {
     @State private var phase: CGFloat = -1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -277,7 +388,7 @@ struct ShimmerModifier: ViewModifier {
                         LinearGradient(
                             stops: [
                                 .init(color: .clear, location: 0),
-                                .init(color: Color.white.opacity(0.45), location: 0.4),
+                                .init(color: AppTheme.glassStrokeStrong.opacity(0.45), location: 0.4),
                                 .init(color: .clear, location: 0.8)
                             ],
                             startPoint: .leading,

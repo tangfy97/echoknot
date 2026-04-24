@@ -52,7 +52,7 @@ struct AddWordView: View {
         ZStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 10) {
+                HStack(alignment: .top, spacing: 10) {
                     Button(action: onBack) {
                         Image(systemName: "chevron.left")
                             .font(.title3.weight(.medium))
@@ -61,9 +61,7 @@ struct AddWordView: View {
                             .liquidPill(cornerRadius: 10)
                     }
                     .buttonStyle(.plain)
-                    Text(I18n.t(locale, "add_title"))
-                        .font(AppTheme.pageHeaderFont)
-                        .tracking(0.4)
+                    AppScreenHeader(title: I18n.t(locale, "add_title"))
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -92,7 +90,7 @@ struct AddWordView: View {
                                 Task { await handleAutoFill() }
                             } label: {
                                 Image(systemName: isAutoFilling ? "bolt.slash.fill" : "bolt.fill")
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(AppTheme.onAccent)
                                     .font(.system(size: 15, weight: .semibold))
                                     .padding(11)
                                     .background(
@@ -101,7 +99,7 @@ struct AddWordView: View {
                                     )
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .stroke(Color.white.opacity(0.62), lineWidth: 1)
+                                            .stroke(AppTheme.glassStrokeInner, lineWidth: 1)
                                     )
                             }
                             .buttonStyle(.plain)
@@ -249,20 +247,20 @@ struct AddWordView: View {
                             } label: {
                                 Text(hint)
                                     .font(.caption.weight(isActive ? .semibold : .regular))
-                                    .foregroundStyle(isActive ? Color.white : AppTheme.textPrimary)
+                                    .foregroundStyle(isActive ? AppTheme.onAccent : AppTheme.textPrimary)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 7)
                                     .background {
                                         if isActive {
                                             Capsule(style: .continuous).fill(AppTheme.orange)
                                         } else {
-                                            Capsule(style: .continuous).fill(.ultraThinMaterial)
+                                            Capsule(style: .continuous).fill(AppTheme.cardBackground.opacity(0.86))
                                         }
                                     }
                                     .overlay(
                                         Capsule(style: .continuous)
                                             .stroke(
-                                                isActive ? Color.white.opacity(0.45) : Color.white.opacity(0.55),
+                                                isActive ? AppTheme.glassStrokeInner : AppTheme.glassPillStroke,
                                                 lineWidth: 1
                                             )
                                     )
@@ -352,15 +350,17 @@ struct AddWordView: View {
                         Text(I18n.t(locale, "add_capture"))
                             .font(.headline.weight(.bold))
                     }
-                    .shadow(color: Color.black.opacity(0.15), radius: 0, x: 0, y: 1)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
-                    .background(AppTheme.orangeStrong, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(
+                        canCapture ? AppTheme.orangeStrong : AppTheme.disabledFill,
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    )
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(Color.white.opacity(0.65), lineWidth: 1)
+                            .stroke(canCapture ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
                     )
-                    .foregroundStyle(.white)
+                    .foregroundStyle(canCapture ? AppTheme.onAccent : AppTheme.disabledForeground)
                 }
                 .buttonStyle(SpringyButtonStyle(pressScale: 0.96))
                 .disabled(!canCapture)
@@ -552,10 +552,10 @@ private struct CaptureKnotAnimationView: View {
                 .scaleEffect(0.92 + (0.26 * progress))
         }
         .padding(18)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(AppTheme.cardL2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.white.opacity(0.62), lineWidth: 1)
+                .stroke(AppTheme.cardBorder, lineWidth: 1)
         )
         .shadow(color: AppTheme.orange.opacity(0.25), radius: 14, x: 0, y: 6)
     }

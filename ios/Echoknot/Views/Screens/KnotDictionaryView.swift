@@ -5,6 +5,12 @@ struct KnotDictionaryView: View {
         case search
     }
 
+    private enum DateFilter: CaseIterable {
+        case all
+        case today
+        case last3Days
+    }
+
     let vocab: [WordEntry]
     let locale: AppLocale
     let onDelete: (String) -> Void
@@ -22,6 +28,8 @@ struct KnotDictionaryView: View {
     @State private var isRefreshingWordBook = false
     @State private var refreshWordBookErrorMessage: String?
     @State private var showNormalizeConfirm = false
+    @State private var selectedDateFilter: DateFilter = .all
+    @State private var selectedPartOfSpeech: WordPartOfSpeech?
     @FocusState private var focusedField: InputField?
 
     init(
@@ -66,9 +74,12 @@ struct KnotDictionaryView: View {
 
     private var filteredEntries: [WordEntry] {
         let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(searchText)
+        let dateRange = selectedDateRangeMs
         return vocab
             .filter { entry in
                 if !selectedLanguage.isEmpty, entry.language != selectedLanguage { return false }
+                if let dateRange, !dateRange.contains(entry.createdAt) { return false }
+                if let selectedPartOfSpeech, entry.effectiveGrammar?.partOfSpeech != selectedPartOfSpeech { return false }
                 return UIHelpers.matchesFirstLetterQuery(
                     normalizedQuery: normalizedQuery,
                     fields: [entry.word, UIHelpers.displayWord(entry), entry.translation, entry.context ?? "", entry.sampleUsage ?? ""]
@@ -115,6 +126,60 @@ struct KnotDictionaryView: View {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    private var hasActiveWordbookFilters: Bool {
+        hasSearchText || selectedDateFilter != .all || selectedPartOfSpeech != nil
+    }
+
+    private var selectedDateRangeMs: Range<Int64>? {
+        let calendar = Calendar.current
+        let todayStart = calendar.startOfDay(for: Date())
+        let start: Date
+
+        switch selectedDateFilter {
+        case .all:
+            return nil
+        case .today:
+            start = todayStart
+        case .last3Days:
+            start = calendar.date(byAdding: .day, value: -2, to: todayStart) ?? todayStart.addingTimeInterval(-172_800)
+        }
+
+        let end = calendar.date(byAdding: .day, value: 1, to: todayStart) ?? todayStart.addingTimeInterval(86_400)
+        return Int64(start.timeIntervalSince1970 * 1000) ..< Int64(end.timeIntervalSince1970 * 1000)
+    }
+
+    private var selectedDateFilterLabel: String {
+        switch selectedDateFilter {
+        case .all:
+            return I18n.t(locale, "wordbook_filter_all_dates")
+        case .today:
+            return I18n.t(locale, "wordbook_filter_today")
+        case .last3Days:
+            return I18n.t(locale, "wordbook_filter_last3")
+        }
+    }
+
+    private var selectedPartOfSpeechLabel: String {
+        guard let selectedPartOfSpeech else {
+            return I18n.t(locale, "wordbook_filter_all_pos")
+        }
+        return UIHelpers.wordPartOfSpeechLabel(selectedPartOfSpeech, locale: locale)
+    }
+
+    private var partOfSpeechCounts: [WordPartOfSpeech: Int] {
+        var counts: [WordPartOfSpeech: Int] = [:]
+        for entry in vocab {
+            if !selectedLanguage.isEmpty, entry.language != selectedLanguage { continue }
+            guard let pos = entry.effectiveGrammar?.partOfSpeech else { continue }
+            counts[pos, default: 0] += 1
+        }
+        return counts
+    }
+
+    private var availablePartOfSpeechOptions: [WordPartOfSpeech] {
+        WordPartOfSpeech.allCases.filter { (partOfSpeechCounts[$0] ?? 0) > 0 }
+    }
+
     private var statsLine: String {
         let count = filteredEntries.count
         if languageOptions.count <= 1 || !selectedLanguage.isEmpty {
@@ -142,6 +207,10 @@ struct KnotDictionaryView: View {
             searchBarRow
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
+
+            filterControlsRow
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
 
             if sectionedEntries.isEmpty {
                 DictionaryEmptyState(locale: locale, hasSearchText: hasSearchText)
@@ -219,17 +288,10 @@ struct KnotDictionaryView: View {
     // MARK: – Header
 
     private var headerArea: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(I18n.t(locale, "dictionary_title"))
-                    .font(AppTheme.pageHeaderFont)
-                    .tracking(0.4)
-
-                Text(statsLine)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(AppTheme.textSecondary)
-            }
-            Spacer(minLength: 8)
+        AppScreenHeader(
+            title: I18n.t(locale, "dictionary_title"),
+            subtitle: statsLine
+        ) {
             headerActions
         }
     }
@@ -280,12 +342,12 @@ struct KnotDictionaryView: View {
                 Button(action: onAdd) {
                     Label(I18n.t(locale, "dictionary_add_action"), systemImage: "plus")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(AppTheme.onAccent)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(AppTheme.orangeStrong, in: Capsule(style: .continuous))
                         .overlay(
-                            Capsule(style: .continuous).stroke(Color.white.opacity(0.55), lineWidth: 1)
+                            Capsule(style: .continuous).stroke(AppTheme.glassStrokeInner, lineWidth: 1)
                         )
                 }
                 .buttonStyle(SpringyButtonStyle(pressScale: 0.94))
@@ -320,15 +382,15 @@ struct KnotDictionaryView: View {
             HStack(spacing: 5) {
                 Text(title)
                     .font(.subheadline.weight(isSelected ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? .white : AppTheme.textPrimary)
+                    .foregroundStyle(isSelected ? AppTheme.onAccent : AppTheme.textPrimary)
                 Text("\(count)")
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.75) : AppTheme.textSecondary)
+                    .foregroundStyle(isSelected ? AppTheme.onAccent.opacity(0.72) : AppTheme.textSecondary)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(
                         Capsule(style: .continuous)
-                            .fill(isSelected ? Color.white.opacity(0.22) : AppTheme.cardBackground.opacity(0.82))
+                            .fill(isSelected ? AppTheme.glassStrokeSoft : AppTheme.cardBackground.opacity(0.82))
                     )
             }
             .padding(.horizontal, 14)
@@ -339,7 +401,7 @@ struct KnotDictionaryView: View {
             }
             .overlay(
                 Capsule(style: .continuous)
-                    .stroke(isSelected ? Color.white.opacity(0.45) : AppTheme.cardBorder, lineWidth: 1)
+                    .stroke(isSelected ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -380,6 +442,97 @@ struct KnotDictionaryView: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(AppTheme.cardBorder, lineWidth: 1)
         )
+    }
+
+    // MARK: – Filters
+
+    private var filterControlsRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Menu {
+                    Button(I18n.t(locale, "wordbook_filter_all_dates")) {
+                        selectedDateFilter = .all
+                    }
+                    Button(I18n.t(locale, "wordbook_filter_today")) {
+                        selectedDateFilter = .today
+                    }
+                    Button(I18n.t(locale, "wordbook_filter_last3")) {
+                        selectedDateFilter = .last3Days
+                    }
+                } label: {
+                    filterChip(
+                        title: I18n.t(locale, "wordbook_filter_date"),
+                        selectedValue: selectedDateFilterLabel,
+                        isActive: selectedDateFilter != .all
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Menu {
+                    Button(I18n.t(locale, "wordbook_filter_all_pos")) {
+                        selectedPartOfSpeech = nil
+                    }
+                    ForEach(availablePartOfSpeechOptions, id: \.self) { pos in
+                        Button("\(UIHelpers.wordPartOfSpeechLabel(pos, locale: locale)) (\(partOfSpeechCounts[pos] ?? 0))") {
+                            selectedPartOfSpeech = pos
+                        }
+                    }
+                } label: {
+                    filterChip(
+                        title: I18n.t(locale, "wordbook_filter_pos"),
+                        selectedValue: selectedPartOfSpeechLabel,
+                        isActive: selectedPartOfSpeech != nil
+                    )
+                }
+                .buttonStyle(.plain)
+
+                if hasActiveWordbookFilters {
+                    Button {
+                        clearWordbookFilters()
+                    } label: {
+                        Label(I18n.t(locale, "wordbook_clear_filters"), systemImage: "xmark")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .liquidPill(cornerRadius: 10)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func filterChip(title: String, selectedValue: String, isActive: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(isActive ? AppTheme.onAccent.opacity(0.78) : AppTheme.textSecondary)
+            Text(selectedValue)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(isActive ? AppTheme.onAccent : AppTheme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(isActive ? AppTheme.onAccent.opacity(0.72) : AppTheme.textSecondary)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(
+            Capsule(style: .continuous)
+                .fill(isActive ? AppTheme.orangeStrong : AppTheme.cardBackground.opacity(0.92))
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .stroke(isActive ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
+        )
+    }
+
+    private func clearWordbookFilters() {
+        searchText = ""
+        selectedDateFilter = .all
+        selectedPartOfSpeech = nil
     }
 
     // MARK: – Section
@@ -500,7 +653,7 @@ struct KnotDictionaryView: View {
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .foregroundStyle(
                     isHighlighted && available
-                        ? Color.white
+                        ? AppTheme.onAccent
                         : (available ? AppTheme.orangeStrong : AppTheme.textSecondary.opacity(0.35))
                 )
                 .minimumScaleFactor(0.7)
@@ -510,7 +663,7 @@ struct KnotDictionaryView: View {
     private func alphabetSelectionBadge(_ letter: String) -> some View {
         Text(letter)
             .font(.system(size: 16, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(AppTheme.onAccent)
             .frame(width: 38, height: 38)
             .background(AppTheme.orangeStrong, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .shadow(color: AppTheme.orangeStrong.opacity(0.20), radius: 8, x: 0, y: 3)

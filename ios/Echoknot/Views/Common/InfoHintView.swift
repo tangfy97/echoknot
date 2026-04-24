@@ -30,7 +30,6 @@ struct InfoPopoverCard: View {
             Text(title.uppercased())
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textSecondary.opacity(0.95))
-                .tracking(0.5)
 
             Text(text)
                 .font(.footnote)
@@ -47,12 +46,12 @@ struct InfoPopoverCard: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
         .frame(minWidth: 240, maxWidth: 320, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(AppTheme.cardL2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.white.opacity(0.55), lineWidth: 1)
+                .stroke(AppTheme.cardBorder, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.08), radius: 10, x: 0, y: 5)
+        .shadow(color: AppTheme.glassShadow.opacity(0.34), radius: 10, x: 0, y: 5)
     }
 }
 
