@@ -104,6 +104,7 @@ struct AddWordView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(isAutoFilling || aiQuotaExceeded || isDailyQuotaExceeded)
+                            .accessibilityLabel(I18n.t(locale, "add_autofill"))
                         }
 
                         Button {
@@ -337,21 +338,14 @@ struct AddWordView: View {
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                     submit()
                 } label: {
-                    HStack(spacing: 9) {
-                        if isSubmitting {
-                            ProgressView()
-                                .progressViewStyle(.circular)
-                                .tint(.white)
-                                .scaleEffect(0.80)
-                        } else {
-                            Image(systemName: "plus")
-                                .font(.system(size: 16, weight: .bold))
-                        }
-                        Text(I18n.t(locale, "add_capture"))
-                            .font(.headline.weight(.bold))
-                    }
-                    .frame(maxWidth: .infinity)
+                    AppPrimaryActionLabel(
+                        systemImage: "plus",
+                        title: I18n.t(locale, "add_capture"),
+                        isLoading: isSubmitting,
+                        foregroundColor: canCapture ? AppTheme.onAccent : AppTheme.disabledForeground
+                    )
                     .padding(.vertical, 15)
+                    .frame(maxWidth: .infinity, minHeight: 52)
                     .background(
                         canCapture ? AppTheme.orangeStrong : AppTheme.disabledFill,
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -360,7 +354,6 @@ struct AddWordView: View {
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .stroke(canCapture ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
                     )
-                    .foregroundStyle(canCapture ? AppTheme.onAccent : AppTheme.disabledForeground)
                 }
                 .buttonStyle(SpringyButtonStyle(pressScale: 0.96))
                 .disabled(!canCapture)
@@ -532,6 +525,7 @@ struct AddWordView: View {
                         .foregroundStyle(AppTheme.textSecondary)
                         .padding(.top, 14)
                         .padding(.leading, 14)
+                        .allowsHitTesting(false)
                 }
             }
     }

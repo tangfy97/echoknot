@@ -367,6 +367,39 @@ struct AppScreenHeader<Trailing: View>: View {
     }
 }
 
+struct AppPrimaryActionLabel: View {
+    let systemImage: String
+    let title: String
+    var isLoading: Bool = false
+    var foregroundColor: Color = AppTheme.onAccent
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if isLoading {
+                ProgressView()
+                    .progressViewStyle(.circular)
+                    .tint(foregroundColor)
+                    .scaleEffect(0.82)
+                    .frame(width: 18, height: 18)
+            } else {
+                Image(systemName: systemImage)
+                    .font(.system(size: 15, weight: .bold))
+                    .frame(width: 18, height: 18)
+            }
+
+            Text(title)
+                .font(.headline.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .allowsTightening(true)
+                .layoutPriority(1)
+        }
+        .foregroundStyle(foregroundColor)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+    }
+}
+
 extension AppScreenHeader where Trailing == EmptyView {
     init(eyebrow: String? = nil, title: String, subtitle: String? = nil) {
         self.init(eyebrow: eyebrow, title: title, subtitle: subtitle) {

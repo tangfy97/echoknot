@@ -41,6 +41,6 @@ final class AddWordDraftEngineTests: XCTestCase {
     func testApplyHintBehavior() {
         XCTAssertEqual(AddWordDraftEngine.applyHint("Cafe", to: "  "), "Cafe")
         XCTAssertEqual(AddWordDraftEngine.applyHint("Cafe", to: "At home"), "At home · Cafe")
-        XCTAssertEqual(AddWordDraftEngine.applyHint("Cafe", to: "At home · Cafe"), "At home · Cafe")
+        XCTAssertEqual(AddWordDraftEngine.applyHint("Cafe", to: "At home · Cafe"), "At home")
     }
 }

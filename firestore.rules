@@ -1,0 +1,73 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function validUserProfile() {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'createdAtMs',
+          'displayName',
+          'email',
+          'lastSignedInAtMs'
+        ])
+        && data.lastSignedInAtMs is int
+        && data.createdAtMs is int
+        && (!data.keys().hasAny(['email']) || data.email is string)
+        && (!data.keys().hasAny(['displayName']) || data.displayName is string);
+    }
+
+    function validSettingsState() {
+      let state = request.resource.data.state;
+      return state is map
+        && state.keys().hasOnly([
+          'vocab',
+          'settings',
+          'recentEchos',
+          'favoriteEchos'
+        ])
+        && state.vocab is list
+        && state.vocab.size() <= 5000
+        && state.settings is map
+        && state.recentEchos is list
+        && state.recentEchos.size() <= 5
+        && state.favoriteEchos is list
+        && state.favoriteEchos.size() <= 5;
+    }
+
+    function validProfileStateDocument() {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'schemaVersion',
+          'updatedAtMs',
+          'state'
+        ])
+        && data.schemaVersion == 1
+        && data.updatedAtMs is int
+        && validSettingsState();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && validUserProfile();
+      allow delete: if isOwner(userId);
+
+      match /settings/profile {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validProfileStateDocument();
+        allow delete: if isOwner(userId);
+      }
+
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

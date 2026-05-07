@@ -15,13 +15,11 @@ Local snapshots are encrypted at rest (AES-GCM) with a device key stored in iOS 
 ## 2. Data sent over network
 Echoknot only sends data over network when you explicitly use AI features.
 
-When AI features are used, the text necessary to complete the request is sent to the configured AI processing provider over HTTPS, and the generated response is returned to your app.
+When AI features are used, the text necessary to complete the request is sent to the Echoknot AI backend over HTTPS, and the generated response is returned to your app.
 
-Supported providers in this build:
-- Groq (OpenAI-compatible endpoint)
-- Alibaba Cloud DashScope Qwen (OpenAI-compatible endpoint)
+The backend processes AI requests using Alibaba Cloud DashScope Qwen.
 
-If Qwen is enabled, the app performs a lightweight IP-country detection request (for endpoint routing) and only uses Qwen when IP country resolves to China (`CN`).
+Provider API keys are stored on the backend, not in the iOS app bundle.
 
 AI-triggered actions include:
 - Auto-fill while creating a knot

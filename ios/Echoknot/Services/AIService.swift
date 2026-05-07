@@ -112,28 +112,14 @@ struct WordRefreshResult: Codable, Sendable {
 }
 
 enum AIService {
-    private actor IPRegionCache {
-        private var cached: (countryCode: String, savedAt: Date)?
-
-        func loadIfFresh(maxAge: TimeInterval) -> String? {
-            guard let cached else { return nil }
-            guard Date().timeIntervalSince(cached.savedAt) <= maxAge else { return nil }
-            return cached.countryCode
-        }
-
-        func save(countryCode: String) {
-            cached = (countryCode, Date())
-        }
-    }
-
     private enum Provider: String {
-        case groq
+        case proxy
         case qwen
 
         var displayName: String {
             switch self {
-            case .groq:
-                return "Groq"
+            case .proxy:
+                return "AI backend"
             case .qwen:
                 return "Qwen"
             }
@@ -141,8 +127,8 @@ enum AIService {
 
         var defaultEndpoint: String {
             switch self {
-            case .groq:
-                return "https://api.groq.com/openai/v1/chat/completions"
+            case .proxy:
+                return ""
             case .qwen:
                 // Alibaba Cloud DashScope China endpoint, OpenAI-compatible path.
                 return "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
@@ -151,25 +137,10 @@ enum AIService {
 
         var defaultModel: String {
             switch self {
-            case .groq:
-                return "llama-3.1-8b-instant"
+            case .proxy:
+                return ""
             case .qwen:
                 return "qwen3.5-plus"
-            }
-        }
-    }
-
-    private enum QwenRegion {
-        case china
-        case international
-
-        var defaultBaseURL: String {
-            switch self {
-            case .china:
-                return "https://dashscope.aliyuncs.com/compatible-mode/v1"
-            case .international:
-                // Singapore endpoint for global traffic.
-                return "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
             }
         }
     }
@@ -178,11 +149,10 @@ enum AIService {
         let provider: Provider
         let endpoint: URL
         let model: String
-        let apiKey: String
+        let apiKey: String?
+        let usesProxy: Bool
     }
 
-    private static let ipRegionCache = IPRegionCache()
-    private static let ipRegionCacheTTL: TimeInterval = 15 * 60
     private static let specializedGrammarLanguages: Set<String> = [
         "English", "French", "German", "Dutch", "Norwegian", "Swedish",
         "Italian", "Spanish", "Japanese", "Chinese", "Korean"
@@ -221,6 +191,12 @@ enum AIService {
         let temperature: Double
         let response_format: JSONFormat?
         let enable_thinking: Bool
+    }
+
+    private struct ProxyPayload: Encodable {
+        let prompt: String
+        let jsonMode: Bool
+        let temperature: Double
     }
 
     private static func sanitizeConfiguredValue(_ raw: String?) -> String? {
@@ -263,135 +239,37 @@ enum AIService {
         return nil
     }
 
-    private static func countryCodeOverride() -> String? {
-        configuredValue(
-            bundleKeys: ["AI_IP_COUNTRY_CODE_OVERRIDE"],
-            envKeys: ["AI_IP_COUNTRY_CODE_OVERRIDE"]
-        )?.uppercased()
-    }
-
-    private static func detectCountryCodeFromCloudflareTrace(_ body: String) -> String? {
-        let lines = body.split(separator: "\n")
-        for line in lines {
-            guard line.hasPrefix("loc=") else { continue }
-            let value = line.replacingOccurrences(of: "loc=", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            if value.count == 2 {
-                return value.uppercased()
+    private static func configuredSecret(envKeys: [String]) -> String? {
+        for key in envKeys {
+            if let value = sanitizeConfiguredValue(ProcessInfo.processInfo.environment[key]) {
+                return value
             }
         }
         return nil
     }
 
-    private static func fetchCountryCode(url: URL, timeout: TimeInterval = 2.5) async -> String? {
-        var request = URLRequest(url: url)
-        request.timeoutInterval = timeout
-        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        request.setValue("text/plain", forHTTPHeaderField: "Accept")
-
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-                return nil
-            }
-
-            let body = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            guard !body.isEmpty else { return nil }
-
-            if url.absoluteString.contains("cdn-cgi/trace") {
-                return detectCountryCodeFromCloudflareTrace(body)
-            }
-
-            let compact = body.replacingOccurrences(of: "\n", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            if compact.count == 2 {
-                return compact.uppercased()
-            }
-            return nil
-        } catch {
-            return nil
-        }
-    }
-
-    private static func currentIPCountryCode() async -> String? {
-        if let override = countryCodeOverride() {
-            return override
-        }
-
-        if let cached = await ipRegionCache.loadIfFresh(maxAge: ipRegionCacheTTL) {
-            return cached
-        }
-
-        let probes = [
-            URL(string: "https://www.cloudflare.com/cdn-cgi/trace"),
-            URL(string: "https://ifconfig.co/country-iso")
-        ].compactMap { $0 }
-
-        for probe in probes {
-            if let code = await fetchCountryCode(url: probe) {
-                await ipRegionCache.save(countryCode: code)
-                return code
-            }
-        }
-
-        return nil
-    }
-
-    private static func isIPInChina() async -> Bool {
-        (await currentIPCountryCode()) == "CN"
-    }
-
-    private static func hasQwenCredentialConfigured() -> Bool {
-        configuredValue(bundleKeys: ["QWEN_API_KEY"], envKeys: ["QWEN_API_KEY", "DASHSCOPE_API_KEY"]) != nil
-    }
-
-    private static func hasGroqCredentialConfigured() -> Bool {
-        configuredValue(bundleKeys: ["GROQ_API_KEY", "VITE_GROQ_API_KEY"], envKeys: ["GROQ_API_KEY"]) != nil
-    }
-
-    private static func resolveProvider() async -> Provider {
+    private static func resolveProvider() -> Provider {
         if let configured = configuredValue(bundleKeys: ["AI_PROVIDER"], envKeys: ["AI_PROVIDER"])?.lowercased() {
             switch configured {
             case "qwen", "dashscope", "alibaba", "alibabacloud":
                 return .qwen
-            case "groq":
-                return .groq
-            case "auto":
-                if hasQwenCredentialConfigured(), !hasGroqCredentialConfigured() {
-                    return .qwen
-                }
-                if await isIPInChina(), hasQwenCredentialConfigured() {
-                    return .qwen
-                }
-                return .groq
             default:
-                return .groq
+                return .qwen
             }
         }
 
-        // If only Qwen credentials are supplied, prefer Qwen globally.
-        if hasQwenCredentialConfigured(),
-           !hasGroqCredentialConfigured() {
-            return .qwen
-        }
-
-        return .groq
+        return .qwen
     }
 
-    private static func resolveQwenEndpoint(region: QwenRegion) throws -> URL {
-        if region == .china,
-           let full = configuredValue(bundleKeys: ["QWEN_CHAT_COMPLETIONS_URL"], envKeys: ["QWEN_CHAT_COMPLETIONS_URL"]) {
+    private static func resolveQwenEndpoint() throws -> URL {
+        if let full = configuredValue(bundleKeys: ["QWEN_CHAT_COMPLETIONS_URL"], envKeys: ["QWEN_CHAT_COMPLETIONS_URL"]) {
             guard let url = validatedHTTPURL(full) else {
                 throw AIServiceError(code: .misconfigured, message: "Invalid Qwen chat completions URL.")
             }
             return url
         }
 
-        let base: String
-        if region == .china {
-            base = configuredValue(bundleKeys: ["QWEN_BASE_URL"], envKeys: ["QWEN_BASE_URL"]) ?? region.defaultBaseURL
-        } else {
-            base = region.defaultBaseURL
-        }
-
+        let base = configuredValue(bundleKeys: ["QWEN_BASE_URL"], envKeys: ["QWEN_BASE_URL"]) ?? Provider.qwen.defaultEndpoint
         let trimmedBase = base.hasSuffix("/") ? String(base.dropLast()) : base
         let endpoint = trimmedBase.hasSuffix("/chat/completions") ? trimmedBase : "\(trimmedBase)/chat/completions"
 
@@ -403,54 +281,36 @@ enum AIService {
 
     private static func resolveEndpoint(for provider: Provider) throws -> URL {
         switch provider {
-        case .groq:
-            let endpoint = configuredValue(
-                bundleKeys: ["GROQ_CHAT_COMPLETIONS_URL"],
-                envKeys: ["GROQ_CHAT_COMPLETIONS_URL"]
-            ) ?? provider.defaultEndpoint
-            guard let url = validatedHTTPURL(endpoint) else {
-                throw AIServiceError(code: .misconfigured, message: "Invalid Groq endpoint URL.")
+        case .proxy:
+            guard let endpoint = configuredValue(bundleKeys: ["AI_PROXY_URL"], envKeys: ["AI_PROXY_URL"]),
+                  let url = validatedHTTPURL(endpoint) else {
+                throw AIServiceError(code: .misconfigured, message: "Missing or invalid AI_PROXY_URL.")
             }
             return url
         case .qwen:
-            return try resolveQwenEndpoint(region: .china)
+            return try resolveQwenEndpoint()
         }
     }
 
     private static func resolveAPIKey(for provider: Provider) throws -> String {
         switch provider {
-        case .groq:
-            if let key = configuredValue(
-                bundleKeys: ["GROQ_API_KEY", "VITE_GROQ_API_KEY"],
-                envKeys: ["GROQ_API_KEY"]
-            ) {
-                return key
-            }
-            throw AIServiceError(
-                code: .misconfigured,
-                message: "Missing GROQ_API_KEY. AI features are unavailable until it is configured."
-            )
+        case .proxy:
+            return ""
         case .qwen:
-            if let key = configuredValue(
-                bundleKeys: ["QWEN_API_KEY"],
-                envKeys: ["QWEN_API_KEY", "DASHSCOPE_API_KEY"]
-            ) {
+            if let key = configuredSecret(envKeys: ["QWEN_API_KEY", "DASHSCOPE_API_KEY"]) {
                 return key
             }
             throw AIServiceError(
                 code: .misconfigured,
-                message: "Missing QWEN_API_KEY (or DASHSCOPE_API_KEY). AI features are unavailable until it is configured."
+                message: "Missing AI_PROXY_URL. Direct Qwen credentials are only supported through process environment for local development."
             )
         }
     }
 
     private static func resolveModel(for provider: Provider) -> String {
         switch provider {
-        case .groq:
-            return configuredValue(
-                bundleKeys: ["GROQ_MODEL", "VITE_GROQ_MODEL"],
-                envKeys: ["GROQ_MODEL"]
-            ) ?? provider.defaultModel
+        case .proxy:
+            return ""
         case .qwen:
             return configuredValue(
                 bundleKeys: ["QWEN_MODEL"],
@@ -460,21 +320,23 @@ enum AIService {
     }
 
     private static func resolveConfig() async throws -> RuntimeConfig {
-        let provider = await resolveProvider()
+        if configuredValue(bundleKeys: ["AI_PROXY_URL"], envKeys: ["AI_PROXY_URL"]) != nil {
+            return RuntimeConfig(
+                provider: .proxy,
+                endpoint: try resolveEndpoint(for: .proxy),
+                model: "",
+                apiKey: nil,
+                usesProxy: true
+            )
+        }
+
+        let provider = resolveProvider()
         return RuntimeConfig(
             provider: provider,
             endpoint: try resolveEndpoint(for: provider),
             model: resolveModel(for: provider),
-            apiKey: try resolveAPIKey(for: provider)
-        )
-    }
-
-    private static func resolveQwenInternationalFallbackConfig() throws -> RuntimeConfig {
-        RuntimeConfig(
-            provider: .qwen,
-            endpoint: try resolveQwenEndpoint(region: .international),
-            model: resolveModel(for: .qwen),
-            apiKey: try resolveAPIKey(for: .qwen)
+            apiKey: try resolveAPIKey(for: provider),
+            usesProxy: false
         )
     }
 
@@ -496,17 +358,25 @@ enum AIService {
         var request = URLRequest(url: config.endpoint)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
 
-        let payload = ChatPayload(
-            model: config.model,
-            messages: [ChatPayload.Message(role: "user", content: prompt)],
-            temperature: temperature,
-            response_format: jsonMode ? ChatPayload.JSONFormat(type: "json_object") : nil,
-            enable_thinking: false
-        )
-
-        request.httpBody = try JSONEncoder().encode(payload)
+        if config.usesProxy {
+            request.httpBody = try JSONEncoder().encode(
+                ProxyPayload(prompt: prompt, jsonMode: jsonMode, temperature: temperature)
+            )
+        } else {
+            guard let apiKey = config.apiKey else {
+                throw AIServiceError(code: .misconfigured, message: "Missing AI provider API key.")
+            }
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+            let payload = ChatPayload(
+                model: config.model,
+                messages: [ChatPayload.Message(role: "user", content: prompt)],
+                temperature: temperature,
+                response_format: jsonMode ? ChatPayload.JSONFormat(type: "json_object") : nil,
+                enable_thinking: false
+            )
+            request.httpBody = try JSONEncoder().encode(payload)
+        }
 
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
@@ -531,65 +401,16 @@ enum AIService {
             if nsError.domain == NSURLErrorDomain {
                 throw AIServiceError(
                     code: .upstream,
-                    message: "Network request failed (\(nsError.code)): \(nsError.localizedDescription). Check internet access, blockers, and whether iOS-to-\(config.provider.displayName) requests are allowed in your environment."
+                    message: "Network request blocked (\(nsError.code)): \(nsError.localizedDescription). Check internet access, blockers, and whether iOS-to-\(config.provider.displayName) requests are allowed in your environment."
                 )
             }
             throw toServiceError(error, providerName: config.provider.displayName)
         }
     }
 
-    private static func shouldAttemptQwenInternationalFallback(_ error: AIServiceError) -> Bool {
-        if error.code == .quotaExceeded {
-            return true
-        }
-
-        guard error.code == .upstream else {
-            return false
-        }
-
-        let normalized = error.message.lowercased()
-        return normalized.contains("empty response") ||
-            normalized.contains("network request blocked") ||
-            normalized.contains("timed out") ||
-            normalized.contains("timeout") ||
-            normalized.contains("service unavailable") ||
-            normalized.contains("temporarily unavailable") ||
-            normalized.contains("request failed (5")
-    }
-
     private static func callProvider(prompt: String, jsonMode: Bool = false, temperature: Double = 0.4) async throws -> String {
         let config = try await resolveConfig()
-
-        do {
-            return try await callProvider(using: config, prompt: prompt, jsonMode: jsonMode, temperature: temperature)
-        } catch let primaryError as AIServiceError {
-            guard config.provider == .groq else {
-                throw primaryError
-            }
-
-            // Outside China, when Groq quota/no-response errors occur, fall back to Qwen's international endpoint.
-            let countryCode = await currentIPCountryCode()
-            guard countryCode != "CN",
-                  hasQwenCredentialConfigured(),
-                  shouldAttemptQwenInternationalFallback(primaryError) else {
-                throw primaryError
-            }
-
-            do {
-                let qwenFallback = try resolveQwenInternationalFallbackConfig()
-                return try await callProvider(using: qwenFallback, prompt: prompt, jsonMode: jsonMode, temperature: temperature)
-            } catch let fallbackError as AIServiceError {
-                throw AIServiceError(
-                    code: fallbackError.code,
-                    message: "Groq unavailable and Qwen fallback failed. \(fallbackError.message)"
-                )
-            } catch {
-                throw AIServiceError(
-                    code: .upstream,
-                    message: "Groq unavailable and Qwen fallback failed. \(error.localizedDescription)"
-                )
-            }
-        }
+        return try await callProvider(using: config, prompt: prompt, jsonMode: jsonMode, temperature: temperature)
     }
 
     private static func toServiceError(_ error: Error, providerName: String) -> AIServiceError {
@@ -872,6 +693,25 @@ enum AIService {
                 "After the story, add a \(learnerTranslationLanguage) translation under a heading 'Translation:'.",
                 temperature: 0.6
             )
+        } catch {
+            throw toServiceError(error, providerName: "AI provider")
+        }
+    }
+
+    static func fetchDailyQuote(language: String, translationLanguage: String) async throws -> DailyQuote {
+        do {
+            let text = try await callProvider(
+                prompt: "Return a single JSON object with one famous, inspiring quote in \(language). " +
+                "Choose a widely known quote from literature, philosophy, science, or history. " +
+                "The quote text must be in \(language). " +
+                "Output shape: {\"quote\":\"\",\"attribution\":\"\",\"translation\":\"\"} " +
+                "where translation is a natural \(translationLanguage) rendering of the quote. " +
+                "Return JSON only, no extra text.",
+                jsonMode: true,
+                temperature: 0.7
+            )
+            let json = try extractJSONObject(text)
+            return try JSONDecoder().decode(DailyQuote.self, from: Data(json.utf8))
         } catch {
             throw toServiceError(error, providerName: "AI provider")
         }

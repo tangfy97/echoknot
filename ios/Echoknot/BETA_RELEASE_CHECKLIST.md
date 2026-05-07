@@ -50,7 +50,7 @@ Last updated: April 19, 2026
 - [x] Sign in with Apple is only presented for Premium backup/sync.
 - [x] Cloud backup is optional and only runs after entitlement plus sign-in.
 - [x] AI requests are only triggered by user action (auto-fill / expansion / echo generation).
-- [x] AI endpoints are HTTPS (`api.groq.com` or Alibaba Cloud DashScope OpenAI-compatible endpoint).
+- [x] AI endpoints are HTTPS (Echoknot backend proxy and Alibaba Cloud DashScope/Qwen upstream).
 - [ ] Firebase Authentication Apple provider is enabled in the production Firebase project.
 - [ ] Cloud Firestore is created and security rules are published in the production Firebase project.
 - [ ] Publish a hosted privacy policy URL in App Store Connect (use `PRIVACY_POLICY.md` as source text).

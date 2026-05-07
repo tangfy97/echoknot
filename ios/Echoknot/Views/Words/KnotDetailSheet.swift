@@ -15,6 +15,7 @@ struct KnotDetailSheet: View {
     @State private var copiedWord = false
     @State private var isRefreshingDetails = false
     @State private var refreshErrorMessage: String?
+    @State private var confirmRefreshDetails = false
     @State private var showExpandedGrammar = false
     @State private var showSecondaryDetails = false
 
@@ -44,7 +45,7 @@ struct KnotDetailSheet: View {
     }
 
     private var createdMetaLine: String {
-        "\(UIHelpers.formatDate(currentEntry.createdAt, locale: locale)) · \(UIHelpers.formatTime(currentEntry.createdAt, locale: locale))"
+        UIHelpers.formatDate(currentEntry.createdAt, locale: locale)
     }
 
     private var heroPOS: WordPartOfSpeech? {
@@ -89,6 +90,19 @@ struct KnotDetailSheet: View {
             || !secondaryGrammarItems.isEmpty
     }
 
+    private var shouldShowGrammarCard: Bool {
+        currentEntry.effectiveGrammar?.hasContent == true || onRefreshDetails != nil
+    }
+
+    private var secondaryDetailsHint: String {
+        var parts: [String] = []
+        if alternateExampleSentence != nil || !trimmedExampleClauses.isEmpty { parts.append("Examples") }
+        if !trimmedSynonyms.isEmpty { parts.append("Synonyms") }
+        if normalizedText(currentEntry.aiExpansion?.etymology) != nil { parts.append("Etymology") }
+        if !currentEntry.tags.isEmpty { parts.append("Tags") }
+        return parts.joined(separator: " · ")
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -128,6 +142,18 @@ struct KnotDetailSheet: View {
             }
             Button(I18n.t(locale, "modal_close"), role: .cancel) {}
         }
+        .confirmationDialog(
+            I18n.t(locale, "refresh_ai_usage_confirm_title"),
+            isPresented: $confirmRefreshDetails,
+            titleVisibility: .visible
+        ) {
+            Button(I18n.t(locale, "refresh_ai_usage_confirm_button")) {
+                Task { await refreshDetails() }
+            }
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        } message: {
+            Text(I18n.t(locale, "refresh_ai_usage_confirm_body"))
+        }
         .alert(
             I18n.t(locale, "detail_refresh_failed_title"),
             isPresented: Binding(
@@ -148,13 +174,12 @@ struct KnotDetailSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(UIHelpers.displayWord(currentEntry))
-                        .font(.system(size: 34, weight: .bold, design: .serif))
-                        .foregroundStyle(AppTheme.orangeStrong)
-                        .fixedSize(horizontal: false, vertical: true)
+                    wordHeadline
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.68)
 
                     Text(currentEntry.translation)
-                        .font(.system(size: 21, weight: .semibold, design: .rounded))
+                        .font(.system(size: 22, weight: .semibold, design: .rounded).italic())
                         .foregroundStyle(AppTheme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -212,7 +237,7 @@ struct KnotDetailSheet: View {
     @ViewBuilder
     private var viewContent: some View {
         if let sentence = primaryExampleSentence {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 Text(I18n.t(locale, "modal_usage").uppercased())
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(AppTheme.textSecondary)
@@ -221,25 +246,29 @@ struct KnotDetailSheet: View {
                     .font(.system(size: 17, weight: .medium, design: .rounded))
                     .lineSpacing(2)
                     .foregroundStyle(AppTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 if let translation = primaryExampleTranslation {
                     Text(translation)
-                        .font(.subheadline)
+                        .font(.subheadline.italic())
                         .foregroundStyle(AppTheme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .padding(.vertical, 4)
             .flatCard()
         }
 
-        VStack(alignment: .leading, spacing: 12) {
-            Text(I18n.t(locale, "detail_grammar").uppercased())
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
+        if shouldShowGrammarCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(I18n.t(locale, "detail_grammar").uppercased())
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
 
-            grammarContent(currentEntry.effectiveGrammar)
+                grammarContent(currentEntry.effectiveGrammar)
+            }
+            .flatCard()
         }
-        .flatCard()
 
         if hasSecondaryDetails {
             DisclosureGroup(isExpanded: $showSecondaryDetails) {
@@ -314,12 +343,21 @@ struct KnotDetailSheet: View {
                 }
                 .padding(.top, 12)
             } label: {
-                HStack {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(I18n.t(locale, "detail_more_details"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.textPrimary)
-                    Spacer()
+                    if !showSecondaryDetails {
+                        let hint = secondaryDetailsHint
+                        if !hint.isEmpty {
+                            Text(hint)
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .lineLimit(1)
+                        }
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .tint(AppTheme.textPrimary)
             .flatCard()
@@ -330,6 +368,19 @@ struct KnotDetailSheet: View {
     @ViewBuilder
     private var headerActions: some View {
         HStack(spacing: 8) {
+            if onEdit != nil {
+                Button {
+                    startEditing()
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .frame(width: 34, height: 34)
+                        .liquidPill(cornerRadius: 10)
+                }
+                .buttonStyle(.plain)
+            }
+
             Menu {
                 Button {
                     copyWord()
@@ -337,17 +388,9 @@ struct KnotDetailSheet: View {
                     Label(I18n.t(locale, "copy_action"), systemImage: "doc.on.doc")
                 }
 
-                if onEdit != nil {
-                    Button {
-                        startEditing()
-                    } label: {
-                        Label(I18n.t(locale, "edit_knot"), systemImage: "pencil")
-                    }
-                }
-
                 if onRefreshDetails != nil {
                     Button {
-                        Task { await refreshDetails() }
+                        confirmRefreshDetails = true
                     } label: {
                         Label(I18n.t(locale, "detail_refresh_action"), systemImage: "arrow.clockwise")
                     }
@@ -360,12 +403,11 @@ struct KnotDetailSheet: View {
                     Label(I18n.t(locale, "modal_delete_knot"), systemImage: "trash")
                 }
             } label: {
-                Image(systemName: copiedWord ? "checkmark.circle.fill" : "ellipsis.circle")
+                Image(systemName: "ellipsis.circle")
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(copiedWord ? AppTheme.orangeStrong : AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textSecondary)
                     .frame(width: 34, height: 34)
                     .liquidPill(cornerRadius: 10)
-                    .animation(.easeInOut(duration: 0.18), value: copiedWord)
             }
             .buttonStyle(.plain)
 
@@ -511,6 +553,23 @@ struct KnotDetailSheet: View {
 
     // MARK: - Helpers
 
+    /// Word headline: article/reflexive prefix in lighter secondary style + main word in bold orange.
+    private var wordHeadline: Text {
+        let prefix = UIHelpers.nounArticlePrefix(currentEntry) ?? UIHelpers.reflexivePronoun(currentEntry)
+        let mainWord = UIHelpers.bareWordDisplay(currentEntry)
+        if let prefix {
+            return Text(prefix + " ")
+                .font(.system(size: 26, weight: .light, design: .serif))
+                .foregroundColor(AppTheme.textSecondary)
+            + Text(mainWord)
+                .font(.system(size: 30, weight: .bold, design: .serif))
+                .foregroundColor(AppTheme.orangeStrong)
+        }
+        return Text(mainWord)
+            .font(.system(size: 30, weight: .bold, design: .serif))
+            .foregroundColor(AppTheme.orangeStrong)
+    }
+
     private func startEditing() {
         draftWord = currentEntry.word
         draftTranslation = currentEntry.translation
@@ -652,7 +711,7 @@ struct KnotDetailSheet: View {
 
                 if onRefreshDetails != nil {
                     Button {
-                        Task { await refreshDetails() }
+                        confirmRefreshDetails = true
                     } label: {
                         Label(I18n.t(locale, "detail_refresh_action"), systemImage: "arrow.clockwise")
                             .font(.caption.weight(.semibold))
@@ -780,17 +839,17 @@ struct KnotDetailSheet: View {
     private func grammarDefinitionRow(_ item: GrammarFormItem) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Text(item.label.uppercased())
-                .font(.caption2.weight(.semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textSecondary)
                 .frame(width: 96, alignment: .leading)
             Text(item.value)
-                .font(.body.weight(.medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(AppTheme.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 11)
+        .padding(.vertical, 10)
     }
 
     @ViewBuilder

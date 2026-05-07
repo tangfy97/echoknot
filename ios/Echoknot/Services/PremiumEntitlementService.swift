@@ -40,32 +40,22 @@ enum PremiumEntitlementError: LocalizedError {
 final class PremiumEntitlementService: PremiumEntitlementServing {
     static let shared = PremiumEntitlementService()
 
-    private static let redeemedInviteCodeKey = "com.echoknot.premiumRedeemedInviteCode"
-
     private let productID: String?
-    private let configuredInviteCode: String?
     private var cachedProduct: Product?
     private var observer: (@MainActor (PremiumAccessState) -> Void)?
     private var updatesTask: Task<Void, Never>?
     private(set) var currentState: PremiumAccessState = .checking
 
-    /// True when an invite-code redemption path is available (no IAP product needed).
-    var hasInviteCodePath: Bool { configuredInviteCode != nil }
+    /// App Store builds must not grant paid access from a bundled shared secret.
+    var hasInviteCodePath: Bool { false }
 
     init(
-        productID: String? = Bundle.main.object(forInfoDictionaryKey: "PREMIUM_SUBSCRIPTION_PRODUCT_ID") as? String,
-        inviteCode: String? = Bundle.main.object(forInfoDictionaryKey: "PREMIUM_INVITE_CODE") as? String
+        productID: String? = Bundle.main.object(forInfoDictionaryKey: "PREMIUM_SUBSCRIPTION_PRODUCT_ID") as? String
     ) {
         let trimmedProduct = productID?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.productID = trimmedProduct?.isEmpty == false ? trimmedProduct : nil
 
-        let trimmedInvite = inviteCode?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        self.configuredInviteCode = trimmedInvite?.isEmpty == false ? trimmedInvite : nil
-
-        // Restore invite-based premium from a previous launch.
-        if let saved = Self.savedRedeemedCode(), saved == self.configuredInviteCode {
-            currentState = .premium(nil)
-        } else if self.productID == nil {
+        if self.productID == nil {
             currentState = .unavailable(PremiumEntitlementError.missingProductID.localizedDescription)
         }
     }
@@ -125,24 +115,16 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
         Task { try? await AppStore.presentOfferCodeRedeemSheet(in: scene) }
     }
 
-    /// Validates `code` against the build-configured invite code. Persists on success.
+    /// Production premium access is granted only through StoreKit purchases or App Store offer codes.
     @discardableResult
     func redeemInviteCode(_ code: String) -> Bool {
-        let normalized = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard let expected = configuredInviteCode, normalized == expected else { return false }
-        UserDefaults.standard.set(normalized, forKey: Self.redeemedInviteCodeKey)
-        setState(.premium(nil))
-        return true
+        false
     }
 
     // MARK: – Private
 
     @discardableResult
     private func refreshState() async -> PremiumAccessState {
-        if let saved = Self.savedRedeemedCode(), saved == configuredInviteCode {
-            return setState(.premium(nil))
-        }
-
         guard productID != nil else {
             return setState(.unavailable(PremiumEntitlementError.missingProductID.localizedDescription))
         }
@@ -188,7 +170,4 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
         return state
     }
 
-    private static func savedRedeemedCode() -> String? {
-        UserDefaults.standard.string(forKey: redeemedInviteCodeKey)
-    }
 }

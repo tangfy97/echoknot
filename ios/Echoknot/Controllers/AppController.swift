@@ -39,6 +39,8 @@ final class AppController {
     var isAccountActionInFlight = false
     var premiumAccessState: PremiumAccessState = .checking
     var isPremiumActionInFlight = false
+    var dailyQuote: DailyQuote? = nil
+    var isDailyQuoteLoading = false
 
     @ObservationIgnored
     private let stateStore: any AppStateStore
@@ -105,6 +107,28 @@ final class AppController {
         startAuthObservationIfNeeded()
         startPremiumObservationIfNeeded()
         Task { await loadState() }
+        fetchDailyQuoteIfNeeded()
+    }
+
+    func fetchDailyQuoteIfNeeded() {
+        let language = settings.targetLanguage
+        if let cached = DailyQuote.cachedForToday(language: language) {
+            dailyQuote = cached
+            return
+        }
+        guard !isDailyQuoteLoading else { return }
+        isDailyQuoteLoading = true
+        let translationLanguage = UIHelpers.learnerTranslationLanguagePromptLabel(for: locale)
+        Task {
+            let result = try? await AIService.fetchDailyQuote(language: language, translationLanguage: translationLanguage)
+            await MainActor.run {
+                isDailyQuoteLoading = false
+                if let result {
+                    result.saveAsToday(language: language)
+                    dailyQuote = result
+                }
+            }
+        }
     }
 
     func signInWithApple() {

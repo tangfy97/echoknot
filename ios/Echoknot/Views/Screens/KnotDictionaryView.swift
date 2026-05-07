@@ -5,7 +5,7 @@ struct KnotDictionaryView: View {
         case search
     }
 
-    private enum DateFilter: CaseIterable {
+    private enum DateFilter: CaseIterable, Equatable, Sendable {
         case all
         case today
         case last3Days
@@ -24,10 +24,14 @@ struct KnotDictionaryView: View {
     @State private var searchText = ""
     @State private var selectedEntry: WordEntry?
     @State private var selectedLanguage: String
+    @State private var snapshot = DictionarySnapshot.empty
+    @State private var snapshotTask: Task<Void, Never>?
+    @State private var isPreparingSnapshot = false
     @State private var highlightedSectionID: String?
     @State private var isRefreshingWordBook = false
     @State private var refreshWordBookErrorMessage: String?
     @State private var showNormalizeConfirm = false
+    @State private var showRefreshWordBookConfirm = false
     @State private var selectedDateFilter: DateFilter = .all
     @State private var selectedPartOfSpeech: WordPartOfSpeech?
     @FocusState private var focusedField: InputField?
@@ -52,65 +56,26 @@ struct KnotDictionaryView: View {
         self.onAdd = onAdd
         self.onEdit = onEdit
         self.onRefreshDetails = onRefreshDetails
-        _selectedLanguage = State(
-            initialValue: Self.resolveInitialLanguage(
-                from: vocab,
-                preferredLanguage: preferredLanguage,
-                locale: locale
-            )
-        )
+        _selectedLanguage = State(initialValue: preferredLanguage ?? "")
     }
 
     private var languageOptions: [String] {
-        Array(Set(vocab.map(\.language))).sorted { lhs, rhs in
-            UIHelpers.learningLanguageLabel(lhs, locale: locale)
-                .localizedCaseInsensitiveCompare(UIHelpers.learningLanguageLabel(rhs, locale: locale)) == .orderedAscending
-        }
+        snapshot.languageOptions
     }
 
     private var languageCounts: [String: Int] {
-        Dictionary(grouping: vocab, by: \.language).mapValues(\.count)
+        snapshot.languageCounts
     }
 
     private var filteredEntries: [WordEntry] {
-        let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(searchText)
-        let dateRange = selectedDateRangeMs
-        return vocab
-            .filter { entry in
-                if !selectedLanguage.isEmpty, entry.language != selectedLanguage { return false }
-                if let dateRange, !dateRange.contains(entry.createdAt) { return false }
-                if let selectedPartOfSpeech, entry.effectiveGrammar?.partOfSpeech != selectedPartOfSpeech { return false }
-                return UIHelpers.matchesFirstLetterQuery(
-                    normalizedQuery: normalizedQuery,
-                    fields: [entry.word, UIHelpers.displayWord(entry), entry.translation, entry.context ?? "", entry.sampleUsage ?? ""]
-                )
-            }
-            .sorted { lhs, rhs in
-                let wordOrder = UIHelpers.dictionarySortKey(lhs)
-                    .localizedCaseInsensitiveCompare(UIHelpers.dictionarySortKey(rhs))
-                if wordOrder != .orderedSame { return wordOrder == .orderedAscending }
-                let translationOrder = lhs.translation.localizedCaseInsensitiveCompare(rhs.translation)
-                if translationOrder != .orderedSame { return translationOrder == .orderedAscending }
-                return lhs.createdAt > rhs.createdAt
-            }
+        snapshot.filteredEntries
     }
 
     private var sectionedEntries: [DictionarySection] {
-        let grouped = Dictionary(grouping: filteredEntries) { entry in
-            UIHelpers.dictionarySectionTitle(for: UIHelpers.dictionarySortKey(entry))
-        }
-        return grouped.keys.sorted { lhs, rhs in
-            switch (lhs, rhs) {
-            case ("#", "#"): return false
-            case ("#", _):   return false
-            case (_, "#"):   return true
-            default:         return lhs < rhs
-            }
-        }
-        .map { key in DictionarySection(id: key, entries: grouped[key] ?? []) }
+        snapshot.sectionedEntries
     }
 
-    private var availableSectionIDs: Set<String> { Set(sectionedEntries.map(\.id)) }
+    private var availableSectionIDs: Set<String> { snapshot.availableSectionIDs }
 
     private var alphabetTokens: [String] { UIHelpers.dictionaryAlphabet + ["#"] }
 
@@ -128,24 +93,6 @@ struct KnotDictionaryView: View {
 
     private var hasActiveWordbookFilters: Bool {
         hasSearchText || selectedDateFilter != .all || selectedPartOfSpeech != nil
-    }
-
-    private var selectedDateRangeMs: Range<Int64>? {
-        let calendar = Calendar.current
-        let todayStart = calendar.startOfDay(for: Date())
-        let start: Date
-
-        switch selectedDateFilter {
-        case .all:
-            return nil
-        case .today:
-            start = todayStart
-        case .last3Days:
-            start = calendar.date(byAdding: .day, value: -2, to: todayStart) ?? todayStart.addingTimeInterval(-172_800)
-        }
-
-        let end = calendar.date(byAdding: .day, value: 1, to: todayStart) ?? todayStart.addingTimeInterval(86_400)
-        return Int64(start.timeIntervalSince1970 * 1000) ..< Int64(end.timeIntervalSince1970 * 1000)
     }
 
     private var selectedDateFilterLabel: String {
@@ -167,25 +114,19 @@ struct KnotDictionaryView: View {
     }
 
     private var partOfSpeechCounts: [WordPartOfSpeech: Int] {
-        var counts: [WordPartOfSpeech: Int] = [:]
-        for entry in vocab {
-            if !selectedLanguage.isEmpty, entry.language != selectedLanguage { continue }
-            guard let pos = entry.effectiveGrammar?.partOfSpeech else { continue }
-            counts[pos, default: 0] += 1
-        }
-        return counts
+        snapshot.partOfSpeechCounts
     }
 
     private var availablePartOfSpeechOptions: [WordPartOfSpeech] {
-        WordPartOfSpeech.allCases.filter { (partOfSpeechCounts[$0] ?? 0) > 0 }
+        snapshot.availablePartOfSpeechOptions
     }
 
     private var statsLine: String {
-        let count = filteredEntries.count
+        let count = snapshot.filteredCount
         if languageOptions.count <= 1 || !selectedLanguage.isEmpty {
             return I18n.t(locale, "lexicon_stats", ["count": count])
         }
-        let langs = languageOptions
+        let langs = snapshot.languageOptions
             .prefix(3)
             .map { UIHelpers.learningLanguageLabel($0, locale: locale) }
             .joined(separator: " · ")
@@ -212,7 +153,12 @@ struct KnotDictionaryView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
 
-            if sectionedEntries.isEmpty {
+            if isPreparingSnapshot && snapshot.isEmpty && !vocab.isEmpty {
+                ProgressView()
+                    .tint(AppTheme.orange)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.bottom, navBarBottomPadding)
+            } else if sectionedEntries.isEmpty {
                 DictionaryEmptyState(locale: locale, hasSearchText: hasSearchText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.bottom, navBarBottomPadding)
@@ -262,6 +208,18 @@ struct KnotDictionaryView: View {
         } message: {
             Text(I18n.t(locale, "dictionary_normalize_confirm_body"))
         }
+        .confirmationDialog(
+            I18n.t(locale, "refresh_ai_usage_confirm_title"),
+            isPresented: $showRefreshWordBookConfirm,
+            titleVisibility: .visible
+        ) {
+            Button(I18n.t(locale, "refresh_ai_usage_confirm_button")) {
+                Task { await refreshWordBook() }
+            }
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        } message: {
+            Text(I18n.t(locale, "refresh_ai_usage_confirm_body"))
+        }
         .alert(
             I18n.t(locale, "dictionary_refresh_failed_title"),
             isPresented: Binding(
@@ -273,15 +231,32 @@ struct KnotDictionaryView: View {
         } message: {
             Text(refreshWordBookErrorMessage ?? "")
         }
-        .onChange(of: languageOptions) { _, options in
-            guard !options.isEmpty else { return }
-            if !options.contains(selectedLanguage) {
-                selectedLanguage = Self.resolveInitialLanguage(
-                    from: vocab,
-                    preferredLanguage: preferredLanguage,
-                    locale: locale
-                )
-            }
+        .onAppear {
+            scheduleSnapshotRebuild()
+        }
+        .onDisappear {
+            highlightedSectionID = nil
+        }
+        .onChange(of: vocab) { _, _ in
+            scheduleSnapshotRebuild()
+        }
+        .onChange(of: locale) { _, _ in
+            scheduleSnapshotRebuild()
+        }
+        .onChange(of: preferredLanguage) { _, _ in
+            scheduleSnapshotRebuild()
+        }
+        .onChange(of: selectedLanguage) { _, _ in
+            scheduleSnapshotRebuild()
+        }
+        .onChange(of: searchText) { _, _ in
+            scheduleSnapshotRebuild()
+        }
+        .onChange(of: selectedDateFilter) { _, _ in
+            scheduleSnapshotRebuild()
+        }
+        .onChange(of: selectedPartOfSpeech) { _, _ in
+            scheduleSnapshotRebuild()
         }
     }
 
@@ -315,7 +290,7 @@ struct KnotDictionaryView: View {
 
             if onRefreshWordBook != nil {
                 Button {
-                    Task { await refreshWordBook() }
+                    showRefreshWordBookConfirm = true
                 } label: {
                     ZStack {
                         Color.clear.frame(width: 34, height: 34)
@@ -535,6 +510,35 @@ struct KnotDictionaryView: View {
         selectedPartOfSpeech = nil
     }
 
+    private func scheduleSnapshotRebuild() {
+        snapshotTask?.cancel()
+        isPreparingSnapshot = true
+
+        let request = DictionarySnapshotRequest(
+            vocab: vocab,
+            locale: locale,
+            preferredLanguage: preferredLanguage,
+            selectedLanguage: selectedLanguage,
+            searchText: searchText,
+            selectedDateFilter: selectedDateFilter,
+            selectedPartOfSpeech: selectedPartOfSpeech
+        )
+
+        snapshotTask = Task {
+            let next = await Task.detached(priority: .userInitiated) {
+                DictionarySnapshot.build(from: request)
+            }.value
+
+            guard !Task.isCancelled else { return }
+            snapshot = next
+            isPreparingSnapshot = false
+
+            if selectedLanguage != next.selectedLanguage {
+                selectedLanguage = next.selectedLanguage
+            }
+        }
+    }
+
     // MARK: – Section
 
     @ViewBuilder
@@ -712,19 +716,183 @@ struct KnotDictionaryView: View {
 // MARK: – Data helpers
 
 private extension KnotDictionaryView {
-    static func resolveInitialLanguage(from vocab: [WordEntry], preferredLanguage: String?, locale: AppLocale) -> String {
-        let languages = Array(Set(vocab.map(\.language))).sorted { lhs, rhs in
-            UIHelpers.learningLanguageLabel(lhs, locale: locale)
-                .localizedCaseInsensitiveCompare(UIHelpers.learningLanguageLabel(rhs, locale: locale)) == .orderedAscending
-        }
-        if let preferredLanguage, languages.contains(preferredLanguage) { return preferredLanguage }
-        return languages.first ?? ""
+    private struct DictionarySnapshotRequest: Sendable {
+        let vocab: [WordEntry]
+        let locale: AppLocale
+        let preferredLanguage: String?
+        let selectedLanguage: String
+        let searchText: String
+        let selectedDateFilter: DateFilter
+        let selectedPartOfSpeech: WordPartOfSpeech?
     }
+
+    private struct DictionarySnapshot: Sendable {
+        var selectedLanguage: String
+        var languageOptions: [String]
+        var languageCounts: [String: Int]
+        var filteredEntries: [WordEntry]
+        var sectionedEntries: [DictionarySection]
+        var availableSectionIDs: Set<String>
+        var partOfSpeechCounts: [WordPartOfSpeech: Int]
+        var availablePartOfSpeechOptions: [WordPartOfSpeech]
+        var filteredCount: Int
+
+        var isEmpty: Bool {
+            languageOptions.isEmpty && filteredEntries.isEmpty && sectionedEntries.isEmpty
+        }
+
+        static let empty = DictionarySnapshot(
+            selectedLanguage: "",
+            languageOptions: [],
+            languageCounts: [:],
+            filteredEntries: [],
+            sectionedEntries: [],
+            availableSectionIDs: [],
+            partOfSpeechCounts: [:],
+            availablePartOfSpeechOptions: [],
+            filteredCount: 0
+        )
+
+        static func build(from request: DictionarySnapshotRequest) -> DictionarySnapshot {
+            let languageOptions = languageOptions(
+                from: request.vocab,
+                locale: request.locale
+            )
+            let selectedLanguage = resolvedSelectedLanguage(
+                current: request.selectedLanguage,
+                preferredLanguage: request.preferredLanguage,
+                languageOptions: languageOptions
+            )
+            let languageCounts = Dictionary(grouping: request.vocab, by: \.language).mapValues(\.count)
+            let partOfSpeechCounts = partOfSpeechCounts(
+                from: request.vocab,
+                selectedLanguage: selectedLanguage
+            )
+            let availablePartOfSpeechOptions = WordPartOfSpeech.allCases.filter { (partOfSpeechCounts[$0] ?? 0) > 0 }
+            let filteredEntries = filteredEntries(
+                from: request.vocab,
+                selectedLanguage: selectedLanguage,
+                searchText: request.searchText,
+                selectedDateFilter: request.selectedDateFilter,
+                selectedPartOfSpeech: request.selectedPartOfSpeech
+            )
+            let sectionedEntries = sectionedEntries(from: filteredEntries)
+
+            return DictionarySnapshot(
+                selectedLanguage: selectedLanguage,
+                languageOptions: languageOptions,
+                languageCounts: languageCounts,
+                filteredEntries: filteredEntries,
+                sectionedEntries: sectionedEntries,
+                availableSectionIDs: Set(sectionedEntries.map(\.id)),
+                partOfSpeechCounts: partOfSpeechCounts,
+                availablePartOfSpeechOptions: availablePartOfSpeechOptions,
+                filteredCount: filteredEntries.count
+            )
+        }
+
+        private static func languageOptions(from vocab: [WordEntry], locale: AppLocale) -> [String] {
+            Array(Set(vocab.map(\.language))).sorted { lhs, rhs in
+                UIHelpers.learningLanguageLabel(lhs, locale: locale)
+                    .localizedCaseInsensitiveCompare(UIHelpers.learningLanguageLabel(rhs, locale: locale)) == .orderedAscending
+            }
+        }
+
+        private static func resolvedSelectedLanguage(
+            current: String,
+            preferredLanguage: String?,
+            languageOptions: [String]
+        ) -> String {
+            if languageOptions.isEmpty { return "" }
+            if languageOptions.contains(current) { return current }
+            if let preferredLanguage, languageOptions.contains(preferredLanguage) {
+                return preferredLanguage
+            }
+            return languageOptions.first ?? ""
+        }
+
+        private static func partOfSpeechCounts(
+            from vocab: [WordEntry],
+            selectedLanguage: String
+        ) -> [WordPartOfSpeech: Int] {
+            var counts: [WordPartOfSpeech: Int] = [:]
+            for entry in vocab {
+                if !selectedLanguage.isEmpty, entry.language != selectedLanguage { continue }
+                guard let pos = entry.effectiveGrammar?.partOfSpeech else { continue }
+                counts[pos, default: 0] += 1
+            }
+            return counts
+        }
+
+        private static func filteredEntries(
+            from vocab: [WordEntry],
+            selectedLanguage: String,
+            searchText: String,
+            selectedDateFilter: DateFilter,
+            selectedPartOfSpeech: WordPartOfSpeech?
+        ) -> [WordEntry] {
+            let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(searchText)
+            let dateRange = selectedDateRangeMs(for: selectedDateFilter)
+            return vocab
+                .filter { entry in
+                    if !selectedLanguage.isEmpty, entry.language != selectedLanguage { return false }
+                    if let dateRange, !dateRange.contains(entry.createdAt) { return false }
+                    if let selectedPartOfSpeech, entry.effectiveGrammar?.partOfSpeech != selectedPartOfSpeech { return false }
+                    return UIHelpers.matchesFirstLetterQuery(
+                        normalizedQuery: normalizedQuery,
+                        fields: [entry.word, UIHelpers.displayWord(entry), entry.translation, entry.context ?? "", entry.sampleUsage ?? ""]
+                    )
+                }
+                .sorted { lhs, rhs in
+                    let lhsKey = UIHelpers.dictionarySortKey(lhs)
+                    let rhsKey = UIHelpers.dictionarySortKey(rhs)
+                    let wordOrder = lhsKey.localizedCaseInsensitiveCompare(rhsKey)
+                    if wordOrder != .orderedSame { return wordOrder == .orderedAscending }
+                    let translationOrder = lhs.translation.localizedCaseInsensitiveCompare(rhs.translation)
+                    if translationOrder != .orderedSame { return translationOrder == .orderedAscending }
+                    return lhs.createdAt > rhs.createdAt
+                }
+        }
+
+        private static func sectionedEntries(from filteredEntries: [WordEntry]) -> [DictionarySection] {
+            let grouped = Dictionary(grouping: filteredEntries) { entry in
+                UIHelpers.dictionarySectionTitle(for: UIHelpers.dictionarySortKey(entry))
+            }
+            return grouped.keys.sorted { lhs, rhs in
+                switch (lhs, rhs) {
+                case ("#", "#"): return false
+                case ("#", _):   return false
+                case (_, "#"):   return true
+                default:         return lhs < rhs
+                }
+            }
+            .map { key in DictionarySection(id: key, entries: grouped[key] ?? []) }
+        }
+
+        private static func selectedDateRangeMs(for filter: DateFilter) -> Range<Int64>? {
+            let calendar = Calendar.current
+            let todayStart = calendar.startOfDay(for: Date())
+            let start: Date
+
+            switch filter {
+            case .all:
+                return nil
+            case .today:
+                start = todayStart
+            case .last3Days:
+                start = calendar.date(byAdding: .day, value: -2, to: todayStart) ?? todayStart.addingTimeInterval(-172_800)
+            }
+
+            let end = calendar.date(byAdding: .day, value: 1, to: todayStart) ?? todayStart.addingTimeInterval(86_400)
+            return Int64(start.timeIntervalSince1970 * 1000) ..< Int64(end.timeIntervalSince1970 * 1000)
+        }
+    }
+
 }
 
 // MARK: – Section model
 
-private struct DictionarySection: Identifiable {
+private struct DictionarySection: Identifiable, Sendable {
     let id: String
     let entries: [WordEntry]
 }
@@ -746,6 +914,12 @@ private struct LexiconRow: View {
     private var articlePrefix: String {
         let art = entry.grammar?.article ?? entry.aiExpansion?.grammar?.article ?? ""
         return art.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var wordDisplayPrefix: String? {
+        let art = articlePrefix
+        if !art.isEmpty { return art }
+        return UIHelpers.reflexivePronoun(entry)
     }
 
     private var posLabel: String? {
@@ -779,10 +953,10 @@ private struct LexiconRow: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        // article + word
+                        // article / reflexive prefix + word
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            if !articlePrefix.isEmpty {
-                                Text(articlePrefix)
+                            if let prefix = wordDisplayPrefix {
+                                Text(prefix)
                                     .font(.subheadline.weight(.regular))
                                     .foregroundStyle(AppTheme.textSecondary)
                             }
@@ -807,7 +981,7 @@ private struct LexiconRow: View {
                     }
 
                     Text(UIHelpers.dictionaryDisplayTranslation(entry))
-                        .font(.subheadline)
+                        .font(.subheadline.italic())
                         .foregroundStyle(AppTheme.textPrimary.opacity(0.78))
                         .lineLimit(1)
 

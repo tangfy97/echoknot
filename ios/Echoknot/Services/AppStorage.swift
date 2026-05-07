@@ -280,6 +280,7 @@ actor AppStorage: AppStateStore {
                 onboardingSeen: state.settings.onboardingSeen,
                 showStoryCard: state.settings.showStoryCard,
                 reliabilityNotesSeen: state.settings.reliabilityNotesSeen,
+                hasAcceptedLegalTerms: state.settings.hasAcceptedLegalTerms,
                 appLanguage: state.settings.appLanguage,
                 fontScale: state.settings.fontScale,
                 proficiencyLevel: state.settings.proficiencyLevel,
@@ -289,7 +290,11 @@ actor AppStorage: AppStateStore {
                 echoSentenceLimit: normalizedEchoSentenceLimit,
                 dailyAutoFillCount: state.settings.dailyAutoFillCount,
                 dailyEchoCount: state.settings.dailyEchoCount,
-                dailyAICallDate: state.settings.dailyAICallDate
+                dailyAICallDate: state.settings.dailyAICallDate,
+                streakCount: state.settings.streakCount,
+                lastKnotDateString: state.settings.lastKnotDateString,
+                lastMutationAtMs: state.settings.lastMutationAtMs,
+                lastCloudSyncAtMs: state.settings.lastCloudSyncAtMs
             ),
             recentEchos: normalizedRecentEchos,
             favoriteEchos: normalizedFavoriteEchos

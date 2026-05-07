@@ -12,16 +12,43 @@ struct RootContainerView: View {
         ZStack {
             background
 
-            currentScreenView
+            // Tab screens: all kept alive in a ZStack, shown/hidden via opacity.
+            // This avoids destroying and re-creating views on every tab tap, which
+            // was causing 1+ second lags because KnotDictionaryView runs O(n log n)
+            // sorts synchronously in its body on every new instantiation.
+            HStack {
+                Spacer(minLength: 0)
+                tabScreensContainer
+                    .frame(maxWidth: isRegularWidth ? 680 : .infinity)
+                Spacer(minLength: 0)
+            }
+            .safeAreaPadding(.top, 4)
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+
+            // Add screen: full-screen overlay, created fresh each time.
+            if controller.currentScreen == .add {
+                AddWordView(
+                    aiQuotaExceeded: controller.settings.aiQuotaExceeded,
+                    autoFillCallsRemaining: controller.remainingDailyAutoFills,
+                    targetLanguage: controller.settings.targetLanguage,
+                    proficiencyLevel: controller.settings.proficiencyLevel,
+                    locale: controller.locale,
+                    onAdd: { draft in
+                        controller.addWord(draft)
+                        controller.setScreen(resolveAddDismissScreen())
+                    },
+                    onQuotaExceeded: controller.markAIQuotaExceeded,
+                    onConsumeAutoFillCredit: controller.consumeAutoFillCredit,
+                    onBack: {
+                        controller.setScreen(resolveAddDismissScreen())
+                    }
+                )
                 .frame(maxWidth: isRegularWidth ? 680 : .infinity)
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .offset(y: 8)),
-                    removal: .opacity
-                ))
                 .safeAreaPadding(.top, 4)
-                .safeAreaPadding(.bottom, shouldShowNavigationBar ? 86 : 0)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
-                .animation(.spring(response: 0.32, dampingFraction: 0.88), value: controller.currentScreen)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.12), value: controller.currentScreen)
+            }
 
             if shouldShowFloatingAddButton {
                 floatingAddButton
@@ -65,28 +92,26 @@ struct RootContainerView: View {
         }
     }
 
-    @ViewBuilder
-    private var currentScreenView: some View {
-        switch controller.currentScreen {
-        case .dashboard:
+    // MARK: – Tab screens (keep-alive ZStack)
+
+    private var tabScreensContainer: some View {
+        let isAdd = controller.currentScreen == .add
+        return ZStack {
             DashboardView(
                 vocab: controller.vocab,
-                showRecentPreview: controller.settings.showRecentPreview,
-                recentKnotsLimit: controller.settings.recentKnotsVisibleCount,
-                allKnotsCollapsedLimit: controller.settings.allKnotsCollapsedCount,
                 locale: controller.locale,
                 streakCount: controller.settings.streakCount,
                 hasStreakToday: controller.hasStreakToday,
+                dailyQuote: controller.dailyQuote,
+                isDailyQuoteLoading: controller.isDailyQuoteLoading,
                 onDelete: controller.deleteWord,
-                onExportKnots: { format in
-                    controller.exportKnots(format: format)
-                },
-                onEdit: { id, draft in
-                    controller.editWord(id, updatedDraft: draft)
-                },
+                onEdit: { id, draft in controller.editWord(id, updatedDraft: draft) },
                 onRefreshDetails: controller.refreshWordDetails
             )
-        case .dictionary:
+            .opacity(controller.currentScreen == .dashboard ? 1 : 0)
+            .allowsHitTesting(controller.currentScreen == .dashboard)
+            .accessibilityHidden(controller.currentScreen != .dashboard)
+
             KnotDictionaryView(
                 vocab: controller.vocab,
                 locale: controller.locale,
@@ -95,29 +120,13 @@ struct RootContainerView: View {
                 onNormalizeWords: controller.normalizeWordBookCapitalization,
                 onRefreshWordBook: controller.refreshWordBook,
                 onAdd: openAdd,
-                onEdit: { id, draft in
-                    controller.editWord(id, updatedDraft: draft)
-                },
+                onEdit: { id, draft in controller.editWord(id, updatedDraft: draft) },
                 onRefreshDetails: controller.refreshWordDetails
             )
-        case .add:
-            AddWordView(
-                aiQuotaExceeded: controller.settings.aiQuotaExceeded,
-                autoFillCallsRemaining: controller.remainingDailyAutoFills,
-                targetLanguage: controller.settings.targetLanguage,
-                proficiencyLevel: controller.settings.proficiencyLevel,
-                locale: controller.locale,
-                onAdd: { draft in
-                    controller.addWord(draft)
-                    controller.setScreen(resolveAddDismissScreen())
-                },
-                onQuotaExceeded: controller.markAIQuotaExceeded,
-                onConsumeAutoFillCredit: controller.consumeAutoFillCredit,
-                onBack: {
-                    controller.setScreen(resolveAddDismissScreen())
-                }
-            )
-        case .echo:
+            .opacity(controller.currentScreen == .dictionary ? 1 : 0)
+            .allowsHitTesting(controller.currentScreen == .dictionary)
+            .accessibilityHidden(controller.currentScreen != .dictionary)
+
             EchoView(
                 vocab: controller.vocab,
                 aiQuotaExceeded: controller.settings.aiQuotaExceeded,
@@ -136,7 +145,10 @@ struct RootContainerView: View {
                 onDeleteAllEchos: controller.deleteAllEchos,
                 initialEcho: controller.recentEchos.first(where: { $0.language == controller.settings.targetLanguage }) ?? controller.recentEchos.first
             )
-        case .settings:
+            .opacity(controller.currentScreen == .echo ? 1 : 0)
+            .allowsHitTesting(controller.currentScreen == .echo)
+            .accessibilityHidden(controller.currentScreen != .echo)
+
             SettingsView(
                 settings: controller.settings,
                 accountSession: controller.accountSession,
@@ -151,37 +163,17 @@ struct RootContainerView: View {
                 dailyAutoFillLimit: AppSettings.dailyAutoFillLimit,
                 dailyEchosUsed: controller.settings.dailyEchoCount,
                 dailyEchoLimit: AppSettings.dailyEchoLimit,
-                onSaveLanguage: { lang in
-                    controller.updateSettings { $0.targetLanguage = lang }
-                },
-                onToggleRecentPreview: { next in
-                    controller.updateSettings { $0.showRecentPreview = next }
-                },
+                onSaveLanguage: { lang in controller.updateSettings { $0.targetLanguage = lang } },
+                onToggleRecentPreview: { next in controller.updateSettings { $0.showRecentPreview = next } },
                 onReplayWalkthrough: controller.replayWalkthrough,
-                onSaveAppLanguage: { lang in
-                    controller.updateSettings { $0.appLanguage = lang }
-                },
-                onSaveThemeMode: { mode in
-                    controller.updateSettings { $0.themeMode = mode }
-                },
-                onSaveFontScale: { scale in
-                    controller.updateSettings { $0.fontScale = scale }
-                },
-                onSaveProficiencyLevel: { level in
-                    controller.updateSettings { $0.proficiencyLevel = level }
-                },
-                onSaveEchoSentenceLimit: { count in
-                    controller.updateSettings { $0.echoSentenceLimit = count }
-                },
-                onSaveRecentKnotsLimit: { count in
-                    controller.updateSettings { $0.recentKnotsVisibleCount = count }
-                },
-                onSaveAllKnotsCollapsedLimit: { count in
-                    controller.updateSettings { $0.allKnotsCollapsedCount = count }
-                },
-                onExportKnots: { format in
-                    controller.exportKnots(format: format)
-                },
+                onSaveAppLanguage: { lang in controller.updateSettings { $0.appLanguage = lang } },
+                onSaveThemeMode: { mode in controller.updateSettings { $0.themeMode = mode } },
+                onSaveFontScale: { scale in controller.updateSettings { $0.fontScale = scale } },
+                onSaveProficiencyLevel: { level in controller.updateSettings { $0.proficiencyLevel = level } },
+                onSaveEchoSentenceLimit: { count in controller.updateSettings { $0.echoSentenceLimit = count } },
+                onSaveRecentKnotsLimit: { count in controller.updateSettings { $0.recentKnotsVisibleCount = count } },
+                onSaveAllKnotsCollapsedLimit: { count in controller.updateSettings { $0.allKnotsCollapsedCount = count } },
+                onExportKnots: { format in controller.exportKnots(format: format) },
                 onResetAllData: controller.resetAllData,
                 onSignInWithApple: controller.signInWithApple,
                 onSignOut: controller.signOut,
@@ -190,12 +182,15 @@ struct RootContainerView: View {
                 onRestorePremiumPurchases: controller.restorePremiumPurchases,
                 onRedeemOfferCode: controller.redeemPremiumOfferCode,
                 onRedeemInviteCode: controller.redeemPremiumInviteCode,
-                onAcceptLegalTerms: {
-                    controller.updateSettings { $0.hasAcceptedLegalTerms = true }
-                },
+                onAcceptLegalTerms: { controller.updateSettings { $0.hasAcceptedLegalTerms = true } },
                 premiumHasInviteCodePath: controller.premiumHasInviteCodePath
             )
+            .opacity(controller.currentScreen == .settings ? 1 : 0)
+            .allowsHitTesting(controller.currentScreen == .settings)
+            .accessibilityHidden(controller.currentScreen != .settings)
         }
+        // Dim all tabs while Add screen is active so content behind is less distracting
+        .opacity(isAdd ? 0 : 1)
     }
 
     private var floatingAddButton: some View {
@@ -207,19 +202,38 @@ struct RootContainerView: View {
                     openAdd()
                 } label: {
                     ZStack {
-                        Circle()
-                            .fill(AppTheme.cardBackground)
-                            .frame(width: 62, height: 62)
-                        Circle()
-                            .fill(AppTheme.orange)
-                            .frame(width: 52, height: 52)
+                        // Glass base layer
+                        Capsule(style: .continuous)
+                            .fill(.ultraThinMaterial)
+                            .frame(width: 58, height: 58)
+
+                        // Orange tinted fill
+                        Capsule(style: .continuous)
+                            .fill(AppTheme.orange.opacity(0.82))
+                            .frame(width: 58, height: 58)
+
+                        // Highlight shimmer at top
+                        Capsule(style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color.white.opacity(0.28), Color.white.opacity(0.0)],
+                                    startPoint: .top,
+                                    endPoint: .center
+                                )
+                            )
+                            .frame(width: 58, height: 58)
+
                         Image(systemName: "plus")
                             .font(.system(size: 22, weight: .bold))
                             .foregroundStyle(AppTheme.onAccent)
                     }
                     .overlay(
-                        Circle()
-                            .stroke(AppTheme.glassStrokeInner, lineWidth: 1)
+                        Capsule(style: .continuous)
+                            .stroke(AppTheme.glassStrokeStrong, lineWidth: 1)
+                    )
+                    .shadow(
+                        color: AppTheme.orange.opacity(0.40),
+                        radius: 12, x: 0, y: 4
                     )
                 }
                 .buttonStyle(SpringyButtonStyle(pressScale: 0.88))
@@ -239,7 +253,7 @@ struct RootContainerView: View {
     }
 
     private var floatingAddButtonTrailingPadding: CGFloat { isRegularWidth ? 32 : 18 }
-    private var floatingAddButtonBottomPadding: CGFloat { isRegularWidth ? 32 : 88 }
+    private var floatingAddButtonBottomPadding: CGFloat { isRegularWidth ? 28 : 28 }
 
     private func openAdd() {
         addOriginScreen = controller.currentScreen
@@ -268,14 +282,6 @@ struct RootContainerView: View {
             .frame(width: 340, height: 340)
             .offset(x: -130, y: -240)
 
-            RadialGradient(
-                colors: [AppTheme.glowAccent, AppTheme.glowAccent.opacity(0)],
-                center: .center,
-                startRadius: 18,
-                endRadius: 150
-            )
-            .frame(width: 300, height: 300)
-            .offset(x: 150, y: 250)
         }
     }
 }

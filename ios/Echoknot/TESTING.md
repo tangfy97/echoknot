@@ -31,7 +31,7 @@ Current test suite is in `ios/Echoknot/Tests`:
   - localization fallback/interpolation
   - text utilities and parsing helpers
 - `AIServiceTests.swift`
-  - Groq response parsing
+  - Qwen/proxy response parsing
   - quota/network error normalization
   - request auth wiring
 - `EchoSelectionEngineTests.swift`

@@ -130,10 +130,24 @@ Latest local XCTest run (February 19, 2026): `70` tests passing.
   - PDF (`simple, human-readable summary`)
 - Dashboard "All knots" card includes the iOS share/export icon with the same JSON/PDF export options.
 
-## AI provider setup (Groq and Qwen)
+## AI setup
 
 1. Copy `Config/LocalSecrets.example.xcconfig` to `Config/LocalSecrets.xcconfig`.
-2. Fill credentials in `LocalSecrets.xcconfig` (it is gitignored).
+2. Set the production AI backend URL in `LocalSecrets.xcconfig`.
+
+Production builds must use a backend proxy. Provider API keys are intentionally not mapped into the iOS app `Info.plist`.
+
+```xcconfig
+AI_PROXY_URL = https://<your-backend>/api/ai/chat
+```
+
+The backend endpoint accepts:
+
+```json
+{"prompt":"...","jsonMode":true,"temperature":0.4}
+```
+
+and returns an OpenAI-compatible chat completion response. The backend should keep model-provider keys in server environment variables and enforce abuse controls such as App Check, rate limits, request size limits, and provider quota alarms.
 
 Premium sync setup:
 
@@ -143,15 +157,9 @@ PREMIUM_SUBSCRIPTION_PRODUCT_ID = <your-app-store-subscription-product-id>
 
 If this key is blank, the app hides purchasing behind an "unconfigured" message and keeps the feature local-only.
 
-Groq (default):
+Direct Qwen credentials are supported only through process environment for local XCTest/development. Do not ship app builds with provider keys in the bundle.
 
-```xcconfig
-AI_PROVIDER = groq
-GROQ_API_KEY = <your-groq-key>
-GROQ_MODEL = llama-3.1-8b-instant
-```
-
-Alibaba Cloud Qwen (single-provider setup, works with regional endpoints such as Beijing or Frankfurt):
+Alibaba Cloud Qwen local test example:
 
 ```xcconfig
 AI_PROVIDER = qwen
@@ -167,15 +175,3 @@ QWEN_BASE_URL = https://dashscope.aliyuncs.com/compatible-mode/v1
 ```
 
 Optional: set `QWEN_CHAT_COMPLETIONS_URL` to override the full endpoint directly.
-
-Provider selection rule:
-- If `AI_PROVIDER = qwen`, the app uses Qwen for all users.
-- If `AI_PROVIDER = groq`, the app uses Groq as primary.
-- If `AI_PROVIDER = auto`, the app prefers Qwen when only Qwen credentials are configured; otherwise it keeps Groq as primary.
-- For testing only, you can still set `AI_IP_COUNTRY_CODE_OVERRIDE = CN` (or `US`).
-
-Runtime fallback rule (outside China):
-- Primary provider is Groq.
-- If Groq returns quota/no-response style failures (for example `429` / exhausted credits), the app retries once against Qwen using the Singapore DashScope endpoint:
-  - `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions`
-- The same `QWEN_API_KEY` is used for this fallback path.

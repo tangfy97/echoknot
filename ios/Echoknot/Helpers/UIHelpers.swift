@@ -278,19 +278,49 @@ enum UIHelpers {
     }
 
     /// The word to display in a row that already shows the article separately.
-    /// Returns the lemma (infinitive for verbs) without any article prefix so
+    /// Returns the lemma (infinitive for verbs) without any article or reflexive prefix so
     /// the display never doubles up even before normalization is run.
     static func bareWordDisplay(_ entry: WordEntry) -> String {
         let lemma = preferredLemma(for: entry)
-        guard let article = entry.effectiveGrammar?.article.trimmingCharacters(in: .whitespacesAndNewlines),
-              !article.isEmpty else {
+        // Strip article prefix for nouns
+        if let article = entry.effectiveGrammar?.article.trimmingCharacters(in: .whitespacesAndNewlines),
+           !article.isEmpty {
+            let prefix = article + " "
+            if lemma.lowercased().hasPrefix(prefix.lowercased()) {
+                return String(lemma.dropFirst(prefix.count))
+            }
             return lemma
         }
-        let prefix = article + " "
-        if lemma.lowercased().hasPrefix(prefix.lowercased()) {
-            return String(lemma.dropFirst(prefix.count))
+        // Strip reflexive pronoun prefix for verbs
+        if let pronoun = reflexivePronoun(entry) {
+            let prefix = pronoun + " "
+            if lemma.lowercased().hasPrefix(prefix.lowercased()) {
+                return String(lemma.dropFirst(prefix.count))
+            }
         }
         return lemma
+    }
+
+    /// Returns the reflexive pronoun (e.g. "zich", "sich", "se") if the verb entry starts with one, otherwise nil.
+    static func reflexivePronoun(_ entry: WordEntry) -> String? {
+        let lemma = preferredLemma(for: entry)
+        guard let grammar = entry.effectiveGrammar,
+              grammar.partOfSpeech == .verb,
+              let prefixes = reflexivePronounPrefixes[entry.language] else { return nil }
+        for prefix in prefixes {
+            if lemma.lowercased().hasPrefix((prefix + " ").lowercased()) {
+                return prefix
+            }
+        }
+        return nil
+    }
+
+    /// Returns the grammatical article for noun entries in languages that use them, otherwise nil.
+    static func nounArticlePrefix(_ entry: WordEntry) -> String? {
+        guard let grammar = entry.effectiveGrammar,
+              grammar.partOfSpeech == .noun else { return nil }
+        let article = grammar.article.trimmingCharacters(in: .whitespacesAndNewlines)
+        return article.isEmpty ? nil : article
     }
 
     private static func preferredLemma(for entry: WordEntry) -> String {

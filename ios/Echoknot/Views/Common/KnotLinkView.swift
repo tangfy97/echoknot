@@ -3,8 +3,8 @@ import SwiftUI
 struct KnotLinkedPairView: View {
     let source: String
     let target: String
-    var sourceFont: Font = .subheadline.weight(.semibold)
-    var targetFont: Font = .subheadline.weight(.semibold)
+    var sourceFont: Font = .body.weight(.semibold)
+    var targetFont: Font = .body.weight(.regular)
     var sourceColor: Color = AppTheme.orangeStrong
     var targetColor: Color = AppTheme.textPrimary
     var lineLimit: Int = 1

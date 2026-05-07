@@ -87,6 +87,8 @@ struct AppNavigationBar: View {
                     Text(item.title)
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                        .allowsTightening(true)
                         .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .leading)))
                 }
             }

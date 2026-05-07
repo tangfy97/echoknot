@@ -2,10 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>AI_IP_COUNTRY_CODE_OVERRIDE</key>
-	<string>$(AI_IP_COUNTRY_CODE_OVERRIDE)</string>
-	<key>AI_PROVIDER</key>
-	<string>$(AI_PROVIDER)</string>
+	<key>AI_PROXY_URL</key>
+	<string>$(AI_PROXY_URL)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleExecutable</key>
@@ -22,46 +20,12 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>ECHOLAB_ACCESS_CODE</key>
-	<string>$(ECHOLAB_ACCESS_CODE)</string>
-	<key>ECHOLAB_AUDIO_FORMAT</key>
-	<string>$(ECHOLAB_AUDIO_FORMAT)</string>
-	<key>ECHOLAB_AUDIO_MODEL</key>
-	<string>$(ECHOLAB_AUDIO_MODEL)</string>
-	<key>ECHOLAB_AUDIO_VOICE</key>
-	<string>$(ECHOLAB_AUDIO_VOICE)</string>
-	<key>ECHOLAB_SENTENCE_MODEL</key>
-	<string>$(ECHOLAB_SENTENCE_MODEL)</string>
-	<key>ECHOLAB_TRANSCRIBE_MODEL</key>
-	<string>$(ECHOLAB_TRANSCRIBE_MODEL)</string>
-	<key>GROQ_API_KEY</key>
-	<string>$(GROQ_API_KEY)</string>
-	<key>GROQ_CHAT_COMPLETIONS_URL</key>
-	<string>$(GROQ_CHAT_COMPLETIONS_URL)</string>
-	<key>GROQ_MODEL</key>
-	<string>$(GROQ_MODEL)</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>https</string>
 	</array>
-	<key>OPENROUTER_API_KEY</key>
-	<string>$(OPENROUTER_API_KEY)</string>
-	<key>OPENROUTER_BASE_URL</key>
-	<string>$(OPENROUTER_BASE_URL)</string>
-	<key>OPENROUTER_CHAT_COMPLETIONS_URL</key>
-	<string>$(OPENROUTER_CHAT_COMPLETIONS_URL)</string>
 	<key>PREMIUM_SUBSCRIPTION_PRODUCT_ID</key>
 	<string>$(PREMIUM_SUBSCRIPTION_PRODUCT_ID)</string>
-	<key>PREMIUM_INVITE_CODE</key>
-	<string>$(PREMIUM_INVITE_CODE)</string>
-	<key>QWEN_API_KEY</key>
-	<string>$(QWEN_API_KEY)</string>
-	<key>QWEN_BASE_URL</key>
-	<string>$(QWEN_BASE_URL)</string>
-	<key>QWEN_CHAT_COMPLETIONS_URL</key>
-	<string>$(QWEN_CHAT_COMPLETIONS_URL)</string>
-	<key>QWEN_MODEL</key>
-	<string>$(QWEN_MODEL)</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>PlusJakartaSans-Light.ttf</string>

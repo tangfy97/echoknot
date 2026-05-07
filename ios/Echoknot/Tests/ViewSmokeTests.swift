@@ -57,15 +57,26 @@ final class ViewSmokeTests: XCTestCase {
     func testDashboardViewRenders() {
         let view = DashboardView(
             vocab: sampleEntries,
-            showRecentPreview: true,
-            recentKnotsLimit: 1,
-            allKnotsCollapsedLimit: 5,
             locale: .en,
             streakCount: 3,
             hasStreakToday: true,
-            onDelete: { _ in },
-            onExportKnots: { _ in nil }
+            onDelete: { _ in }
         )
+        render(view)
+    }
+
+    @MainActor
+    func testDashboardViewRendersShortQuoteAtLargestFontScale() {
+        let view = DashboardView(
+            vocab: sampleEntries,
+            locale: .en,
+            streakCount: 3,
+            hasStreakToday: true,
+            dailyQuote: DailyQuote(quote: "Hej.", attribution: "Echoknot", translation: "Hi."),
+            onDelete: { _ in }
+        )
+        .dynamicTypeSize(AppFontScale.largest.dynamicTypeSize)
+
         render(view)
     }
 
@@ -125,6 +136,24 @@ final class ViewSmokeTests: XCTestCase {
             onConsumeAutoFillCredit: {},
             onBack: {}
         )
+        render(view)
+    }
+
+    @MainActor
+    func testAddWordViewRendersAtLargestFontScale() {
+        let view = AddWordView(
+            aiQuotaExceeded: false,
+            autoFillCallsRemaining: 10,
+            targetLanguage: "Dutch",
+            proficiencyLevel: .beginnerA2,
+            locale: .en,
+            onAdd: { _ in },
+            onQuotaExceeded: {},
+            onConsumeAutoFillCredit: {},
+            onBack: {}
+        )
+        .dynamicTypeSize(AppFontScale.largest.dynamicTypeSize)
+
         render(view)
     }
 

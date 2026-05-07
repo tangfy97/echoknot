@@ -2,9 +2,13 @@ import SwiftUI
 
 struct EchoView: View {
     private static let allLanguageFilterToken = "__all_languages__"
+    private static let defaultVisibleKnotLimit = 8
+    private static let defaultVisibleEchoLimit = 8
+    private static let visibleListStep = 8
 
     private enum InputField: Hashable {
         case knotSearch
+        case savedEchoSearch
     }
 
     let vocab: [WordEntry]
@@ -28,17 +32,18 @@ struct EchoView: View {
     @State private var selected: Set<String> = []
     @State private var showCostPopover = false
     @State private var showDailyQuotaAlert = false
-    @State private var orderedEntries: [WordEntry] = []
-    @State private var entriesByID: [String: WordEntry] = [:]
-    @State private var expandedChooseKnots = false
+    @State private var snapshot = EchoSnapshot.empty
+    @State private var snapshotTask: Task<Void, Never>?
+    @State private var visibleKnotLimit = Self.defaultVisibleKnotLimit
     @State private var favoriteStatusText: String?
-    @State private var storyHighlightTermsCache: [String] = []
     @State private var deleteEchoCandidateID: String?
     @State private var showDeleteEchoDialog = false
     @State private var showDeleteAllEchosDialog = false
     @State private var knotLanguageFilter = Self.allLanguageFilterToken
     @State private var knotSearchText = ""
     @State private var savedEchoLanguageFilter = Self.allLanguageFilterToken
+    @State private var savedEchoSearchText = ""
+    @State private var visibleSavedEchoLimit = Self.defaultVisibleEchoLimit
     @State private var showTranslation = false
     @FocusState private var focusedField: InputField?
 
@@ -103,24 +108,32 @@ struct EchoView: View {
         _selected = State(initialValue: initialSelected)
     }
 
+    private var orderedEntries: [WordEntry] {
+        snapshot.orderedEntries
+    }
+
+    private var entriesByID: [String: WordEntry] {
+        snapshot.entriesByID
+    }
+
     private var selectedWords: [WordEntry] {
-        EchoSelectionEngine.selectedWords(from: selected, orderedEntries: orderedEntries)
+        snapshot.selectedWords
     }
 
     private var activeSelectionLanguage: String? {
-        EchoSelectionEngine.activeSelectionLanguage(from: selectedWords)
+        snapshot.activeSelectionLanguage
     }
 
     private var hasMixedLanguageSelection: Bool {
-        EchoSelectionEngine.hasMixedLanguageSelection(from: selectedWords)
+        snapshot.hasMixedLanguageSelection
     }
 
     private var selectedTerms: [String] {
-        selectedWords.map(\.word)
+        snapshot.selectedTerms
     }
 
     private var storyHighlightTerms: [String] {
-        storyHighlightTermsCache
+        snapshot.storyHighlightTerms
     }
 
     private var parsedStory: (source: String, translation: String)? {
@@ -129,18 +142,23 @@ struct EchoView: View {
     }
 
     private var visibleEntries: [WordEntry] {
-        if expandedChooseKnots {
-            return filteredOrderedEntries
-        }
-        return Array(filteredOrderedEntries.prefix(3))
+        snapshot.visibleEntries
+    }
+
+    private var hiddenKnotCount: Int {
+        snapshot.hiddenKnotCount
+    }
+
+    private var totalFilteredKnotCount: Int {
+        snapshot.filteredOrderedEntries.count
     }
 
     private var canToggleChooseKnots: Bool {
-        filteredOrderedEntries.count > 3
+        snapshot.canToggleChooseKnots
     }
 
     private var denseListMode: Bool {
-        orderedEntries.count >= 40
+        snapshot.denseListMode
     }
 
     private var canGenerate: Bool {
@@ -151,34 +169,24 @@ struct EchoView: View {
 
     private var activeEchoIsFavorite: Bool {
         guard let activeEcho else { return false }
-        return favoriteEchos.contains(where: { $0.id == activeEcho.id })
+        return snapshot.favoriteEchoIDs.contains(activeEcho.id)
     }
 
     private var canToggleActiveFavorite: Bool {
         guard let activeEcho else { return false }
-        return recentEchos.contains(where: { $0.id == activeEcho.id }) || favoriteEchos.contains(where: { $0.id == activeEcho.id })
+        return snapshot.savedEchoIDs.contains(activeEcho.id)
     }
 
     private var availableEchos: [EchoStory] {
-        var seen = Set<String>()
-        var combined: [EchoStory] = []
-        for echo in favoriteEchos + recentEchos {
-            guard !seen.contains(echo.id) else { continue }
-            seen.insert(echo.id)
-            combined.append(echo)
-        }
-        return combined
+        snapshot.availableEchos
     }
 
     private var knotLanguageCounts: [String: Int] {
-        Dictionary(grouping: orderedEntries, by: \.language).mapValues(\.count)
+        snapshot.knotLanguageCounts
     }
 
     private var knotLanguageOptions: [String] {
-        Array(Set(orderedEntries.map(\.language))).sorted { lhs, rhs in
-            UIHelpers.learningLanguageLabel(lhs, locale: locale)
-                .localizedStandardCompare(UIHelpers.learningLanguageLabel(rhs, locale: locale)) == .orderedAscending
-        }
+        snapshot.knotLanguageOptions
     }
 
     private var selectedKnotLanguageFilterLabel: String {
@@ -189,32 +197,15 @@ struct EchoView: View {
     }
 
     private var filteredOrderedEntries: [WordEntry] {
-        let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(knotSearchText)
-        return orderedEntries.filter { entry in
-            if knotLanguageFilter != Self.allLanguageFilterToken, entry.language != knotLanguageFilter {
-                return false
-            }
-            return UIHelpers.matchesFirstLetterQuery(
-                normalizedQuery: normalizedQuery,
-                fields: [
-                    entry.word,
-                    entry.translation,
-                    entry.context ?? "",
-                    entry.sampleUsage ?? ""
-                ]
-            )
-        }
+        snapshot.filteredOrderedEntries
     }
 
     private var savedEchoLanguageCounts: [String: Int] {
-        Dictionary(grouping: availableEchos, by: \.language).mapValues(\.count)
+        snapshot.savedEchoLanguageCounts
     }
 
     private var savedEchoLanguageOptions: [String] {
-        Array(Set(availableEchos.map(\.language))).sorted { lhs, rhs in
-            UIHelpers.learningLanguageLabel(lhs, locale: locale)
-                .localizedStandardCompare(UIHelpers.learningLanguageLabel(rhs, locale: locale)) == .orderedAscending
-        }
+        snapshot.savedEchoLanguageOptions
     }
 
     private var selectedSavedEchoLanguageFilterLabel: String {
@@ -224,12 +215,20 @@ struct EchoView: View {
         return UIHelpers.learningLanguageLabel(savedEchoLanguageFilter, locale: locale)
     }
 
-    private var filteredFavoriteEchos: [EchoStory] {
-        filteredSavedEchos(favoriteEchos)
+    private var filteredSavedEchos: [EchoStory] {
+        snapshot.filteredSavedEchos
     }
 
-    private var filteredRecentEchos: [EchoStory] {
-        filteredSavedEchos(recentEchos)
+    private var visibleSavedEchos: [EchoStory] {
+        snapshot.visibleSavedEchos
+    }
+
+    private var hiddenSavedEchoCount: Int {
+        snapshot.hiddenSavedEchoCount
+    }
+
+    private var totalFilteredSavedEchoCount: Int {
+        snapshot.filteredSavedEchos.count
     }
 
     var body: some View {
@@ -271,32 +270,25 @@ struct EchoView: View {
                 if !orderedEntries.isEmpty { VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         HStack(spacing: 6) {
+                            Image(systemName: "point.3.connected.trianglepath.dotted")
+                                .font(.headline.weight(.semibold))
+                                .foregroundStyle(AppTheme.orangeStrong)
                             Text(I18n.t(locale, "echo_choose_knots"))
                                 .font(.headline)
-                            if canToggleChooseKnots {
-                                Button {
-                                    withAnimation(.easeInOut(duration: 0.18)) {
-                                        expandedChooseKnots.toggle()
-                                    }
-                                } label: {
-                                    Image(systemName: expandedChooseKnots ? "chevron.up" : "chevron.down")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(AppTheme.textSecondary)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 6)
-                                        .liquidPill(cornerRadius: 8)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(I18n.t(locale, "echo_toggle_list"))
-                            }
                         }
                         Spacer()
-                        HStack(spacing: 6) {
-                            Text(I18n.t(locale, "echo_selected_count", ["count": selectedWords.count]))
-                                .font(.subheadline)
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(I18n.t(locale, "echo_showing_knots", [
+                                "shown": visibleEntries.count,
+                                "total": totalFilteredKnotCount
+                            ]))
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(AppTheme.textSecondary)
-                            InfoHintView(label: I18n.t(locale, "echo_quick_select"), text: I18n.t(locale, "hint_quick_select"))
+                            Text(I18n.t(locale, "echo_selected_count", ["count": selectedWords.count]))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
                         }
+                        InfoHintView(label: I18n.t(locale, "echo_quick_select"), text: I18n.t(locale, "hint_quick_select"))
                     }
 
                     FlowButtonLayout {
@@ -409,16 +401,32 @@ struct EchoView: View {
                                 .opacity(lockedOut ? 0.45 : 1)
                             }
                         }
+
+                        listDisclosureControls(
+                            canShowMore: hiddenKnotCount > 0,
+                            canShowLess: visibleKnotLimit > Self.defaultVisibleKnotLimit,
+                            showMoreTitle: I18n.t(locale, "echo_show_more_knots", [
+                                "count": min(Self.visibleListStep, hiddenKnotCount)
+                            ]),
+                            showLessTitle: I18n.t(locale, "echo_show_fewer_knots"),
+                            onShowMore: showMoreKnots,
+                            onShowLess: showFewerKnots
+                        )
                     }
                 }
                 .flatCard()
                 } // end if !orderedEntries.isEmpty
 
-                if !favoriteEchos.isEmpty || !recentEchos.isEmpty {
+                if !availableEchos.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text(I18n.t(locale, "echo_saved_stories"))
-                                .font(.headline)
+                            HStack(spacing: 7) {
+                                Image(systemName: "rectangle.stack.fill")
+                                    .font(.headline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.orangeStrong)
+                                Text(I18n.t(locale, "echo_saved_stories"))
+                                    .font(.headline)
+                            }
                             Spacer()
                             Menu {
                                 Button(I18n.t(locale, "echo_filter_all_languages")) {
@@ -454,27 +462,41 @@ struct EchoView: View {
                             .accessibilityLabel(I18n.t(locale, "echo_delete_all"))
                         }
 
-                        if !filteredFavoriteEchos.isEmpty {
-                            savedEchoSection(
-                                title: I18n.t(locale, "echo_favorites"),
-                                echos: filteredFavoriteEchos,
-                                showFavoriteMarker: true
-                            )
-                        }
+                        Text(I18n.t(locale, "echo_showing_echos", [
+                            "shown": visibleSavedEchos.count,
+                            "total": totalFilteredSavedEchoCount
+                        ]))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.textSecondary)
 
-                        if !filteredRecentEchos.isEmpty {
-                            savedEchoSection(
-                                title: I18n.t(locale, "echo_recent_stories"),
-                                echos: filteredRecentEchos,
-                                showFavoriteMarker: false
-                            )
-                        }
+                        searchRow(
+                            placeholder: I18n.t(locale, "echo_saved_search_placeholder"),
+                            text: $savedEchoSearchText,
+                            field: .savedEchoSearch
+                        )
 
-                        if filteredFavoriteEchos.isEmpty, filteredRecentEchos.isEmpty {
+                        if visibleSavedEchos.isEmpty {
                             Text(I18n.t(locale, "echo_saved_no_results"))
                                 .font(.subheadline)
                                 .foregroundStyle(AppTheme.textSecondary)
                                 .padding(.vertical, 4)
+                        } else {
+                            LazyVStack(spacing: 8) {
+                                ForEach(visibleSavedEchos) { echo in
+                                    savedEchoRow(echo)
+                                }
+                            }
+
+                            listDisclosureControls(
+                                canShowMore: hiddenSavedEchoCount > 0,
+                                canShowLess: visibleSavedEchoLimit > Self.defaultVisibleEchoLimit,
+                                showMoreTitle: I18n.t(locale, "echo_show_more_echos", [
+                                    "count": min(Self.visibleListStep, hiddenSavedEchoCount)
+                                ]),
+                                showLessTitle: I18n.t(locale, "echo_show_fewer_echos"),
+                                onShowMore: showMoreSavedEchos,
+                                onShowLess: showFewerSavedEchos
+                            )
                         }
                     }
                     .flatCard()
@@ -485,15 +507,14 @@ struct EchoView: View {
                         Button {
                             Task { await generate() }
                         } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "wand.and.stars")
-                                    .font(.system(size: 15, weight: .bold))
-                                Text(loading ? I18n.t(locale, "echo_weaving") : I18n.t(locale, "echo_generate"))
-                                    .font(.headline.weight(.bold))
-                                    .multilineTextAlignment(.center)
-                            }
-                            .frame(maxWidth: .infinity)
+                            AppPrimaryActionLabel(
+                                systemImage: "wand.and.stars",
+                                title: loading ? I18n.t(locale, "echo_weaving") : I18n.t(locale, "echo_generate"),
+                                isLoading: loading,
+                                foregroundColor: canGenerate ? AppTheme.onAccent : AppTheme.disabledForeground
+                            )
                             .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, minHeight: 48)
                             .background(
                                 canGenerate ? AppTheme.orangeStrong : AppTheme.disabledFill,
                                 in: RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -502,7 +523,6 @@ struct EchoView: View {
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .stroke(canGenerate ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
                             )
-                            .foregroundStyle(canGenerate ? AppTheme.onAccent : AppTheme.disabledForeground)
                         }
                         .buttonStyle(SpringyButtonStyle(pressScale: 0.96))
                         .disabled(!canGenerate)
@@ -557,33 +577,44 @@ struct EchoView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .onAppear {
-            rebuildCaches()
-            if activeEcho == nil {
-                activeEcho = availableEchos.first
-            }
-            normalizeSavedEchoLanguageFilter()
-            refreshStoryHighlightTerms()
+            scheduleSnapshotRebuild(seedActiveEchoIfNeeded: true)
         }
         .onChange(of: vocab) { _, _ in
-            rebuildCaches()
-            refreshStoryHighlightTerms()
+            scheduleSnapshotRebuild()
         }
         .onChange(of: recentEchos) { _, _ in
-            normalizeSavedEchoLanguageFilter()
-            syncActiveEchoWithSavedEchos()
-            refreshStoryHighlightTerms()
+            scheduleSnapshotRebuild(syncActiveEchoWithSavedEchos: true)
         }
         .onChange(of: favoriteEchos) { _, _ in
-            normalizeSavedEchoLanguageFilter()
-            syncActiveEchoWithSavedEchos()
-            refreshStoryHighlightTerms()
+            scheduleSnapshotRebuild(syncActiveEchoWithSavedEchos: true)
         }
         .onChange(of: activeEcho?.id) { _, _ in
             showTranslation = false
-            refreshStoryHighlightTerms()
+            scheduleSnapshotRebuild()
         }
         .onChange(of: locale) { _, _ in
-            refreshStoryHighlightTerms()
+            scheduleSnapshotRebuild()
+        }
+        .onChange(of: selected) { _, _ in
+            scheduleSnapshotRebuild()
+        }
+        .onChange(of: knotLanguageFilter) { _, _ in
+            resetKnotListAndRebuild()
+        }
+        .onChange(of: knotSearchText) { _, _ in
+            resetKnotListAndRebuild()
+        }
+        .onChange(of: savedEchoLanguageFilter) { _, _ in
+            resetSavedEchoListAndRebuild()
+        }
+        .onChange(of: savedEchoSearchText) { _, _ in
+            resetSavedEchoListAndRebuild()
+        }
+        .onChange(of: visibleKnotLimit) { _, _ in
+            scheduleSnapshotRebuild()
+        }
+        .onChange(of: visibleSavedEchoLimit) { _, _ in
+            scheduleSnapshotRebuild()
         }
         .confirmationDialog(
             I18n.t(locale, "echo_delete_confirm_title"),
@@ -695,12 +726,13 @@ struct EchoView: View {
     }
 
     private func toggleSelection(_ id: String) {
+        let currentSelectedWords = EchoSelectionEngine.selectedWords(from: selected, orderedEntries: orderedEntries)
         selected = EchoSelectionEngine.toggleSelection(
             id: id,
             selected: selected,
             entriesByID: entriesByID,
-            activeLanguage: activeSelectionLanguage,
-            hasMixedLanguageSelection: hasMixedLanguageSelection
+            activeLanguage: EchoSelectionEngine.activeSelectionLanguage(from: currentSelectedWords),
+            hasMixedLanguageSelection: EchoSelectionEngine.hasMixedLanguageSelection(from: currentSelectedWords)
         )
     }
 
@@ -745,80 +777,64 @@ struct EchoView: View {
         selected = []
     }
 
-    private func rebuildCaches() {
-        orderedEntries = vocab
-        entriesByID = EchoSelectionEngine.entriesByID(vocab)
-        selected = selected.intersection(Set(vocab.map(\.id)))
-        if knotLanguageFilter != Self.allLanguageFilterToken,
-           !orderedEntries.contains(where: { $0.language == knotLanguageFilter }) {
-            knotLanguageFilter = Self.allLanguageFilterToken
-        }
-        if orderedEntries.count <= 5 {
-            expandedChooseKnots = false
-        }
-    }
+    private func scheduleSnapshotRebuild(
+        seedActiveEchoIfNeeded: Bool = false,
+        syncActiveEchoWithSavedEchos: Bool = false
+    ) {
+        snapshotTask?.cancel()
 
-    private func syncActiveEchoWithSavedEchos() {
-        if let activeEcho,
-           availableEchos.contains(where: { $0.id == activeEcho.id }) {
-            return
-        }
-        self.activeEcho = availableEchos.first
-    }
-
-    private func refreshStoryHighlightTerms() {
-        guard let activeEcho else {
-            storyHighlightTermsCache = selectedTerms
-            return
-        }
-
-        var terms = Set(
-            activeEcho.selectedWords
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
+        let request = EchoSnapshotRequest(
+            vocab: vocab,
+            recentEchos: recentEchos,
+            favoriteEchos: favoriteEchos,
+            locale: locale,
+            targetLanguage: targetLanguage,
+            selected: selected,
+            activeEcho: activeEcho,
+            knotLanguageFilter: knotLanguageFilter,
+            knotSearchText: knotSearchText,
+            savedEchoLanguageFilter: savedEchoLanguageFilter,
+            savedEchoSearchText: savedEchoSearchText,
+            visibleKnotLimit: visibleKnotLimit,
+            visibleSavedEchoLimit: visibleSavedEchoLimit
         )
 
-        if terms.isEmpty {
-            activeEcho.selectedWordIDs.forEach { id in
-                guard let entry = entriesByID[id] else { return }
-                let token = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !token.isEmpty {
-                    terms.insert(token)
-                }
+        snapshotTask = Task {
+            let next = await Task.detached(priority: .userInitiated) {
+                EchoSnapshot.build(from: request)
+            }.value
+
+            guard !Task.isCancelled else { return }
+            snapshot = next
+
+            if selected != next.selected {
+                selected = next.selected
+            }
+            if knotLanguageFilter != next.knotLanguageFilter {
+                knotLanguageFilter = next.knotLanguageFilter
+            }
+            if savedEchoLanguageFilter != next.savedEchoLanguageFilter {
+                savedEchoLanguageFilter = next.savedEchoLanguageFilter
+            }
+            if visibleKnotLimit != next.visibleKnotLimit {
+                visibleKnotLimit = next.visibleKnotLimit
+            }
+            if visibleSavedEchoLimit != next.visibleSavedEchoLimit {
+                visibleSavedEchoLimit = next.visibleSavedEchoLimit
+            }
+
+            if seedActiveEchoIfNeeded, activeEcho == nil {
+                activeEcho = next.availableEchos.first
+            } else if syncActiveEchoWithSavedEchos,
+                      let activeEcho,
+                      !next.availableEchos.contains(where: { $0.id == activeEcho.id }) {
+                self.activeEcho = next.availableEchos.first
             }
         }
-
-        if terms.isEmpty {
-            orderedEntries
-                .filter { $0.language == activeEcho.language }
-                .forEach { entry in
-                    let token = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !token.isEmpty else { return }
-                    if UIHelpers.containsInflectedMatch(in: activeEcho.sourceStory, term: token) {
-                        terms.insert(token)
-                    }
-                }
-        }
-
-        storyHighlightTermsCache = terms.sorted { $0.count > $1.count }
     }
 
     private func singleLanguageSelection(from candidates: [WordEntry], limit: Int, preferredLanguage: String? = nil) -> Set<String> {
         EchoSelectionEngine.singleLanguageSelection(from: candidates, limit: limit, preferredLanguage: preferredLanguage)
-    }
-
-    private func filteredSavedEchos(_ echos: [EchoStory]) -> [EchoStory] {
-        guard savedEchoLanguageFilter != Self.allLanguageFilterToken else {
-            return echos
-        }
-        return echos.filter { $0.language == savedEchoLanguageFilter }
-    }
-
-    private func normalizeSavedEchoLanguageFilter() {
-        if savedEchoLanguageFilter != Self.allLanguageFilterToken,
-           !availableEchos.contains(where: { $0.language == savedEchoLanguageFilter }) {
-            savedEchoLanguageFilter = Self.allLanguageFilterToken
-        }
     }
 
     private func requestDeleteEcho(_ id: String) {
@@ -840,68 +856,139 @@ struct EchoView: View {
         favoriteStatusText = nil
     }
 
+    private func resetKnotListAndRebuild() {
+        visibleKnotLimit = Self.defaultVisibleKnotLimit
+        scheduleSnapshotRebuild()
+    }
+
+    private func resetSavedEchoListAndRebuild() {
+        visibleSavedEchoLimit = Self.defaultVisibleEchoLimit
+        scheduleSnapshotRebuild()
+    }
+
+    private func showMoreKnots() {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            visibleKnotLimit += Self.visibleListStep
+        }
+    }
+
+    private func showFewerKnots() {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            visibleKnotLimit = Self.defaultVisibleKnotLimit
+        }
+    }
+
+    private func showMoreSavedEchos() {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            visibleSavedEchoLimit += Self.visibleListStep
+        }
+    }
+
+    private func showFewerSavedEchos() {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            visibleSavedEchoLimit = Self.defaultVisibleEchoLimit
+        }
+    }
+
     @ViewBuilder
-    private func savedEchoSection(title: String, echos: [EchoStory], showFavoriteMarker: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.headline)
+    private func savedEchoRow(_ echo: EchoStory) -> some View {
+        HStack(spacing: 8) {
+            Button {
+                activeEcho = echo
+                favoriteStatusText = nil
+            } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(UIHelpers.learningLanguageLabel(echo.language, locale: locale))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .liquidPill(cornerRadius: 999)
 
-            ForEach(echos) { echo in
-                HStack(spacing: 8) {
-                    Button {
-                        activeEcho = echo
-                        favoriteStatusText = nil
-                    } label: {
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(UIHelpers.learningLanguageLabel(echo.language, locale: locale))
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(AppTheme.textSecondary)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .liquidPill(cornerRadius: 999)
+                        Text(UIHelpers.formatDate(echo.createdAt, locale: locale))
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
 
-                                Text(UIHelpers.formatDate(echo.createdAt, locale: locale))
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                        Spacer()
 
-                                Spacer()
-
-                                if showFavoriteMarker {
-                                    Image(systemName: "star.fill")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(AppTheme.orangeStrong)
-                                }
-                            }
-
-                            Text(echo.sourceStory)
-                                .font(.footnote)
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .lineLimit(2)
+                        if snapshot.favoriteEchoIDs.contains(echo.id) {
+                            Image(systemName: "star.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.orangeStrong)
                         }
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(activeEcho?.id == echo.id ? AppTheme.orange : AppTheme.cardBorder, lineWidth: activeEcho?.id == echo.id ? 1.3 : 1)
-                        )
                     }
-                    .buttonStyle(.plain)
 
-                    Button(role: .destructive) {
-                        requestDeleteEcho(echo.id)
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(AppTheme.destructive)
-                            .padding(9)
-                            .liquidPill(cornerRadius: 8)
+                    Text(echo.sourceStory)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(2)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    activeEcho?.id == echo.id ? AppTheme.accentBg : AppTheme.cardBackground.opacity(0.72),
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(activeEcho?.id == echo.id ? AppTheme.orange : AppTheme.cardBorder, lineWidth: activeEcho?.id == echo.id ? 1.3 : 1)
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button(role: .destructive) {
+                requestDeleteEcho(echo.id)
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppTheme.destructive)
+                    .padding(9)
+                    .liquidPill(cornerRadius: 8)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(I18n.t(locale, "echo_delete"))
+        }
+    }
+
+    @ViewBuilder
+    private func listDisclosureControls(
+        canShowMore: Bool,
+        canShowLess: Bool,
+        showMoreTitle: String,
+        showLessTitle: String,
+        onShowMore: @escaping () -> Void,
+        onShowLess: @escaping () -> Void
+    ) -> some View {
+        if canShowMore || canShowLess {
+            HStack(spacing: 8) {
+                if canShowMore {
+                    Button(action: onShowMore) {
+                        Label(showMoreTitle, systemImage: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.orangeStrong)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 8)
+                            .liquidPill(cornerRadius: 10)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(I18n.t(locale, "echo_delete"))
                 }
+
+                if canShowLess {
+                    Button(action: onShowLess) {
+                        Label(showLessTitle, systemImage: "chevron.up")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 8)
+                            .liquidPill(cornerRadius: 10)
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Spacer()
             }
+            .padding(.top, 2)
         }
     }
 
@@ -944,7 +1031,11 @@ struct EchoView: View {
     }
 
     @ViewBuilder
-    private func searchRow(placeholder: String, text: Binding<String>) -> some View {
+    private func searchRow(
+        placeholder: String,
+        text: Binding<String>,
+        field: InputField = .knotSearch
+    ) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.caption.weight(.semibold))
@@ -953,7 +1044,7 @@ struct EchoView: View {
                 .textInputAutocapitalization(.never)
                 .disableAutocorrection(true)
                 .font(.footnote)
-                .focused($focusedField, equals: .knotSearch)
+                .focused($focusedField, equals: field)
 
             if !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Button {
@@ -982,7 +1073,10 @@ struct EchoView: View {
 
     @MainActor
     private func generate() async {
-        guard !loading, !aiQuotaExceeded, selectedWords.count >= 3, !hasMixedLanguageSelection else { return }
+        let currentSelectedWords = EchoSelectionEngine.selectedWords(from: selected, orderedEntries: orderedEntries)
+        let currentHasMixedLanguageSelection = EchoSelectionEngine.hasMixedLanguageSelection(from: currentSelectedWords)
+        let currentActiveSelectionLanguage = EchoSelectionEngine.activeSelectionLanguage(from: currentSelectedWords)
+        guard !loading, !aiQuotaExceeded, currentSelectedWords.count >= 3, !currentHasMixedLanguageSelection else { return }
         guard !isDailyQuotaExceeded else {
             showDailyQuotaAlert = true
             return
@@ -991,8 +1085,8 @@ struct EchoView: View {
         defer { loading = false }
 
         do {
-            let words = Array(selectedWords.prefix(8))
-            let language = activeSelectionLanguage ?? targetLanguage
+            let words = Array(currentSelectedWords.prefix(8))
+            let language = currentActiveSelectionLanguage ?? targetLanguage
             let generatedStory = try await AIService.generateEchoStory(
                 words: words,
                 targetLanguage: language,
@@ -1004,7 +1098,7 @@ struct EchoView: View {
             favoriteStatusText = nil
             onConsumeEchoCredit()
         } catch {
-            let language = activeSelectionLanguage ?? targetLanguage
+            let language = currentActiveSelectionLanguage ?? targetLanguage
             if AIService.isQuotaExceededError(error) {
                 onQuotaExceeded()
                 activeEcho = Self.makePreviewEcho(
@@ -1069,6 +1163,301 @@ struct EchoView: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .liquidPill(cornerRadius: 999)
+    }
+}
+
+private extension EchoView {
+    struct EchoSnapshotRequest: Sendable {
+        let vocab: [WordEntry]
+        let recentEchos: [EchoStory]
+        let favoriteEchos: [EchoStory]
+        let locale: AppLocale
+        let targetLanguage: String
+        let selected: Set<String>
+        let activeEcho: EchoStory?
+        let knotLanguageFilter: String
+        let knotSearchText: String
+        let savedEchoLanguageFilter: String
+        let savedEchoSearchText: String
+        let visibleKnotLimit: Int
+        let visibleSavedEchoLimit: Int
+    }
+
+    struct EchoSnapshot: Sendable {
+        let orderedEntries: [WordEntry]
+        let entriesByID: [String: WordEntry]
+        let selected: Set<String>
+        let selectedWords: [WordEntry]
+        let selectedTerms: [String]
+        let activeSelectionLanguage: String?
+        let hasMixedLanguageSelection: Bool
+        let denseListMode: Bool
+        let canToggleChooseKnots: Bool
+        let visibleKnotLimit: Int
+        let hiddenKnotCount: Int
+        let knotLanguageFilter: String
+        let knotLanguageCounts: [String: Int]
+        let knotLanguageOptions: [String]
+        let filteredOrderedEntries: [WordEntry]
+        let visibleEntries: [WordEntry]
+        let availableEchos: [EchoStory]
+        let favoriteEchoIDs: Set<String>
+        let savedEchoIDs: Set<String>
+        let savedEchoLanguageFilter: String
+        let savedEchoLanguageCounts: [String: Int]
+        let savedEchoLanguageOptions: [String]
+        let filteredSavedEchos: [EchoStory]
+        let visibleSavedEchos: [EchoStory]
+        let visibleSavedEchoLimit: Int
+        let hiddenSavedEchoCount: Int
+        let storyHighlightTerms: [String]
+
+        static let empty = EchoSnapshot(
+            orderedEntries: [],
+            entriesByID: [:],
+            selected: [],
+            selectedWords: [],
+            selectedTerms: [],
+            activeSelectionLanguage: nil,
+            hasMixedLanguageSelection: false,
+            denseListMode: false,
+            canToggleChooseKnots: false,
+            visibleKnotLimit: EchoView.defaultVisibleKnotLimit,
+            hiddenKnotCount: 0,
+            knotLanguageFilter: EchoView.allLanguageFilterToken,
+            knotLanguageCounts: [:],
+            knotLanguageOptions: [],
+            filteredOrderedEntries: [],
+            visibleEntries: [],
+            availableEchos: [],
+            favoriteEchoIDs: [],
+            savedEchoIDs: [],
+            savedEchoLanguageFilter: EchoView.allLanguageFilterToken,
+            savedEchoLanguageCounts: [:],
+            savedEchoLanguageOptions: [],
+            filteredSavedEchos: [],
+            visibleSavedEchos: [],
+            visibleSavedEchoLimit: EchoView.defaultVisibleEchoLimit,
+            hiddenSavedEchoCount: 0,
+            storyHighlightTerms: []
+        )
+
+        static func build(from request: EchoSnapshotRequest) -> EchoSnapshot {
+            let orderedEntries = request.vocab
+            let entriesByID = EchoSelectionEngine.entriesByID(orderedEntries)
+            let selected = request.selected.intersection(Set(orderedEntries.map(\.id)))
+            let selectedWords = EchoSelectionEngine.selectedWords(from: selected, orderedEntries: orderedEntries)
+            let activeSelectionLanguage = EchoSelectionEngine.activeSelectionLanguage(from: selectedWords)
+            let hasMixedLanguageSelection = EchoSelectionEngine.hasMixedLanguageSelection(from: selectedWords)
+            let selectedTerms = selectedWords.map(\.word)
+            let denseListMode = orderedEntries.count >= 40
+
+            let knotLanguageCounts = Dictionary(grouping: orderedEntries, by: \.language).mapValues(\.count)
+            let knotLanguageOptions = sortedLanguageOptions(
+                from: orderedEntries.map(\.language),
+                locale: request.locale
+            )
+            let knotLanguageFilter = normalizedLanguageFilter(
+                request.knotLanguageFilter,
+                availableLanguages: knotLanguageOptions
+            )
+            let filteredOrderedEntries = filteredEntries(
+                from: orderedEntries,
+                languageFilter: knotLanguageFilter,
+                searchText: request.knotSearchText
+            )
+            let visibleKnotLimit = normalizedVisibleLimit(
+                requested: request.visibleKnotLimit,
+                defaultLimit: EchoView.defaultVisibleKnotLimit,
+                totalCount: filteredOrderedEntries.count
+            )
+            let visibleEntries = Array(filteredOrderedEntries.prefix(visibleKnotLimit))
+            let hiddenKnotCount = max(0, filteredOrderedEntries.count - visibleEntries.count)
+
+            let availableEchos = availableEchos(
+                favoriteEchos: request.favoriteEchos,
+                recentEchos: request.recentEchos
+            )
+            let favoriteEchoIDs = Set(request.favoriteEchos.map(\.id))
+            let savedEchoIDs = Set(availableEchos.map(\.id))
+            let savedEchoLanguageOptions = sortedLanguageOptions(
+                from: availableEchos.map(\.language),
+                locale: request.locale
+            )
+            let savedEchoLanguageFilter = normalizedLanguageFilter(
+                request.savedEchoLanguageFilter,
+                availableLanguages: savedEchoLanguageOptions
+            )
+            let savedEchoLanguageCounts = Dictionary(grouping: availableEchos, by: \.language).mapValues(\.count)
+            let filteredSavedEchos = filteredSavedEchos(
+                availableEchos,
+                savedEchoLanguageFilter: savedEchoLanguageFilter,
+                searchText: request.savedEchoSearchText
+            )
+            let visibleSavedEchoLimit = normalizedVisibleLimit(
+                requested: request.visibleSavedEchoLimit,
+                defaultLimit: EchoView.defaultVisibleEchoLimit,
+                totalCount: filteredSavedEchos.count
+            )
+            let visibleSavedEchos = Array(filteredSavedEchos.prefix(visibleSavedEchoLimit))
+            let hiddenSavedEchoCount = max(0, filteredSavedEchos.count - visibleSavedEchos.count)
+            let storyHighlightTerms = storyHighlightTerms(
+                activeEcho: request.activeEcho,
+                selectedTerms: selectedTerms,
+                entriesByID: entriesByID,
+                orderedEntries: orderedEntries
+            )
+
+            return EchoSnapshot(
+                orderedEntries: orderedEntries,
+                entriesByID: entriesByID,
+                selected: selected,
+                selectedWords: selectedWords,
+                selectedTerms: selectedTerms,
+                activeSelectionLanguage: activeSelectionLanguage,
+                hasMixedLanguageSelection: hasMixedLanguageSelection,
+                denseListMode: denseListMode,
+                canToggleChooseKnots: hiddenKnotCount > 0 || visibleKnotLimit > EchoView.defaultVisibleKnotLimit,
+                visibleKnotLimit: visibleKnotLimit,
+                hiddenKnotCount: hiddenKnotCount,
+                knotLanguageFilter: knotLanguageFilter,
+                knotLanguageCounts: knotLanguageCounts,
+                knotLanguageOptions: knotLanguageOptions,
+                filteredOrderedEntries: filteredOrderedEntries,
+                visibleEntries: visibleEntries,
+                availableEchos: availableEchos,
+                favoriteEchoIDs: favoriteEchoIDs,
+                savedEchoIDs: savedEchoIDs,
+                savedEchoLanguageFilter: savedEchoLanguageFilter,
+                savedEchoLanguageCounts: savedEchoLanguageCounts,
+                savedEchoLanguageOptions: savedEchoLanguageOptions,
+                filteredSavedEchos: filteredSavedEchos,
+                visibleSavedEchos: visibleSavedEchos,
+                visibleSavedEchoLimit: visibleSavedEchoLimit,
+                hiddenSavedEchoCount: hiddenSavedEchoCount,
+                storyHighlightTerms: storyHighlightTerms
+            )
+        }
+
+        private static func sortedLanguageOptions(from languages: [String], locale: AppLocale) -> [String] {
+            Array(Set(languages)).sorted { lhs, rhs in
+                UIHelpers.learningLanguageLabel(lhs, locale: locale)
+                    .localizedStandardCompare(UIHelpers.learningLanguageLabel(rhs, locale: locale)) == .orderedAscending
+            }
+        }
+
+        private static func normalizedLanguageFilter(_ filter: String, availableLanguages: [String]) -> String {
+            guard filter != EchoView.allLanguageFilterToken else { return filter }
+            return availableLanguages.contains(filter) ? filter : EchoView.allLanguageFilterToken
+        }
+
+        private static func filteredEntries(
+            from entries: [WordEntry],
+            languageFilter: String,
+            searchText: String
+        ) -> [WordEntry] {
+            let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(searchText)
+            return entries.filter { entry in
+                if languageFilter != EchoView.allLanguageFilterToken, entry.language != languageFilter {
+                    return false
+                }
+                return UIHelpers.matchesFirstLetterQuery(
+                    normalizedQuery: normalizedQuery,
+                    fields: [
+                        entry.word,
+                        entry.translation,
+                        entry.context ?? "",
+                        entry.sampleUsage ?? ""
+                    ]
+                )
+            }
+        }
+
+        private static func availableEchos(
+            favoriteEchos: [EchoStory],
+            recentEchos: [EchoStory]
+        ) -> [EchoStory] {
+            var seen = Set<String>()
+            var combined: [EchoStory] = []
+            for echo in favoriteEchos + recentEchos {
+                guard !seen.contains(echo.id) else { continue }
+                seen.insert(echo.id)
+                combined.append(echo)
+            }
+            return combined
+        }
+
+        private static func filteredSavedEchos(
+            _ echos: [EchoStory],
+            savedEchoLanguageFilter: String,
+            searchText: String
+        ) -> [EchoStory] {
+            let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(searchText)
+            return echos.filter { echo in
+                if savedEchoLanguageFilter != EchoView.allLanguageFilterToken, echo.language != savedEchoLanguageFilter {
+                    return false
+                }
+
+                return UIHelpers.matchesFirstLetterQuery(
+                    normalizedQuery: normalizedQuery,
+                    fields: [
+                        echo.sourceStory,
+                        echo.englishStory,
+                        echo.selectedWords.joined(separator: " ")
+                    ]
+                )
+            }
+        }
+
+        private static func normalizedVisibleLimit(
+            requested: Int,
+            defaultLimit: Int,
+            totalCount: Int
+        ) -> Int {
+            guard totalCount > defaultLimit else { return max(totalCount, defaultLimit) }
+            return min(max(requested, defaultLimit), totalCount)
+        }
+
+        private static func storyHighlightTerms(
+            activeEcho: EchoStory?,
+            selectedTerms: [String],
+            entriesByID: [String: WordEntry],
+            orderedEntries: [WordEntry]
+        ) -> [String] {
+            guard let activeEcho else {
+                return selectedTerms
+            }
+
+            var terms = Set(
+                activeEcho.selectedWords
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+            )
+
+            if terms.isEmpty {
+                activeEcho.selectedWordIDs.forEach { id in
+                    guard let entry = entriesByID[id] else { return }
+                    let token = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !token.isEmpty {
+                        terms.insert(token)
+                    }
+                }
+            }
+
+            if terms.isEmpty {
+                orderedEntries
+                    .filter { $0.language == activeEcho.language }
+                    .forEach { entry in
+                        let token = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !token.isEmpty else { return }
+                        if UIHelpers.containsInflectedMatch(in: activeEcho.sourceStory, term: token) {
+                            terms.insert(token)
+                        }
+                    }
+            }
+
+            return terms.sorted { $0.count > $1.count }
+        }
     }
 }
 

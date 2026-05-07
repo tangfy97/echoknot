@@ -531,7 +531,7 @@ final class AppControllerTests: XCTestCase {
     }
 
     @MainActor
-    func testSaveGeneratedEchoKeepsOnlyRecentThreeAndPersists() async {
+    func testSaveGeneratedEchoKeepsOnlyRecentFiveAndPersists() async {
         let store = MockStateStore(loadStateResult: .default)
         let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: .default)
         let word = TestFixtures.word(id: "w1", word: "koselig", language: "Norwegian", createdAt: 1)
@@ -540,13 +540,15 @@ final class AppControllerTests: XCTestCase {
         controller.saveGeneratedEcho(story: "Story B\n\nEnglish:\nB", language: "Norwegian", selectedWords: [word])
         controller.saveGeneratedEcho(story: "Story C\n\nEnglish:\nC", language: "Norwegian", selectedWords: [word])
         controller.saveGeneratedEcho(story: "Story D\n\nEnglish:\nD", language: "Norwegian", selectedWords: [word])
+        controller.saveGeneratedEcho(story: "Story E\n\nEnglish:\nE", language: "Norwegian", selectedWords: [word])
+        controller.saveGeneratedEcho(story: "Story F\n\nEnglish:\nF", language: "Norwegian", selectedWords: [word])
 
         await waitUntil {
-            await store.recordedSaves().count >= 4
+            await store.recordedSaves().count >= 6
         }
 
-        XCTAssertEqual(controller.recentEchos.count, 3)
-        XCTAssertEqual(controller.recentEchos.map(\.sourceStory), ["Story D", "Story C", "Story B"])
+        XCTAssertEqual(controller.recentEchos.count, 5)
+        XCTAssertEqual(controller.recentEchos.map(\.sourceStory), ["Story F", "Story E", "Story D", "Story C", "Story B"])
     }
 
     @MainActor

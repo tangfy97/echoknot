@@ -152,6 +152,35 @@ final class AppStorageTests: XCTestCase {
         XCTAssertEqual(loaded.recentEchos.first?.selectedWords, ["gezellig"])
     }
 
+    func testNormalizePreservesModernSettingsFields() async throws {
+        let defaults = isolatedUserDefaults()
+        let directory = try makeTempDirectory()
+        let storage = AppStorage(userDefaults: defaults, baseDirectoryURL: directory)
+
+        var settings = AppSettings.default
+        settings.hasAcceptedLegalTerms = true
+        settings.streakCount = 12
+        settings.lastKnotDateString = "2026-05-07"
+        settings.lastMutationAtMs = 1_777_777_001
+        settings.lastCloudSyncAtMs = 1_777_777_999
+        settings.recentKnotsVisibleCount = 100
+        settings.allKnotsCollapsedCount = -1
+        settings.echoSentenceLimit = 99
+        let state = TestFixtures.state(vocab: [], settings: settings)
+
+        await storage.saveAppState(state, sequence: 1)
+        let loaded = await storage.loadAppState()
+
+        XCTAssertTrue(loaded.settings.hasAcceptedLegalTerms)
+        XCTAssertEqual(loaded.settings.streakCount, 12)
+        XCTAssertEqual(loaded.settings.lastKnotDateString, "2026-05-07")
+        XCTAssertEqual(loaded.settings.lastMutationAtMs, 1_777_777_001)
+        XCTAssertEqual(loaded.settings.lastCloudSyncAtMs, 1_777_777_999)
+        XCTAssertEqual(loaded.settings.recentKnotsVisibleCount, 5)
+        XCTAssertEqual(loaded.settings.allKnotsCollapsedCount, 5)
+        XCTAssertEqual(loaded.settings.echoSentenceLimit, 10)
+    }
+
     func testSaveWritesEncryptedPayloadAndRemovesLegacyDefaults() async throws {
         let defaults = isolatedUserDefaults()
         let directory = try makeTempDirectory()
@@ -228,7 +257,7 @@ final class AppStorageTests: XCTestCase {
 
         XCTAssertEqual(loaded.settings.fontScale, .standard)
         XCTAssertEqual(loaded.settings.proficiencyLevel, .beginnerA2)
-        XCTAssertEqual(loaded.settings.themeMode, .light)
+        XCTAssertEqual(loaded.settings.themeMode, .system)
         XCTAssertEqual(loaded.settings.recentKnotsVisibleCount, 1)
         XCTAssertEqual(loaded.settings.allKnotsCollapsedCount, 5)
         XCTAssertEqual(loaded.settings.echoSentenceLimit, 5)

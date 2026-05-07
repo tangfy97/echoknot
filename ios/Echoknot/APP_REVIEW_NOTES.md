@@ -24,10 +24,8 @@ Echoknot helps users capture and review language-learning "knots" (word + meanin
 ## Network usage
 - Core knot capture/review works offline once app is installed.
 - Network is only required for optional AI features.
-- AI provider is configurable:
-  - Groq: `https://api.groq.com/openai/v1/chat/completions`
-  - Alibaba Cloud DashScope (Qwen): `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions`
-- Qwen is IP-gated: the app only routes to Qwen when detected IP country is China (`CN`), otherwise it falls back to Groq.
+- AI requests are sent to the Echoknot backend over HTTPS. The backend uses Alibaba Cloud DashScope/Qwen.
+- Model-provider API keys are not embedded in the iOS app bundle.
 - AI actions are explicitly user-triggered:
   - Auto-fill word draft
   - Post-save word expansion

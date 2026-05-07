@@ -69,9 +69,6 @@ struct SettingsView: View {
                 // Appearance — personalisation
                 appearanceCard
 
-                // Dashboard — advanced layout preferences
-                dashboardLayoutCard
-
                 // Data — export and reset
                 dataCard
 
@@ -240,6 +237,7 @@ struct SettingsView: View {
                     Button(fontScaleLabel(scale)) { onSaveFontScale(scale) }
                 }
             }
+
         }
         .flatCard()
     }
@@ -429,28 +427,20 @@ struct SettingsView: View {
             Button {
                 onPurchasePremium()
             } label: {
-                HStack(spacing: 8) {
-                    if isPremiumActionInFlight {
-                        ProgressView()
-                            .tint(AppTheme.onAccent)
-                            .scaleEffect(0.85)
-                    } else {
-                        Image(systemName: "crown.fill")
-                            .font(.system(size: 14, weight: .semibold))
-                    }
-                    Text(isPremiumActionInFlight
-                         ? I18n.t(locale, "settings_premium_checking")
-                         : I18n.t(locale, "settings_account_upgrade_button"))
-                        .font(.headline)
-                        .contentTransition(.identity)
-                }
-                .frame(maxWidth: .infinity)
+                AppPrimaryActionLabel(
+                    systemImage: "crown.fill",
+                    title: isPremiumActionInFlight
+                        ? I18n.t(locale, "settings_premium_checking")
+                        : I18n.t(locale, "settings_account_upgrade_button"),
+                    isLoading: isPremiumActionInFlight
+                )
+                .contentTransition(.identity)
                 .padding(.vertical, 13)
+                .frame(maxWidth: .infinity, minHeight: 50)
                 .background(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .fill(AppTheme.orange)
                 )
-                .foregroundStyle(AppTheme.onAccent)
                 .shimmer(isActive: !isPremiumActionInFlight)
             }
             .disabled(isPremiumActionInFlight)
@@ -564,25 +554,17 @@ struct SettingsView: View {
                     showLegalConsentSheet = true
                 }
             } label: {
-                HStack(spacing: 8) {
-                    if isAccountActionInFlight {
-                        ProgressView()
-                            .tint(AppTheme.onAccent)
-                            .scaleEffect(0.85)
-                    } else {
-                        Image(systemName: "apple.logo")
-                            .font(.system(size: 15, weight: .semibold))
-                    }
-                    Text(I18n.t(locale, "settings_account_sign_in_apple"))
-                        .font(.headline)
-                }
-                .frame(maxWidth: .infinity)
+                AppPrimaryActionLabel(
+                    systemImage: "apple.logo",
+                    title: I18n.t(locale, "settings_account_sign_in_apple"),
+                    isLoading: isAccountActionInFlight
+                )
                 .padding(.vertical, 13)
+                .frame(maxWidth: .infinity, minHeight: 50)
                 .background(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .fill(AppTheme.orangeStrong)
                 )
-                .foregroundStyle(AppTheme.onAccent)
             }
             .disabled(isAccountActionInFlight)
             .springyButton(pressScale: 0.97)
@@ -926,7 +908,7 @@ struct SettingsView: View {
                     Image(systemName: "play.circle.fill")
                         .font(.system(size: 14, weight: .semibold))
                     Text(I18n.t(locale, "settings_replay_walkthrough"))
-                        .font(.custom("PlusJakartaSans-Medium", size: 14))
+                        .font(.subheadline.weight(.medium))
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
@@ -934,24 +916,28 @@ struct SettingsView: View {
                 .liquidPill(cornerRadius: 12)
             }
             .buttonStyle(.plain)
-            .padding(.bottom, 10)
 
-            cardDivider
+            cardDivider.padding(.vertical, 10)
 
-            HStack(spacing: 0) {
+            HStack {
                 Link(I18n.t(locale, "settings_terms"),
                      destination: URL(string: "https://tang-spark.no/echoknot-support")!)
-                    .font(.custom("PlusJakartaSans-Regular", size: 13))
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.textSecondary)
-                Text("  ·  ")
-                    .font(.custom("PlusJakartaSans-Regular", size: 13))
-                    .foregroundStyle(AppTheme.textSecondary.opacity(0.4))
+                Text("·")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary.opacity(0.35))
                 Link(I18n.t(locale, "settings_privacy"),
                      destination: URL(string: "https://tang-spark.no/echoknot-support")!)
-                    .font(.custom("PlusJakartaSans-Regular", size: 13))
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.textSecondary)
+                Spacer(minLength: 0)
+                if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                    Text("v\(version)")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(AppTheme.textSecondary.opacity(0.45))
+                }
             }
-            .padding(.top, 10)
         }
         .flatCard()
     }

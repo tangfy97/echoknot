@@ -2,171 +2,35 @@ import SwiftUI
 import UIKit
 
 struct DashboardView: View {
-    enum GroupBy: String {
-        case date
-        case anchor
-        case language
-    }
-
-    private enum InputField: Hashable {
-        case knotSearch
-    }
-
-    private static let allLanguageFilterToken = "__all_languages__"
-
     let vocab: [WordEntry]
-    let showRecentPreview: Bool
-    var recentKnotsLimit: Int = 1
-    var allKnotsCollapsedLimit: Int = 5
     let locale: AppLocale
     let streakCount: Int
     let hasStreakToday: Bool
+    var dailyQuote: DailyQuote? = nil
+    var isDailyQuoteLoading: Bool = false
     let onDelete: (String) -> Void
-    let onExportKnots: (AppController.ExportFormat) -> URL?
     var onEdit: ((String, WordDraft) -> Void)? = nil
     var onRefreshDetails: ((String) async throws -> WordEntry)? = nil
 
-    @State private var groupBy: GroupBy = .date
-    @State private var groupedRows: [(String, [WordEntry])] = []
     @State private var selectedEntry: WordEntry?
-    @State private var deleteCandidateID: String?
-    @State private var showDeleteDialog = false
-    @State private var exportShareItem: DashboardExportShareItem?
-    @State private var showExportError = false
-    @State private var isAllKnotsExpanded = false
-    @State private var selectedLanguageFilter = Self.allLanguageFilterToken
-    @State private var selectedDateFilterStartMs: Int64?
-    @State private var selectedTagFilter = ""
-    @State private var knotSearchText = ""
-    @State private var groupRecomputeTask: Task<Void, Never>?
-    @FocusState private var focusedField: InputField?
-    private var denseListMode: Bool { vocab.count >= 40 }
-    private var effectiveRecentKnotsLimit: Int { max(1, min(5, recentKnotsLimit)) }
-    private var effectiveAllKnotsCollapsedLimit: Int { max(5, min(30, allKnotsCollapsedLimit)) }
-    private var filteredKnotCount: Int { groupedRows.reduce(0) { $0 + $1.1.count } }
-    private var canExpandAllKnots: Bool { filteredKnotCount > effectiveAllKnotsCollapsedLimit }
-    private var hiddenAllKnotsCount: Int { max(filteredKnotCount - effectiveAllKnotsCollapsedLimit, 0) }
+    @State private var refreshSeed: Int = 0
+    @State private var refreshRotation: Double = 0
 
-    private var languageCounts: [String: Int] {
-        Dictionary(grouping: vocab, by: \.language).mapValues(\.count)
+    // MARK: – Derived data
+
+    private var stableVocab: [WordEntry] {
+        vocab.sorted { $0.createdAt < $1.createdAt }
     }
 
-    private var availableLanguages: [String] {
-        Array(Set(vocab.map(\.language)))
-            .sorted { lhs, rhs in
-                UIHelpers.learningLanguageLabel(lhs, locale: locale)
-                    .localizedStandardCompare(UIHelpers.learningLanguageLabel(rhs, locale: locale)) == .orderedAscending
-            }
+    private var heroKnot: WordEntry? {
+        guard !stableVocab.isEmpty else { return nil }
+        let dayOfYear = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1
+        return stableVocab[(dayOfYear + refreshSeed) % stableVocab.count]
     }
 
-    private var availableTags: [String] {
-        let allTags = vocab.flatMap(\.tags)
-        return Array(Set(allTags)).sorted()
-    }
-
-    private var dateCountsByStartMs: [Int64: Int] {
-        var counts: [Int64: Int] = [:]
-        for entry in vocab {
-            let dayStart = startOfDayMs(for: entry.createdAt)
-            counts[dayStart, default: 0] += 1
-        }
-        return counts
-    }
-
-    private var availableDateStartValues: [Int64] {
-        dateCountsByStartMs.keys.sorted(by: >)
-    }
-
-    private var selectedLanguageFilterLabel: String {
-        guard selectedLanguageFilter != Self.allLanguageFilterToken else {
-            return I18n.t(locale, "dashboard_filter_all_languages")
-        }
-        return UIHelpers.learningLanguageLabel(selectedLanguageFilter, locale: locale)
-    }
-
-    private var selectedDateFilterLabel: String {
-        guard let selectedDateFilterStartMs else {
-            return I18n.t(locale, "dashboard_filter_all_dates")
-        }
-        return UIHelpers.formatDate(selectedDateFilterStartMs, locale: locale)
-    }
-
-    private var selectedTagFilterLabel: String {
-        selectedTagFilter.isEmpty
-            ? I18n.t(locale, "dashboard_filter_all_tags")
-            : selectedTagFilter
-    }
-
-    private var hasActiveAllKnotsFilters: Bool {
-        selectedLanguageFilter != Self.allLanguageFilterToken
-            || selectedDateFilterStartMs != nil
-            || !knotSearchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !selectedTagFilter.isEmpty
-    }
-
-    private var filteredVocab: [WordEntry] {
-        let dateRange = selectedDateRangeMs
-        let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(knotSearchText)
-        let trimmedTag = selectedTagFilter.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        return vocab.filter { entry in
-            if selectedLanguageFilter != Self.allLanguageFilterToken, entry.language != selectedLanguageFilter {
-                return false
-            }
-
-            if let dateRange {
-                let createdAt = entry.createdAt
-                if createdAt < dateRange.lowerBound || createdAt >= dateRange.upperBound {
-                    return false
-                }
-            }
-
-            if !trimmedTag.isEmpty, !entry.tags.contains(trimmedTag) {
-                return false
-            }
-
-            return UIHelpers.matchesFirstLetterQuery(
-                normalizedQuery: normalizedQuery,
-                fields: [
-                    entry.word,
-                    entry.translation,
-                    entry.context ?? "",
-                    entry.sampleUsage ?? ""
-                ]
-            )
-        }
-    }
-
-    private var selectedDateRangeMs: Range<Int64>? {
-        guard let selectedDateFilterStartMs else { return nil }
-        let startDate = Date(timeIntervalSince1970: TimeInterval(selectedDateFilterStartMs) / 1000)
-        let endDate = Calendar.current.date(byAdding: .day, value: 1, to: startDate) ?? startDate.addingTimeInterval(86_400)
-        let endMs = Int64(endDate.timeIntervalSince1970 * 1000)
-        return selectedDateFilterStartMs ..< endMs
-    }
-
-    private var visibleGroupedRows: [(String, [WordEntry])] {
-        guard !isAllKnotsExpanded else { return groupedRows }
-        var remaining = effectiveAllKnotsCollapsedLimit
-        var result: [(String, [WordEntry])] = []
-
-        for (group, entries) in groupedRows where remaining > 0 {
-            let slice = Array(entries.prefix(remaining))
-            guard !slice.isEmpty else { continue }
-            result.append((group, slice))
-            remaining -= slice.count
-        }
-
-        return result
-    }
-
-    private var recentEntriesByDate: [WordEntry] {
-        vocab.sorted { lhs, rhs in lhs.createdAt > rhs.createdAt }
-    }
-
-    private var todayEntries: [WordEntry] {
+    private var todayCount: Int {
         let range = todayRangeMs
-        return vocab.filter { range.contains($0.createdAt) }
+        return vocab.filter { range.contains($0.createdAt) }.count
     }
 
     private var todayRangeMs: Range<Int64> {
@@ -175,44 +39,33 @@ struct DashboardView: View {
         return Int64(start.timeIntervalSince1970 * 1000) ..< Int64(end.timeIntervalSince1970 * 1000)
     }
 
-    private var latestEntry: WordEntry? {
-        recentEntriesByDate.first
-    }
+    private var uniqueLanguageCount: Int { Set(vocab.map(\.language)).count }
+    private var echoProgressCount: Int { min(vocab.count, 3) }
+    private var echoNeededCount: Int { max(3 - vocab.count, 0) }
 
-    private var uniqueLanguageCount: Int {
-        Set(vocab.map(\.language)).count
-    }
-
-    private var echoProgressCount: Int {
-        min(vocab.count, 3)
-    }
-
-    private var echoNeededCount: Int {
-        max(3 - vocab.count, 0)
-    }
+    // MARK: – Body
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 18) {
                 homeHeader
 
                 if vocab.isEmpty {
                     dashboardEmptyState
                 } else {
-                    homeOverviewCard
-                    practiceFocusCard
-                    echoReadinessCard
+                    heroKnotCard
+                    statsRow
+                    if vocab.count < 3 {
+                        echoReadinessCard
+                    }
+                    recentlyAddedCard
+                    dailyQuoteCard
                 }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                focusedField = nil
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
             .padding(.bottom, 132)
         }
-        .scrollDismissesKeyboard(.interactively)
         .sheet(item: $selectedEntry) { entry in
             KnotDetailSheet(
                 entry: entry,
@@ -222,48 +75,9 @@ struct DashboardView: View {
                 onRefreshDetails: onRefreshDetails
             )
         }
-        .sheet(item: $exportShareItem) { item in
-            DashboardShareSheet(activityItems: [item.url])
-        }
-        .confirmationDialog(I18n.t(locale, "confirm_delete"), isPresented: $showDeleteDialog, titleVisibility: .visible) {
-            Button(I18n.t(locale, "delete"), role: .destructive) {
-                if let id = deleteCandidateID {
-                    onDelete(id)
-                }
-                deleteCandidateID = nil
-            }
-            Button(I18n.t(locale, "modal_close"), role: .cancel) {
-                deleteCandidateID = nil
-            }
-        }
-        .alert(
-            I18n.t(locale, "settings_export_failed_title"),
-            isPresented: $showExportError
-        ) {
-            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
-        } message: {
-            Text(I18n.t(locale, "settings_export_failed_body"))
-        }
-        .onAppear {
-            if groupedRows.isEmpty, groupBy == .date, availableLanguages.count >= 3 {
-                groupBy = .language
-            }
-            recomputeGroupsImmediately()
-        }
-        .onChange(of: groupBy) { _, _ in recomputeGroupsImmediately() }
-        .onChange(of: vocab) { _, _ in recomputeGroupsImmediately() }
-        .onChange(of: locale) { _, _ in recomputeGroupsImmediately() }
-        .onChange(of: selectedLanguageFilter) { _, _ in recomputeGroupsImmediately() }
-        .onChange(of: selectedDateFilterStartMs) { _, _ in recomputeGroupsImmediately() }
-        .onChange(of: selectedTagFilter) { _, _ in recomputeGroupsImmediately() }
-        .onChange(of: knotSearchText) { _, _ in scheduleSearchRecompute() }
-        .onDisappear {
-            groupRecomputeTask?.cancel()
-            groupRecomputeTask = nil
-        }
     }
 
-    // MARK: – Home summary
+    // MARK: – Header
 
     private var homeHeader: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -273,7 +87,7 @@ struct DashboardView: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.86)
 
-            Text(I18n.t(locale, "header_home_subtitle", ["count": vocab.count]))
+            Text(I18n.t(locale, "header_home_subtitle"))
                 .font(AppTheme.pageSubtitleFont)
                 .foregroundStyle(AppTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -283,106 +97,110 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var homeOverviewCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(I18n.t(locale, "dashboard_overview_title"))
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(AppTheme.textPrimary)
+    private var streakBadge: some View {
+        HStack(spacing: 6) {
+            Image(systemName: streakCount > 0 ? "flame.fill" : "leaf.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(AppTheme.orangeStrong)
 
-            HStack(alignment: .top, spacing: 10) {
-                homeMetric(
-                    title: I18n.t(locale, "dashboard_metric_today"),
-                    value: "\(todayEntries.count)",
-                    systemImage: "sun.max"
-                )
+            if streakCount > 0 {
+                Text(I18n.t(locale, "streak_label", ["count": streakCount]))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.orangeStrong)
+            } else {
+                Text(I18n.t(locale, "streak_start"))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
 
-                Divider().opacity(0.35)
-
-                homeMetric(
-                    title: I18n.t(locale, "dashboard_metric_total"),
-                    value: "\(vocab.count)",
-                    systemImage: "character.book.closed"
-                )
-
-                Divider().opacity(0.35)
-
-                homeMetric(
-                    title: I18n.t(locale, "dashboard_metric_languages"),
-                    value: "\(uniqueLanguageCount)",
-                    systemImage: "globe.europe.africa"
-                )
+            if hasStreakToday {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(AppTheme.syncSuccess.opacity(0.88))
             }
         }
-        .flatCard()
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(AppTheme.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    private func homeMetric(title: String, value: String, systemImage: String) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Image(systemName: systemImage)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(AppTheme.orangeStrong)
-            Text(value)
-                .font(.title3.weight(.bold))
-                .foregroundStyle(AppTheme.textPrimary)
-                .monospacedDigit()
-            Text(title)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(AppTheme.textSecondary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.78)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
+    // MARK: – Hero Knot Card
 
     @ViewBuilder
-    private var practiceFocusCard: some View {
-        if let entry = latestEntry {
+    private var heroKnotCard: some View {
+        if let knot = heroKnot {
             Button {
-                selectedEntry = entry
+                selectedEntry = knot
             } label: {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 8) {
-                        Text(I18n.t(locale, "dashboard_focus_title").uppercased())
+                VStack(alignment: .leading, spacing: 10) {
+                    // Header row
+                    HStack(alignment: .center) {
+                        Text(I18n.t(locale, "knot_of_day_title").uppercased())
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(AppTheme.orangeStrong)
-                        Spacer(minLength: 8)
-                        if let pos = entry.effectiveGrammar?.partOfSpeech {
-                            Text(UIHelpers.wordPartOfSpeechLabel(pos, locale: locale))
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(AppTheme.posColor(for: pos))
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(AppTheme.posColor(for: pos).opacity(0.12), in: Capsule(style: .continuous))
+                        Spacer()
+                        Button {
+                            refreshSeed += 1
+                            withAnimation(.easeInOut(duration: 0.28)) {
+                                refreshRotation += 360
+                            }
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .rotationEffect(.degrees(refreshRotation))
+                                .frame(width: 28, height: 28)
+                                .liquidPill(cornerRadius: 8)
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(I18n.t(locale, "knot_of_day_subtitle"))
                     }
 
-                    KnotLinkedPairView(
-                        source: entry.word,
-                        target: entry.translation,
-                        sourceFont: .title3.weight(.bold),
-                        targetFont: .subheadline,
-                        sourceColor: AppTheme.orangeStrong,
-                        targetColor: AppTheme.textPrimary.opacity(0.82),
-                        lineLimit: 1,
-                        symbolSize: 14,
-                        useLiquidGlassConnector: true
-                    )
+                    // Word + translation
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(UIHelpers.displayWord(knot))
+                            .font(.system(size: 20, weight: .bold, design: .serif))
+                            .foregroundStyle(AppTheme.orangeStrong)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .layoutPriority(1)
+                        Text(knot.translation)
+                            .font(.subheadline.italic())
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
 
-                    if let sample = entry.sampleUsage, !sample.isEmpty {
-                        Text(UIHelpers.highlightedSampleSentence(sample, knot: entry.word))
-                            .font(.subheadline)
+                    // Sample usage
+                    if let sample = knot.sampleUsage, !sample.isEmpty {
+                        Text(UIHelpers.highlightedSampleSentence(sample, knot: knot.word))
+                            .font(.system(size: 13, weight: .regular, design: .rounded))
                             .foregroundStyle(AppTheme.textSecondary)
                             .lineLimit(2)
-                    } else if let context = entry.context, !context.isEmpty {
+                    } else if let context = knot.context, !context.isEmpty {
                         Text(context)
-                            .font(.subheadline)
+                            .font(.system(size: 13, weight: .regular, design: .rounded))
                             .foregroundStyle(AppTheme.textSecondary)
                             .lineLimit(2)
-                    } else {
-                        Text(I18n.t(locale, "dashboard_focus_body"))
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .lineLimit(2)
+                    }
+
+                    // Badges
+                    HStack(spacing: 6) {
+                        if let pos = knot.effectiveGrammar?.partOfSpeech {
+                            let posColor = AppTheme.posColor(for: pos)
+                            Text(UIHelpers.wordPartOfSpeechLabel(pos, locale: locale))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(posColor)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(posColor.opacity(0.12), in: Capsule(style: .continuous))
+                        }
+                        Text(UIHelpers.learningLanguageLabel(knot.language, locale: locale))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(AppTheme.orangeStrong)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(AppTheme.storyHighlightBackground, in: Capsule(style: .continuous))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -392,10 +210,43 @@ struct DashboardView: View {
         }
     }
 
+    // MARK: – Stats Row
+
+    private var statsRow: some View {
+        HStack(alignment: .center, spacing: 0) {
+            statItem(value: "\(todayCount)", label: I18n.t(locale, "dashboard_metric_today"), icon: "sun.max")
+            Divider().frame(height: 32).opacity(0.35)
+            statItem(value: "\(vocab.count)", label: I18n.t(locale, "dashboard_metric_total"), icon: "character.book.closed")
+            Divider().frame(height: 32).opacity(0.35)
+            statItem(value: "\(uniqueLanguageCount)", label: I18n.t(locale, "dashboard_metric_languages"), icon: "globe.europe.africa")
+        }
+        .flatCard()
+    }
+
+    private func statItem(value: String, label: String, icon: String) -> some View {
+        VStack(alignment: .center, spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(AppTheme.orangeStrong)
+            Text(value)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(AppTheme.textPrimary)
+                .monospacedDigit()
+            Text(label)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: – Echo Readiness
+
     private var echoReadinessCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(I18n.t(locale, vocab.count >= 3 ? "dashboard_echo_ready_title" : "dashboard_echo_build_title"))
+                Text(I18n.t(locale, "dashboard_echo_build_title"))
                     .font(.headline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                 Spacer(minLength: 8)
@@ -416,107 +267,123 @@ struct DashboardView: View {
             }
             .frame(height: 7)
 
-            Text(
-                I18n.t(
-                    locale,
-                    vocab.count >= 3 ? "dashboard_echo_ready_body" : "dashboard_echo_build_body",
-                    ["count": echoNeededCount]
-                )
-            )
-            .font(.subheadline)
-            .foregroundStyle(AppTheme.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
+            Text(I18n.t(locale, "dashboard_echo_build_body", ["count": echoNeededCount]))
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .flatCard()
     }
 
-    // MARK: – Streak badge
-
-    private var streakBadge: some View {
-        HStack(spacing: 4) {
-            Image(systemName: streakCount > 0 ? "flame.fill" : "leaf.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppTheme.orangeStrong)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(streakCount > 0 ? "\(streakCount)" : "–")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(streakCount > 0 ? AppTheme.orangeStrong : AppTheme.textSecondary)
-                Text("day streak")
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(AppTheme.textSecondary)
-            }
-            if hasStreakToday {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(AppTheme.syncSuccess.opacity(0.88))
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(AppTheme.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-
-    // MARK: – Knot of the Day
+    // MARK: – Recently Added
 
     @ViewBuilder
-    private var knotOfDayCard: some View {
-        if let knot = knotOfDay {
-            Button {
-                selectedEntry = knot
-            } label: {
-                HStack(spacing: 14) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 6) {
-                            Text(I18n.t(locale, "knot_of_day_title").uppercased())
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(AppTheme.orangeStrong)
-                            Spacer(minLength: 0)
-                            Text(UIHelpers.learningLanguageLabel(knot.language, locale: locale))
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(AppTheme.textSecondary)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(.ultraThinMaterial, in: Capsule(style: .continuous))
-                        }
+    private var recentlyAddedCard: some View {
+        let recent = Array(stableVocab.suffix(3).reversed())
+        if !recent.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(I18n.t(locale, "dashboard_recent_title").uppercased())
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(AppTheme.orangeStrong)
 
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(knot.word)
-                                .font(.title3.weight(.bold))
-                                .foregroundStyle(AppTheme.orangeStrong)
-                                .lineLimit(1)
-                            Text(knot.translation)
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.textPrimary.opacity(0.82))
-                                .lineLimit(1)
+                VStack(spacing: 0) {
+                    ForEach(Array(recent.enumerated()), id: \.element.id) { index, entry in
+                        Button {
+                            selectedEntry = entry
+                        } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(UIHelpers.displayWord(entry))
+                                        .font(.system(size: 15, weight: .semibold, design: .serif))
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                        .lineLimit(1)
+                                    Text(entry.translation)
+                                        .font(.caption.italic())
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 6)
+                                if let pos = entry.effectiveGrammar?.partOfSpeech {
+                                    let c = AppTheme.posColor(for: pos)
+                                    Text(UIHelpers.wordPartOfSpeechLabel(pos, locale: locale))
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(c)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 3)
+                                        .background(c.opacity(0.12), in: Capsule(style: .continuous))
+                                        .lineLimit(1)
+                                }
+                            }
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(SpringyButtonStyle(pressScale: 0.99))
 
-                        if let sample = knot.sampleUsage, !sample.isEmpty {
-                            Text(UIHelpers.highlightedSampleSentence(sample, knot: knot.word))
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textSecondary)
-                                .lineLimit(2)
+                        if index < recent.count - 1 {
+                            Divider().opacity(0.4)
                         }
                     }
-
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textSecondary.opacity(0.50))
                 }
             }
-            .buttonStyle(SpringyButtonStyle(pressScale: 0.98))
             .flatCard()
         }
     }
 
-    private var knotOfDay: WordEntry? {
-        guard vocab.count >= 3 else { return nil }
-        let calendar = Calendar.current
-        let dayOfYear = calendar.ordinality(of: .day, in: .year, for: Date()) ?? 1
-        let index = dayOfYear % vocab.count
-        return vocab[index]
+    // MARK: – Daily Quote
+
+    @ViewBuilder
+    private var dailyQuoteCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "quote.opening")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppTheme.orangeStrong)
+                Text(I18n.t(locale, "dashboard_tip_title").uppercased())
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(AppTheme.orangeStrong)
+                Spacer(minLength: 0)
+            }
+
+            if let quote = dailyQuote, !quote.quote.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(quote.quote)
+                        .font(.system(size: 15, weight: .medium, design: .serif))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if !quote.translation.isEmpty {
+                        Text(quote.translation)
+                            .font(.footnote.italic())
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if !quote.attribution.isEmpty {
+                        Text("— \(quote.attribution)")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(AppTheme.textSecondary.opacity(0.75))
+                    }
+                }
+            } else if isDailyQuoteLoading {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .tint(AppTheme.textSecondary)
+                        .scaleEffect(0.8)
+                    Text(I18n.t(locale, "dashboard_quote_loading"))
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            } else {
+                Color.clear
+                    .frame(height: 18)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
+        .flatCard()
     }
 
-    // MARK: – Empty state
+    // MARK: – Empty State
 
     private var dashboardEmptyState: some View {
         VStack(spacing: 16) {
@@ -545,487 +412,4 @@ struct DashboardView: View {
         .padding(.horizontal, 12)
         .flatCard()
     }
-
-    private var recentSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(I18n.t(locale, "recent_knots"))
-                    .font(.headline)
-                Spacer()
-                HStack(spacing: 6) {
-                    Text(I18n.t(locale, "preview_mode"))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    InfoHintView(label: I18n.t(locale, "recent_knots"), text: I18n.t(locale, "hint_recent_knots"))
-                }
-            }
-            .padding(.bottom, 6)
-
-            ForEach(Array(vocab.prefix(effectiveRecentKnotsLimit).enumerated()), id: \.element.id) { index, entry in
-                recentKnotRow(for: entry)
-                if index < min(effectiveRecentKnotsLimit, vocab.count) - 1 {
-                    Divider().opacity(0.45)
-                }
-            }
-        }
-        .flatCard()
-    }
-
-    /// Flat row for the recent-knots section (no inner sub-card, divider-separated)
-    @ViewBuilder
-    private func recentKnotRow(for entry: WordEntry) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                KnotLinkedPairView(
-                    source: entry.word,
-                    target: entry.translation,
-                    sourceFont: .body.weight(.semibold),
-                    targetFont: .body,
-                    sourceColor: AppTheme.orangeStrong,
-                    targetColor: AppTheme.textPrimary,
-                    lineLimit: 1,
-                    symbolSize: 13,
-                    useLiquidGlassConnector: !denseListMode
-                )
-                Spacer(minLength: 4)
-                languageBadge(for: entry)
-            }
-            if let usage = entry.sampleUsage, !usage.isEmpty {
-                Text(UIHelpers.highlightedSampleSentence(usage, knot: entry.word))
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .lineLimit(2)
-            }
-            if !entry.tags.isEmpty {
-                knotTagRow(for: entry)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 10)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            selectedEntry = entry
-        }
-    }
-
-    private var allKnotsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                HStack(spacing: 6) {
-                    Text(I18n.t(locale, "all_knots"))
-                        .font(.headline)
-                    if canExpandAllKnots {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.18)) {
-                                isAllKnotsExpanded.toggle()
-                            }
-                        } label: {
-                            Image(systemName: isAllKnotsExpanded ? "chevron.up" : "chevron.down")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(AppTheme.textSecondary)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 5)
-                                .liquidPill(cornerRadius: 8)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(
-                            I18n.t(locale, isAllKnotsExpanded ? "dashboard_collapse_all_knots" : "dashboard_expand_all_knots")
-                        )
-                    }
-                }
-                Spacer()
-                Menu {
-                    Button {
-                        exportKnots(.json)
-                    } label: {
-                        Label(I18n.t(locale, "settings_export_json_button"), systemImage: "doc.text")
-                    }
-                    Button {
-                        exportKnots(.pdf)
-                    } label: {
-                        Label(I18n.t(locale, "settings_export_pdf_button"), systemImage: "doc.richtext")
-                    }
-                } label: {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .padding(8)
-                        .liquidPill(cornerRadius: 10)
-                }
-                .disabled(vocab.isEmpty)
-                InfoHintView(label: I18n.t(locale, "all_knots"), text: I18n.t(locale, "hint_all_knots"))
-            }
-
-            Picker("", selection: $groupBy) {
-                Text(I18n.t(locale, "by_date")).tag(GroupBy.date)
-                Text(I18n.t(locale, "by_anchor")).tag(GroupBy.anchor)
-                Text(I18n.t(locale, "dashboard_group_by_language")).tag(GroupBy.language)
-            }
-            .pickerStyle(.segmented)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    Menu {
-                        Button(I18n.t(locale, "dashboard_filter_all_languages")) {
-                            selectedLanguageFilter = Self.allLanguageFilterToken
-                        }
-                        ForEach(availableLanguages, id: \.self) { language in
-                            let label = UIHelpers.learningLanguageLabel(language, locale: locale)
-                            let count = languageCounts[language] ?? 0
-                            Button("\(label) (\(count))") {
-                                selectedLanguageFilter = language
-                            }
-                        }
-                    } label: {
-                        filterPill(
-                            title: I18n.t(locale, "dashboard_filter_language"),
-                            selectedValue: selectedLanguageFilterLabel
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    Menu {
-                        Button(I18n.t(locale, "dashboard_filter_all_dates")) {
-                            selectedDateFilterStartMs = nil
-                        }
-                        ForEach(availableDateStartValues, id: \.self) { dateStart in
-                            let dateLabel = UIHelpers.formatDate(dateStart, locale: locale)
-                            let count = dateCountsByStartMs[dateStart] ?? 0
-                            Button("\(dateLabel) (\(count))") {
-                                selectedDateFilterStartMs = dateStart
-                            }
-                        }
-                    } label: {
-                        filterPill(
-                            title: I18n.t(locale, "dashboard_filter_date"),
-                            selectedValue: selectedDateFilterLabel
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    if !availableTags.isEmpty {
-                        Menu {
-                            Button(I18n.t(locale, "dashboard_filter_all_tags")) {
-                                selectedTagFilter = ""
-                            }
-                            ForEach(availableTags, id: \.self) { tag in
-                                Button(tag) {
-                                    selectedTagFilter = tag
-                                }
-                            }
-                        } label: {
-                            filterPill(
-                                title: I18n.t(locale, "dashboard_filter_tag"),
-                                selectedValue: selectedTagFilterLabel
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    if hasActiveAllKnotsFilters {
-                        Button {
-                            clearAllKnotsFilters()
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(AppTheme.textSecondary)
-                                .padding(8)
-                                .liquidPill(cornerRadius: 10)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(I18n.t(locale, "dashboard_clear_filters"))
-                    }
-                }
-            }
-
-            searchRow(
-                placeholder: I18n.t(locale, "dashboard_search_placeholder"),
-                text: $knotSearchText
-            )
-
-            if hasActiveAllKnotsFilters {
-                Text(
-                    I18n.t(
-                        locale,
-                        "dashboard_showing_filtered",
-                        ["shown": filteredKnotCount, "total": vocab.count]
-                    )
-                )
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-            }
-
-            if visibleGroupedRows.isEmpty {
-                Text(I18n.t(locale, "dashboard_no_filtered_results"))
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .padding(.vertical, 6)
-            } else {
-                LazyVStack(alignment: .leading, spacing: 18) {
-                    ForEach(visibleGroupedRows, id: \.0) { group, entries in
-                        groupSection(group: group, entries: entries)
-                    }
-                }
-            }
-        }
-        .flatCard()
-    }
-
-    private func groupSection(group: String, entries: [WordEntry]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Rule-line header — visually anchors each date/anchor/language group
-            HStack(spacing: 10) {
-                Text(group.uppercased())
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(AppTheme.orangeStrong)
-                    .fixedSize()
-                Rectangle()
-                    .fill(AppTheme.textSecondary.opacity(0.18))
-                    .frame(height: 1)
-            }
-            .padding(.bottom, 10)
-
-            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                flatKnotRow(for: entry)
-                if index < entries.count - 1 {
-                    Divider().opacity(0.45)
-                }
-            }
-        }
-    }
-
-    /// Flat knot row — no inner sub-card, just clean typography + dividers.
-    @ViewBuilder
-    private func flatKnotRow(for entry: WordEntry) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            KnotLinkedPairView(
-                source: entry.word,
-                target: entry.translation,
-                sourceFont: .body.weight(.semibold),
-                targetFont: .body,
-                sourceColor: AppTheme.orangeStrong,
-                targetColor: AppTheme.textPrimary,
-                lineLimit: 1,
-                symbolSize: 13,
-                useLiquidGlassConnector: !denseListMode
-            )
-            HStack(spacing: 5) {
-                languageBadge(for: entry)
-                if let ctx = entry.context, !ctx.isEmpty {
-                    Text("·")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Text(ctx)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                Spacer(minLength: 0)
-                Text(UIHelpers.formatTime(entry.createdAt, locale: locale))
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textSecondary)
-            }
-            if !entry.tags.isEmpty {
-                knotTagRow(for: entry)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 10)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            selectedEntry = entry
-        }
-        .contextMenu {
-            if onEdit != nil {
-                Button {
-                    selectedEntry = entry
-                } label: {
-                    Label(I18n.t(locale, "edit_knot"), systemImage: "pencil")
-                }
-            }
-            Button(role: .destructive) {
-                deleteCandidateID = entry.id
-                showDeleteDialog = true
-            } label: {
-                Label(I18n.t(locale, "delete"), systemImage: "trash")
-            }
-        }
-    }
-
-    private func recomputeGroups() {
-        var map: [String: [WordEntry]] = [:]
-        var order: [String] = []
-        let noAnchorLabel = I18n.t(locale, "no_memory_anchor")
-
-        for entry in filteredVocab {
-            let rawAnchor = UIHelpers.getAnchor(entry)
-            let key: String
-            switch groupBy {
-            case .date:
-                key = UIHelpers.formatDate(entry.createdAt, locale: locale)
-            case .anchor:
-                key = rawAnchor == "No anchor" ? noAnchorLabel : rawAnchor
-            case .language:
-                key = UIHelpers.learningLanguageLabel(entry.language, locale: locale)
-            }
-
-            if map[key] == nil { order.append(key) }
-            map[key, default: []].append(entry)
-        }
-
-        if groupBy == .language {
-            order.sort { $0.localizedStandardCompare($1) == .orderedAscending }
-        }
-
-        groupedRows = order.map { ($0, map[$0] ?? []) }
-    }
-
-    private func recomputeGroupsImmediately() {
-        groupRecomputeTask?.cancel()
-        groupRecomputeTask = nil
-        recomputeGroups()
-    }
-
-    private func scheduleSearchRecompute() {
-        groupRecomputeTask?.cancel()
-        groupRecomputeTask = Task {
-            try? await Task.sleep(nanoseconds: 140_000_000)
-            guard !Task.isCancelled else { return }
-            await MainActor.run {
-                recomputeGroups()
-                groupRecomputeTask = nil
-            }
-        }
-    }
-
-    private func exportKnots(_ format: AppController.ExportFormat) {
-        guard let fileURL = onExportKnots(format) else {
-            showExportError = true
-            return
-        }
-        exportShareItem = DashboardExportShareItem(url: fileURL)
-    }
-
-    private func clearAllKnotsFilters() {
-        selectedLanguageFilter = Self.allLanguageFilterToken
-        selectedDateFilterStartMs = nil
-        selectedTagFilter = ""
-        knotSearchText = ""
-    }
-
-    private func startOfDayMs(for timestamp: Int64) -> Int64 {
-        let date = Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
-        let startOfDay = Calendar.current.startOfDay(for: date)
-        return Int64(startOfDay.timeIntervalSince1970 * 1000)
-    }
-
-    @ViewBuilder
-    private func filterPill(title: String, selectedValue: String) -> some View {
-        HStack(spacing: 6) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-            Text(selectedValue)
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-            Image(systemName: "chevron.down")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .liquidPill(cornerRadius: 10)
-    }
-
-    @ViewBuilder
-    private func searchRow(placeholder: String, text: Binding<String>) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-            TextField(placeholder, text: text)
-                .textInputAutocapitalization(.never)
-                .disableAutocorrection(true)
-                .font(.footnote)
-                .focused($focusedField, equals: .knotSearch)
-
-            if !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Button {
-                    text.wrappedValue = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .liquidPill(cornerRadius: 10)
-    }
-
-    @ViewBuilder
-    private func languageBadge(for entry: WordEntry) -> some View {
-        Text(UIHelpers.learningLanguageLabel(entry.language, locale: locale))
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(AppTheme.textSecondary)
-            .lineLimit(1)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(
-                Group {
-                    let shape = Capsule(style: .continuous)
-                    if denseListMode {
-                        shape.fill(AppTheme.cardBackground.opacity(0.92))
-                    } else {
-                        shape.fill(.ultraThinMaterial)
-                    }
-                }
-            )
-            .overlay(
-                Capsule(style: .continuous)
-                    .stroke(denseListMode ? AppTheme.cardBorder : AppTheme.glassPillStroke, lineWidth: 1)
-            )
-    }
-
-    /// Horizontal scrolling row of small tag pills shown inside a knot row
-    @ViewBuilder
-    private func knotTagRow(for entry: WordEntry) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 5) {
-                ForEach(entry.tags, id: \.self) { tag in
-                    Text(tag)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(AppTheme.orangeStrong)
-                        .lineLimit(1)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(AppTheme.accentBg, in: Capsule(style: .continuous))
-                        .overlay(
-                            Capsule(style: .continuous)
-                                .stroke(AppTheme.orange.opacity(0.20), lineWidth: 1)
-                        )
-                }
-            }
-        }
-        .padding(.top, 1)
-    }
-}
-
-private struct DashboardExportShareItem: Identifiable {
-    let id = UUID()
-    let url: URL
-}
-
-private struct DashboardShareSheet: UIViewControllerRepresentable {
-    let activityItems: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

@@ -11,8 +11,8 @@ final class I18nAndUIHelpersTests: XCTestCase {
     }
 
     func testTranslationInterpolationAndFallback() {
-        let subtitle = I18n.t(.en, "header_home_subtitle", ["count": 12])
-        XCTAssertTrue(subtitle.contains("12"))
+        let count = I18n.t(.en, "dictionary_count", ["count": 12])
+        XCTAssertTrue(count.contains("12"))
 
         let fallback = I18n.t(.en, "missing_key")
         XCTAssertEqual(fallback, "missing_key")

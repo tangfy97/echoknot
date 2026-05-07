@@ -1,25 +1,8 @@
-AI_PROVIDER = groq
-AI_IP_COUNTRY_CODE_OVERRIDE =
+AI_PROVIDER = qwen
+AI_PROXY_URL =
 
-GROQ_API_KEY =
-GROQ_MODEL = llama-3.1-8b-instant
-GROQ_CHAT_COMPLETIONS_URL =
-
-QWEN_API_KEY =
 QWEN_MODEL = qwen3.5-plus
 QWEN_BASE_URL = https:/$()/dashscope.aliyuncs.com/compatible-mode/v1
 QWEN_CHAT_COMPLETIONS_URL =
-
-OPENROUTER_API_KEY =
-OPENROUTER_BASE_URL = https:/$()/openrouter.ai/api/v1
-OPENROUTER_CHAT_COMPLETIONS_URL =
-
-ECHOLAB_ACCESS_CODE =
-DUTCHLAB_ACCESS_CODE =
-ECHOLAB_SENTENCE_MODEL = google/gemma-3n-e4b-it
-ECHOLAB_TRANSCRIBE_MODEL = xiaomi/mimo-v2-omni
-ECHOLAB_AUDIO_MODEL = openai/gpt-audio-mini
-ECHOLAB_AUDIO_VOICE = alloy
-ECHOLAB_AUDIO_FORMAT = wav
 
 #include? "LocalSecrets.xcconfig"
