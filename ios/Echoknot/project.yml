@@ -9,7 +9,9 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: X933P26489
+    MARKETING_VERSION: "1.3"
+    CURRENT_PROJECT_VERSION: "17"
 targets:
   EchoknotIOS:
     type: application
@@ -48,6 +50,8 @@ targets:
       properties:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDisplayName: Echoknot
+        LSApplicationCategoryType: public.app-category.education
         UILaunchScreen:
           UIColorName: LaunchBackground
         AI_PROXY_URL: "$(AI_PROXY_URL)"

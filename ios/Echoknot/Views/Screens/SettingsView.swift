@@ -51,7 +51,7 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 14) {
                 AppScreenHeader(
                     title: I18n.t(locale, "settings_title"),
                     subtitle: I18n.t(locale, "settings_subtitle")
@@ -335,6 +335,26 @@ struct SettingsView: View {
             Text(I18n.t(locale, "settings_account_local_only_caption"))
                 .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)
+
+            Button {
+                onPurchasePremium()
+            } label: {
+                AppPrimaryActionLabel(
+                    systemImage: "crown.fill",
+                    title: isPremiumActionInFlight
+                        ? I18n.t(locale, "settings_premium_checking")
+                        : I18n.t(locale, "settings_account_upgrade_button"),
+                    isLoading: isPremiumActionInFlight
+                )
+                .padding(.vertical, 13)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(AppTheme.orange)
+                )
+            }
+            .disabled(isPremiumActionInFlight)
+            .springyButton(pressScale: 0.96)
 
             if premiumHasInviteCodePath {
                 Button {
@@ -685,6 +705,26 @@ struct SettingsView: View {
                 .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)
 
+            Button {
+                onPurchasePremium()
+            } label: {
+                AppPrimaryActionLabel(
+                    systemImage: "crown.fill",
+                    title: isPremiumActionInFlight
+                        ? I18n.t(locale, "settings_premium_checking")
+                        : I18n.t(locale, "settings_account_upgrade_button"),
+                    isLoading: isPremiumActionInFlight
+                )
+                .padding(.vertical, 13)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(AppTheme.orange)
+                )
+            }
+            .disabled(isPremiumActionInFlight)
+            .springyButton(pressScale: 0.96)
+
             HStack(spacing: 10) {
                 Button(I18n.t(locale, "settings_account_restore_purchase")) {
                     onRestorePremiumPurchases()
@@ -697,25 +737,27 @@ struct SettingsView: View {
                 .buttonStyle(.bordered)
             }
 
-            Button {
-                showInviteCodeAlert = true
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "key.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text(I18n.t(locale, "settings_invite_code_cta"))
-                        .font(.subheadline.weight(.semibold))
+            if premiumHasInviteCodePath {
+                Button {
+                    showInviteCodeAlert = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "key.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(I18n.t(locale, "settings_invite_code_cta"))
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(AppTheme.orange)
+                    )
+                    .foregroundStyle(AppTheme.onAccent)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 11)
-                .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(AppTheme.orange)
-                )
-                .foregroundStyle(AppTheme.onAccent)
+                .springyButton(pressScale: 0.97)
+                .padding(.top, 4)
             }
-            .springyButton(pressScale: 0.97)
-            .padding(.top, 4)
         }
         .flatCard()
     }

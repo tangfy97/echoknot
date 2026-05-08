@@ -12,10 +12,9 @@ struct RootContainerView: View {
         ZStack {
             background
 
-            // Tab screens: all kept alive in a ZStack, shown/hidden via opacity.
-            // This avoids destroying and re-creating views on every tab tap, which
-            // was causing 1+ second lags because KnotDictionaryView runs O(n log n)
-            // sorts synchronously in its body on every new instantiation.
+            // Tab screens are kept alive to preserve view state, but inactive tabs
+            // are constrained to zero layout size so hidden screens do not keep
+            // doing full ScrollView/Settings layout work on every tab switch.
             HStack {
                 Spacer(minLength: 0)
                 tabScreensContainer
@@ -108,9 +107,7 @@ struct RootContainerView: View {
                 onEdit: { id, draft in controller.editWord(id, updatedDraft: draft) },
                 onRefreshDetails: controller.refreshWordDetails
             )
-            .opacity(controller.currentScreen == .dashboard ? 1 : 0)
-            .allowsHitTesting(controller.currentScreen == .dashboard)
-            .accessibilityHidden(controller.currentScreen != .dashboard)
+            .tabVisibility(controller.currentScreen == .dashboard)
 
             KnotDictionaryView(
                 vocab: controller.vocab,
@@ -123,9 +120,7 @@ struct RootContainerView: View {
                 onEdit: { id, draft in controller.editWord(id, updatedDraft: draft) },
                 onRefreshDetails: controller.refreshWordDetails
             )
-            .opacity(controller.currentScreen == .dictionary ? 1 : 0)
-            .allowsHitTesting(controller.currentScreen == .dictionary)
-            .accessibilityHidden(controller.currentScreen != .dictionary)
+            .tabVisibility(controller.currentScreen == .dictionary)
 
             EchoView(
                 vocab: controller.vocab,
@@ -145,9 +140,7 @@ struct RootContainerView: View {
                 onDeleteAllEchos: controller.deleteAllEchos,
                 initialEcho: controller.recentEchos.first(where: { $0.language == controller.settings.targetLanguage }) ?? controller.recentEchos.first
             )
-            .opacity(controller.currentScreen == .echo ? 1 : 0)
-            .allowsHitTesting(controller.currentScreen == .echo)
-            .accessibilityHidden(controller.currentScreen != .echo)
+            .tabVisibility(controller.currentScreen == .echo)
 
             SettingsView(
                 settings: controller.settings,
@@ -185,9 +178,7 @@ struct RootContainerView: View {
                 onAcceptLegalTerms: { controller.updateSettings { $0.hasAcceptedLegalTerms = true } },
                 premiumHasInviteCodePath: controller.premiumHasInviteCodePath
             )
-            .opacity(controller.currentScreen == .settings ? 1 : 0)
-            .allowsHitTesting(controller.currentScreen == .settings)
-            .accessibilityHidden(controller.currentScreen != .settings)
+            .tabVisibility(controller.currentScreen == .settings)
         }
         // Dim all tabs while Add screen is active so content behind is less distracting
         .opacity(isAdd ? 0 : 1)
@@ -283,5 +274,16 @@ struct RootContainerView: View {
             .offset(x: -130, y: -240)
 
         }
+    }
+}
+
+private extension View {
+    func tabVisibility(_ isActive: Bool) -> some View {
+        self
+            .opacity(isActive ? 1 : 0)
+            .allowsHitTesting(isActive)
+            .accessibilityHidden(!isActive)
+            .frame(maxWidth: isActive ? .infinity : 0, maxHeight: isActive ? .infinity : 0)
+            .clipped()
     }
 }

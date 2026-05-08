@@ -165,7 +165,7 @@ Alibaba Cloud Qwen local test example:
 AI_PROVIDER = qwen
 QWEN_API_KEY = <your-dashscope-key>
 QWEN_MODEL = qwen3.5-plus
-QWEN_BASE_URL = https://<WorkspaceId>.eu-central-1.maas.aliyuncs.com/compatible-mode/v1
+QWEN_CHAT_COMPLETIONS_URL = https://ws-55tuc4alo2zjtslm.eu-central-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions
 ```
 
 For mainland-only deployment, use:
