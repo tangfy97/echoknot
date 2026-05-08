@@ -69,10 +69,18 @@ enum AppThemeMode: String, Codable, CaseIterable, Sendable {
 }
 
 struct AppSettings: Codable, Equatable, Sendable {
-    /// Maximum number of AI auto-fill actions per day (bolt button in Add Knot).
-    static let dailyAutoFillLimit: Int = 30
-    /// Maximum number of Echo generate actions per day.
-    static let dailyEchoLimit: Int = 10
+    /// Free daily AI auto-fill actions (bolt button in Add Knot).
+    static let freeDailyAutoFillLimit: Int = 30
+    /// Premium daily AI auto-fill actions.
+    static let premiumDailyAutoFillLimit: Int = 200
+    /// Free daily Echo generate actions.
+    static let freeDailyEchoLimit: Int = 10
+    /// Premium daily Echo generate actions.
+    static let premiumDailyEchoLimit: Int = 30
+    /// Backward-compatible default limit for free-tier contexts and previews.
+    static let dailyAutoFillLimit: Int = freeDailyAutoFillLimit
+    /// Backward-compatible default limit for free-tier contexts and previews.
+    static let dailyEchoLimit: Int = freeDailyEchoLimit
 
     var targetLanguage: String
     var aiQuotaExceeded: Bool

@@ -14,6 +14,7 @@ struct EchoView: View {
     let vocab: [WordEntry]
     let aiQuotaExceeded: Bool
     let echoCallsRemaining: Int
+    let echoDailyLimit: Int
     let targetLanguage: String
     let proficiencyLevel: AppProficiencyLevel
     let echoSentenceLimit: Int
@@ -50,7 +51,8 @@ struct EchoView: View {
     init(
         vocab: [WordEntry],
         aiQuotaExceeded: Bool,
-        echoCallsRemaining: Int = AppSettings.dailyEchoLimit,
+        echoCallsRemaining: Int = AppSettings.freeDailyEchoLimit,
+        echoDailyLimit: Int = AppSettings.freeDailyEchoLimit,
         targetLanguage: String,
         proficiencyLevel: AppProficiencyLevel = .beginnerA2,
         echoSentenceLimit: Int = AppSettings.default.echoSentenceLimit,
@@ -80,6 +82,7 @@ struct EchoView: View {
         self.vocab = vocab
         self.aiQuotaExceeded = aiQuotaExceeded
         self.echoCallsRemaining = echoCallsRemaining
+        self.echoDailyLimit = echoDailyLimit
         self.targetLanguage = targetLanguage
         self.proficiencyLevel = proficiencyLevel
         self.echoSentenceLimit = max(5, min(10, echoSentenceLimit))
@@ -647,7 +650,7 @@ struct EchoView: View {
         .alert(I18n.t(locale, "ai_daily_limit_title"), isPresented: $showDailyQuotaAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(I18n.t(locale, "ai_echo_limit_body", ["limit": AppSettings.dailyEchoLimit]))
+            Text(I18n.t(locale, "ai_echo_limit_body", ["limit": echoDailyLimit]))
         }
     }
 

@@ -33,6 +33,38 @@ final class AppControllerTests: XCTestCase {
         }
     }
 
+    @MainActor
+    final class MockPremiumService: PremiumEntitlementServing {
+        var currentState: PremiumAccessState
+        var hasInviteCodePath: Bool = false
+        private var observer: (@MainActor (PremiumAccessState) -> Void)?
+
+        init(currentState: PremiumAccessState) {
+            self.currentState = currentState
+        }
+
+        func startObserving(_ onChange: @escaping @MainActor (PremiumAccessState) -> Void) {
+            observer = onChange
+            observer?(currentState)
+        }
+
+        func purchasePremium() async throws -> PremiumAccessState {
+            currentState = .premium(nil)
+            observer?(currentState)
+            return currentState
+        }
+
+        func restorePurchases() async throws -> PremiumAccessState {
+            observer?(currentState)
+            return currentState
+        }
+
+        func presentOfferCodeRedemptionSheet() {}
+
+        @discardableResult
+        func redeemInviteCode(_ code: String) -> Bool { false }
+    }
+
     private func waitUntil(
         timeout: TimeInterval = 1,
         pollEveryNs: UInt64 = 20_000_000,
@@ -140,6 +172,37 @@ final class AppControllerTests: XCTestCase {
         XCTAssertEqual(controller.settings.dailyEchoCount, 0)
         XCTAssertNotEqual(controller.settings.dailyAICallDate, "2000-01-01")
         XCTAssertFalse(controller.settings.dailyAICallDate.isEmpty)
+    }
+
+    @MainActor
+    func testDailyAILimitsFollowPremiumEntitlement() {
+        let store = MockStateStore(loadStateResult: .default)
+        var settings = AppSettings.default
+        settings.dailyAutoFillCount = 29
+        settings.dailyEchoCount = 9
+        let initialState = TestFixtures.state(vocab: [], settings: settings)
+
+        let freeController = AppController(
+            stateStore: store,
+            aiClient: makeAIClient(),
+            premiumService: MockPremiumService(currentState: .freeTier(nil)),
+            initialState: initialState
+        )
+        XCTAssertEqual(freeController.dailyAutoFillLimit, AppSettings.freeDailyAutoFillLimit)
+        XCTAssertEqual(freeController.dailyEchoLimit, AppSettings.freeDailyEchoLimit)
+        XCTAssertEqual(freeController.remainingDailyAutoFills, 1)
+        XCTAssertEqual(freeController.remainingDailyEchos, 1)
+
+        let premiumController = AppController(
+            stateStore: store,
+            aiClient: makeAIClient(),
+            premiumService: MockPremiumService(currentState: .premium(nil)),
+            initialState: initialState
+        )
+        XCTAssertEqual(premiumController.dailyAutoFillLimit, AppSettings.premiumDailyAutoFillLimit)
+        XCTAssertEqual(premiumController.dailyEchoLimit, AppSettings.premiumDailyEchoLimit)
+        XCTAssertEqual(premiumController.remainingDailyAutoFills, 171)
+        XCTAssertEqual(premiumController.remainingDailyEchos, 21)
     }
 
     @MainActor

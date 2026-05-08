@@ -61,8 +61,13 @@ final class AIServiceTests: XCTestCase {
     }
 
     private func requestPrompt(_ request: URLRequest) -> String? {
-        guard let json = requestJSONBody(request),
-              let messages = json["messages"] as? [[String: Any]],
+        guard let json = requestJSONBody(request) else {
+            return nil
+        }
+        if let prompt = json["prompt"] as? String {
+            return prompt
+        }
+        guard let messages = json["messages"] as? [[String: Any]],
               let first = messages.first,
               let content = first["content"] as? String else {
             return nil
@@ -357,6 +362,7 @@ final class AIServiceTests: XCTestCase {
     }
 
     func testRequestUsesConfiguredModelWhenProvided() async throws {
+        setenv("AI_PROVIDER", "qwen", 1)
         setenv("QWEN_MODEL", "qwen-test-model", 1)
         var authorizationHeader: String?
         var requestModel: String?

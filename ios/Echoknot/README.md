@@ -73,16 +73,18 @@ Recent performance updates:
   - Dark-mode-aware knot connector symbol styling.
   - Consistent Scandinavian-style page headers across key screens.
 
-### Free-plan AI limits (current behavior)
+### AI usage limits (current behavior)
 
 - Daily limits are enforced in `Models/AppSettings.swift`:
-  - `dailyAutoFillLimit = 30`
-  - `dailyEchoLimit = 10`
+  - `freeDailyAutoFillLimit = 30`
+  - `premiumDailyAutoFillLimit = 200`
+  - `freeDailyEchoLimit = 10`
+  - `premiumDailyEchoLimit = 30`
 - Daily counters are persisted in settings state:
   - `dailyAutoFillCount`
   - `dailyEchoCount`
   - `dailyAICallDate` (`yyyy-MM-dd`, local timezone)
-- Counter rollover logic runs in `AppController.resetDailyAIQuotaIfNeeded()` and resets usage at local midnight.
+- Counter rollover logic runs in `AppController.refreshDailyAIQuotaIfNeeded()` and resets usage at local midnight.
 - Credits are consumed only after successful actions:
   - Auto-fill success in `Views/Screens/AddWordView.swift` triggers `consumeAutoFillCredit()`
   - Echo generation success in `Views/Screens/EchoView.swift` triggers `consumeEchoCredit()`

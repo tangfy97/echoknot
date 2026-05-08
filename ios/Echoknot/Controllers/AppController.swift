@@ -350,14 +350,24 @@ final class AppController {
         persist()
     }
 
-    /// Remaining free auto-fill credits for today (never negative).
-    var remainingDailyAutoFills: Int {
-        max(0, AppSettings.dailyAutoFillLimit - settings.dailyAutoFillCount)
+    /// Daily auto-fill limit for the current entitlement tier.
+    var dailyAutoFillLimit: Int {
+        premiumAccessState.hasPremiumAccess ? AppSettings.premiumDailyAutoFillLimit : AppSettings.freeDailyAutoFillLimit
     }
 
-    /// Remaining free Echo generate credits for today (never negative).
+    /// Daily Echo generation limit for the current entitlement tier.
+    var dailyEchoLimit: Int {
+        premiumAccessState.hasPremiumAccess ? AppSettings.premiumDailyEchoLimit : AppSettings.freeDailyEchoLimit
+    }
+
+    /// Remaining auto-fill credits for today (never negative).
+    var remainingDailyAutoFills: Int {
+        max(0, dailyAutoFillLimit - settings.dailyAutoFillCount)
+    }
+
+    /// Remaining Echo generate credits for today (never negative).
     var remainingDailyEchos: Int {
-        max(0, AppSettings.dailyEchoLimit - settings.dailyEchoCount)
+        max(0, dailyEchoLimit - settings.dailyEchoCount)
     }
 
     /// Call after a successful auto-fill (bolt button). Background expansions must NOT call this.
@@ -519,7 +529,7 @@ final class AppController {
                         message: I18n.t(
                             locale,
                             "detail_refresh_failed_daily_limit",
-                            ["limit": AppSettings.dailyAutoFillLimit]
+                            ["limit": dailyAutoFillLimit]
                         )
                     )
                 }
@@ -584,7 +594,7 @@ final class AppController {
                 message: I18n.t(
                     locale,
                     "detail_refresh_failed_daily_limit",
-                    ["limit": AppSettings.dailyAutoFillLimit]
+                    ["limit": dailyAutoFillLimit]
                 )
             )
         }

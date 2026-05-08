@@ -11,6 +11,7 @@ struct AddWordView: View {
 
     let aiQuotaExceeded: Bool
     let autoFillCallsRemaining: Int
+    let autoFillDailyLimit: Int
     let targetLanguage: String
     let proficiencyLevel: AppProficiencyLevel
     let locale: AppLocale
@@ -381,7 +382,7 @@ struct AddWordView: View {
         .alert(I18n.t(locale, "ai_daily_limit_title"), isPresented: $showDailyQuotaAlert) {
             Button(I18n.t(locale, "modal_close"), role: .cancel) {}
         } message: {
-            Text(I18n.t(locale, "ai_autofill_limit_body", ["limit": AppSettings.dailyAutoFillLimit]))
+            Text(I18n.t(locale, "ai_autofill_limit_body", ["limit": autoFillDailyLimit]))
         }
     }
 

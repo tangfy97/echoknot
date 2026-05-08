@@ -128,6 +128,7 @@ final class ViewSmokeTests: XCTestCase {
         let view = AddWordView(
             aiQuotaExceeded: false,
             autoFillCallsRemaining: 10,
+            autoFillDailyLimit: AppSettings.freeDailyAutoFillLimit,
             targetLanguage: "Dutch",
             proficiencyLevel: .beginnerA2,
             locale: .en,
@@ -144,6 +145,7 @@ final class ViewSmokeTests: XCTestCase {
         let view = AddWordView(
             aiQuotaExceeded: false,
             autoFillCallsRemaining: 10,
+            autoFillDailyLimit: AppSettings.freeDailyAutoFillLimit,
             targetLanguage: "Dutch",
             proficiencyLevel: .beginnerA2,
             locale: .en,
@@ -170,9 +172,9 @@ final class ViewSmokeTests: XCTestCase {
             knotCount: sampleEntries.count,
             favoriteEchoCount: 1,
             dailyAutoFillsUsed: 2,
-            dailyAutoFillLimit: AppSettings.dailyAutoFillLimit,
+            dailyAutoFillLimit: AppSettings.freeDailyAutoFillLimit,
             dailyEchosUsed: 1,
-            dailyEchoLimit: AppSettings.dailyEchoLimit,
+            dailyEchoLimit: AppSettings.freeDailyEchoLimit,
             onSaveLanguage: { _ in },
             onToggleRecentPreview: { _ in },
             onReplayWalkthrough: {},

@@ -320,6 +320,17 @@ enum AIService {
     }
 
     private static func resolveConfig() async throws -> RuntimeConfig {
+        if configuredValue(bundleKeys: [], envKeys: ["AI_PROVIDER"]) != nil {
+            let provider = resolveProvider()
+            return RuntimeConfig(
+                provider: provider,
+                endpoint: try resolveEndpoint(for: provider),
+                model: resolveModel(for: provider),
+                apiKey: try resolveAPIKey(for: provider),
+                usesProxy: false
+            )
+        }
+
         if configuredValue(bundleKeys: ["AI_PROXY_URL"], envKeys: ["AI_PROXY_URL"]) != nil {
             return RuntimeConfig(
                 provider: .proxy,
