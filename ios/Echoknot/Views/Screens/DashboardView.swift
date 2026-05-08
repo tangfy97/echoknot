@@ -64,7 +64,7 @@ struct DashboardView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
-            .padding(.bottom, 132)
+            .padding(.bottom, 104)
         }
         .sheet(item: $selectedEntry) { entry in
             KnotDetailSheet(

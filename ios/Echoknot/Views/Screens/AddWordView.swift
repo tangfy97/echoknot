@@ -111,7 +111,7 @@ struct AddWordView: View {
                         Button {
                             showAICostPopover.toggle()
                         } label: {
-                            Image(systemName: "sparkles")
+                            Image(systemName: "chart.bar")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .frame(width: 38, height: 38)

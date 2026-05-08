@@ -124,6 +124,29 @@ final class ViewSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testKnotDictionaryViewRendersLargeLibrary() {
+        let entries = (0..<1_200).map { index in
+            TestFixtures.word(
+                id: "large-\(index)",
+                word: "word\(index)",
+                translation: "meaning \(index)",
+                sample: index.isMultiple(of: 3) ? "Sample sentence \(index)." : nil,
+                context: index.isMultiple(of: 4) ? "Captured from context \(index)." : nil,
+                language: index.isMultiple(of: 2) ? "Dutch" : "Norwegian",
+                createdAt: Int64(index),
+                grammar: WordGrammarInfo(partOfSpeech: index.isMultiple(of: 2) ? .noun : .verb)
+            )
+        }
+        let view = KnotDictionaryView(
+            vocab: entries,
+            locale: .en,
+            onDelete: { _ in },
+            preferredLanguage: "Dutch"
+        )
+        render(view)
+    }
+
+    @MainActor
     func testAddWordViewRenders() {
         let view = AddWordView(
             aiQuotaExceeded: false,

@@ -1,6 +1,6 @@
 # iOS Testing Guide
 
-Last updated: February 18, 2026
+Last updated: May 8, 2026
 
 ## Goals
 
@@ -47,6 +47,8 @@ Current test suite is in `ios/Echoknot/Tests`:
   - render smoke coverage for all major screens/components
   - walkthrough and multi-screen root-container paths
   - knot detail AI/fallback branches
+  - Wordbook large-library rendering with scaled navigation/filter controls
+  - Settings Premium card and floating bottom navigation rendering
 
 ## Generate project
 
@@ -98,11 +100,11 @@ Optional machine-readable coverage report:
 xcrun xccov view --report --json /path/to/Test-*.xcresult
 ```
 
-Most recent local verification (February 18, 2026):
+Most recent local verification (May 8, 2026):
 
-- `xcodebuild test` passed (`63` tests, `0` failures) on `iPhone 17` simulator (`iOS 26.2`).
-- Result bundle:
-  - `/tmp/echoknot-tests-ui-export-2/Logs/Test/Test-EchoknotIOS-2026.02.18_10-27-33-+0100.xcresult`
+- `xcodebuild test -only-testing:EchoknotIOSTests/ViewSmokeTests` passed (`14` tests, `0` failures) on `iPhone 17` simulator.
+- This smoke run covered the latest Settings Premium card, large-library Wordbook, and floating navigation changes.
+- Run the full suite before App Store upload after subscription sandbox credentials and Firebase production rules are finalized.
 
 ## Known environment blockers
 

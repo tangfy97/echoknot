@@ -81,7 +81,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 20)
-            .padding(.bottom, 132)
+            .padding(.bottom, 104)
         }
         .sheet(isPresented: $showLegalConsentSheet) {
             LegalConsentView(
@@ -383,65 +383,58 @@ struct SettingsView: View {
     // MARK: Free tier upsell card
 
     private func premiumUpsellCard(productInfo: PremiumProductInfo?) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // ── Gradient banner ──────────────────────────────
-            ZStack(alignment: .bottomLeading) {
-                LinearGradient(
-                    colors: [
-                        AppTheme.orange.opacity(colorScheme == .dark ? 0.55 : 0.92),
-                        AppTheme.orange.opacity(colorScheme == .dark ? 0.30 : 0.60)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 7) {
+                    Image(systemName: "crown.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppTheme.orangeStrong)
+                    Text(I18n.t(locale, "settings_premium_title").uppercased())
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(AppTheme.orangeStrong)
 
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "crown.fill")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(AppTheme.onAccent.opacity(0.88))
-                            Text(I18n.t(locale, "settings_account_title").uppercased())
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(AppTheme.onAccent.opacity(0.80))
-                        }
-                        Text(I18n.t(locale, "settings_account_locked_body"))
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(AppTheme.onAccent)
-                            .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+
+                    if let productInfo {
+                        Text(productInfo.displayPrice)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(
+                                Capsule(style: .continuous)
+                                    .fill(AppTheme.cardBackground.opacity(0.92))
+                            )
                     }
-                    Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-            // ── Benefit rows ─────────────────────────────────
-            VStack(alignment: .leading, spacing: 10) {
-                premiumBenefitRow(
-                    icon: "icloud.and.arrow.up.fill",
-                    text: I18n.t(locale, "settings_premium_benefit_1")
-                )
-                premiumBenefitRow(
-                    icon: "arrow.triangle.2.circlepath",
-                    text: I18n.t(locale, "settings_premium_benefit_2")
-                )
-                premiumBenefitRow(
-                    icon: "checkmark.shield.fill",
-                    text: I18n.t(locale, "settings_premium_benefit_3")
-                )
-            }
-            .padding(.horizontal, 2)
-            .padding(.top, 14)
-            .padding(.bottom, 6)
+                Text(I18n.t(locale, "settings_premium_headline"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            if let productInfo {
-                Text(I18n.t(locale, "settings_account_premium_price", ["price": productInfo.displayPrice]))
+                Text(I18n.t(locale, "settings_account_locked_body"))
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
-                    .padding(.bottom, 10)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+
+            HStack(spacing: 8) {
+                premiumUpgradePill(
+                    icon: "bolt.fill",
+                    title: I18n.t(locale, "settings_premium_word_ai_label"),
+                    freeLimit: AppSettings.freeDailyAutoFillLimit,
+                    premiumLimit: AppSettings.premiumDailyAutoFillLimit
+                )
+                premiumUpgradePill(
+                    icon: "quote.bubble",
+                    title: I18n.t(locale, "settings_premium_echo_ai_label"),
+                    freeLimit: AppSettings.freeDailyEchoLimit,
+                    premiumLimit: AppSettings.premiumDailyEchoLimit
+                )
+            }
+
+            premiumSyncLine
 
             // ── Primary CTA ──────────────────────────────────
             Button {
@@ -455,10 +448,10 @@ struct SettingsView: View {
                     isLoading: isPremiumActionInFlight
                 )
                 .contentTransition(.identity)
-                .padding(.vertical, 13)
-                .frame(maxWidth: .infinity, minHeight: 50)
+                .padding(.vertical, 11)
+                .frame(maxWidth: .infinity, minHeight: 46)
                 .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .fill(AppTheme.orange)
                 )
                 .shimmer(isActive: !isPremiumActionInFlight)
@@ -487,7 +480,6 @@ struct SettingsView: View {
                 .disabled(isPremiumActionInFlight)
             }
             .frame(maxWidth: .infinity)
-            .padding(.top, 10)
 
             if premiumHasInviteCodePath {
                 Button {
@@ -515,16 +507,60 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private func premiumBenefitRow(icon: String, text: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
+    private var premiumSyncLine: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Image(systemName: "apple.logo")
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(AppTheme.orangeStrong)
-                .frame(width: 20)
-            Text(text)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textPrimary)
+                .frame(width: 16)
+            Text(I18n.t(locale, "settings_premium_benefit_3"))
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.textSecondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "icloud.and.arrow.up.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(AppTheme.textSecondary.opacity(0.65))
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(AppTheme.cardBackground.opacity(colorScheme == .dark ? 0.34 : 0.72))
+        )
+    }
+
+    @ViewBuilder
+    private func premiumUpgradePill(icon: String, title: String, freeLimit: Int, premiumLimit: Int) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .semibold))
+                Text(title)
+                    .font(.caption2.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+            }
+            .foregroundStyle(AppTheme.orangeStrong)
+
+            Text(I18n.t(
+                locale,
+                "settings_premium_upgrade_delta",
+                ["free": freeLimit, "premium": premiumLimit]
+            ))
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(AppTheme.textPrimary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.78)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(AppTheme.orange.opacity(colorScheme == .dark ? 0.18 : 0.10))
+        )
     }
 
     // MARK: Premium active card

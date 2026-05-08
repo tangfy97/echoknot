@@ -19,6 +19,7 @@ This folder contains the native iOS app for Echoknot.
   - Export remains available from Settings
 - Premium tier:
   - Unlocks optional cloud backup/sync
+  - Raises daily AI quota for heavy vocabulary capture/review
   - Requires Apple subscription entitlement before account sign-in is shown
   - Uses `Sign in with Apple` for account access
 - Voucher / temporary access:
@@ -48,12 +49,31 @@ Recent performance updates:
 - Dashboard grouping is cached in state and recomputed only when `vocab` or group mode changes.
 - Echo selection/list metadata is cached and recomputed only when `vocab` changes.
 - Date/time formatters and language labels are cached to avoid per-row object churn.
-- Root layout uses safe-area aware bottom inset navigation for Dynamic Island / gesture-bar friendly spacing.
+- Root layout uses a floating Liquid Glass-style navigation island with content padding for Dynamic Island / gesture-bar friendly spacing.
 - Selection and draft rules are extracted into testable engines:
   - `Helpers/EchoSelectionEngine.swift`
   - `Helpers/AddWordDraftEngine.swift`
 
-### Recent feature updates (February 19, 2026)
+### Recent feature updates (May 8, 2026)
+
+- Wordbook now scales to large libraries:
+  - Explore, Search, and All modes separate discovery from direct lookup.
+  - Date filters include Today, Recent 3 days, Recent week, and Recent month.
+  - Part-of-speech, first-letter, and alphabet jump controls reduce endless scrolling for hundreds or thousands of knots.
+  - View smoke tests include a large-library Wordbook scenario.
+- Settings Premium card now presents the full Premium value:
+  - Optional cloud backup/sync.
+  - Higher daily AI quota for adding words and generating Echo stories.
+  - Sign in with Apple appears only after Premium entitlement is active.
+- Bottom navigation uses a floating Liquid Glass-style island:
+  - iOS 26+ uses native interactive glass effects.
+  - Older iOS versions use a translucent material fallback.
+  - Main content pads around the floating island so it does not cover lower page controls.
+- Main navigation icons were audited to avoid generic AI-style symbols:
+  - Echo uses a quote-bubble metaphor.
+  - Wordbook, Add, and Settings use direct task metaphors.
+
+### Earlier feature updates
 
 - CEFR level controls for AI content:
   - Beginner (`A2`)
@@ -115,7 +135,7 @@ xcodebuild -project ios/Echoknot/EchoknotIOS.xcodeproj \
 
 See `TESTING.md` for full test strategy, commands, and coverage workflow.
 
-Latest local XCTest run (February 19, 2026): `70` tests passing.
+Latest local XCTest smoke run (May 8, 2026): `ViewSmokeTests` passed on `iPhone 17` simulator.
 
 ## Beta release docs
 
@@ -140,8 +160,10 @@ Latest local XCTest run (February 19, 2026): `70` tests passing.
 Production builds must use a backend proxy. Provider API keys are intentionally not mapped into the iOS app `Info.plist`.
 
 ```xcconfig
-AI_PROXY_URL = https://<your-backend>/api/ai/chat
+AI_PROXY_URL = https:/$()/tang-spark.no/echoknot/api/ai/chat
 ```
+
+The `https:/$()/...` spelling is intentional in `.xcconfig` files so Xcode does not parse `//` as a comment. The runtime URL resolves to `https://tang-spark.no/echoknot/api/ai/chat`.
 
 The backend endpoint accepts:
 
@@ -149,12 +171,12 @@ The backend endpoint accepts:
 {"prompt":"...","jsonMode":true,"temperature":0.4}
 ```
 
-and returns an OpenAI-compatible chat completion response. The backend should keep model-provider keys in server environment variables and enforce abuse controls such as App Check, rate limits, request size limits, and provider quota alarms.
+and returns an OpenAI-compatible chat completion response. The Netlify backend keeps the Qwen/DashScope key in server environment variables, targets the configured Qwen compatible-mode endpoint, and should enforce abuse controls such as App Check, rate limits, request size limits, and provider quota alarms.
 
 Premium sync setup:
 
 ```xcconfig
-PREMIUM_SUBSCRIPTION_PRODUCT_ID = <your-app-store-subscription-product-id>
+PREMIUM_SUBSCRIPTION_PRODUCT_ID = com.tangspark.echoknot.premium.monthly
 ```
 
 If this key is blank, the app hides purchasing behind an "unconfigured" message and keeps the feature local-only.

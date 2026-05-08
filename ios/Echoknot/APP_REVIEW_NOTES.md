@@ -1,6 +1,6 @@
 # Echoknot iOS App Review Notes
 
-Last updated: April 19, 2026
+Last updated: May 8, 2026
 
 ## App purpose
 Echoknot helps users capture and review language-learning "knots" (word + meaning + usage + memory anchor) and generate review stories.
@@ -48,7 +48,7 @@ Echoknot helps users capture and review language-learning "knots" (word + meanin
 
 ## Paid content / subscriptions
 - App includes an auto-renewable Premium subscription.
-- Premium unlocks optional cloud backup/sync only.
+- Premium unlocks optional cloud backup/sync and higher daily AI quota.
 - Core vocabulary capture and review remain usable without subscription.
 - Offer Codes may temporarily unlock the same Premium entitlement.
 
@@ -59,9 +59,9 @@ Echoknot helps users capture and review language-learning "knots" (word + meanin
    - Local-first / Premium backup note
    - Export buttons for JSON and PDF
    - "Start over" reset action
-   - Cloud backup card:
-     - free users see Premium upgrade / redeem / restore actions
-     - entitled users can sign in with Apple and sync
+   - Premium card:
+     - free users see subscription / redeem offer / restore actions
+     - entitled users see higher AI quota and can sign in with Apple for optional sync
 4. Verify language option rules:
    - English UI hides `English` as a learning option
    - Chinese UI hides `Chinese` as a learning option
@@ -74,4 +74,4 @@ Echoknot helps users capture and review language-learning "knots" (word + meanin
 ## Notes for App Store Connect "Review Notes"
 Use this summary:
 
-"Echoknot is fully usable without login in local-only mode. A Premium subscription unlocks optional cloud backup/sync, and only entitled users are shown Sign in with Apple for that feature. Core knot capture/review works without subscription. User data is stored on-device with encrypted local snapshots by default. AI features are optional and only run when a user taps AI actions. Users can export local knots and favorite echos from Settings or Dashboard as structured JSON or readable PDF."
+"Echoknot is fully usable without login in local-only mode. A Premium subscription unlocks optional cloud backup/sync plus higher daily AI quota, and only entitled users are shown Sign in with Apple for sync. Core knot capture/review works without subscription. User data is stored on-device with encrypted local snapshots by default. AI features are optional and only run when a user taps AI actions. Users can export local knots and favorite echos from Settings or Dashboard as structured JSON or readable PDF."

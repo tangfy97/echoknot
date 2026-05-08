@@ -50,10 +50,6 @@ struct RootContainerView: View {
                 .animation(.easeInOut(duration: 0.12), value: controller.currentScreen)
             }
 
-            if shouldShowFloatingAddButton {
-                floatingAddButton
-            }
-
             if controller.showWalkthrough {
                 WalkthroughOverlayView(
                     locale: controller.locale,
@@ -76,9 +72,9 @@ struct RootContainerView: View {
         .dynamicTypeSize(controller.settings.fontScale.dynamicTypeSize)
         .foregroundStyle(AppTheme.textPrimary)
         .animation(.easeInOut(duration: 0.2), value: controller.showWalkthrough)
-        .safeAreaInset(edge: .bottom, spacing: 6) {
+        .overlay(alignment: .bottom) {
             if shouldShowNavigationBar {
-                AppNavigationBar(screen: $controller.currentScreen, locale: controller.locale)
+                AppNavigationBar(screen: $controller.currentScreen, locale: controller.locale, onOpenAdd: openAdd)
             }
         }
         .task {
@@ -186,67 +182,9 @@ struct RootContainerView: View {
         .opacity(isAdd ? 0 : 1)
     }
 
-    private var floatingAddButton: some View {
-        VStack {
-            Spacer()
-            HStack {
-                Spacer()
-                Button {
-                    openAdd()
-                } label: {
-                    ZStack {
-                        // Glass base layer
-                        Capsule(style: .continuous)
-                            .fill(.ultraThinMaterial)
-                            .frame(width: 58, height: 58)
-
-                        // Orange tinted fill
-                        Capsule(style: .continuous)
-                            .fill(AppTheme.orange.opacity(0.82))
-                            .frame(width: 58, height: 58)
-
-                        // Highlight shimmer at top
-                        Capsule(style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.white.opacity(0.28), Color.white.opacity(0.0)],
-                                    startPoint: .top,
-                                    endPoint: .center
-                                )
-                            )
-                            .frame(width: 58, height: 58)
-
-                        Image(systemName: "plus")
-                            .font(.system(size: 22, weight: .bold))
-                            .foregroundStyle(AppTheme.onAccent)
-                    }
-                    .overlay(
-                        Capsule(style: .continuous)
-                            .stroke(AppTheme.glassStrokeStrong, lineWidth: 1)
-                    )
-                    .shadow(
-                        color: AppTheme.orange.opacity(0.40),
-                        radius: 12, x: 0, y: 4
-                    )
-                }
-                .buttonStyle(SpringyButtonStyle(pressScale: 0.88))
-                .accessibilityLabel(I18n.t(controller.locale, "add_title"))
-                .padding(.trailing, floatingAddButtonTrailingPadding)
-                .padding(.bottom, floatingAddButtonBottomPadding)
-            }
-        }
-    }
-
-    private var shouldShowFloatingAddButton: Bool {
-        !controller.showWalkthrough && controller.currentScreen == .dashboard
-    }
-
     private var shouldShowNavigationBar: Bool {
         controller.currentScreen != .add
     }
-
-    private var floatingAddButtonTrailingPadding: CGFloat { isRegularWidth ? 32 : 18 }
-    private var floatingAddButtonBottomPadding: CGFloat { isRegularWidth ? 28 : 28 }
 
     private func openAdd() {
         addOriginScreen = controller.currentScreen

@@ -248,7 +248,7 @@ struct EchoView: View {
                             Circle()
                                 .fill(AppTheme.orange.opacity(0.08))
                                 .frame(width: 72, height: 72)
-                            Image(systemName: "wand.and.stars")
+                            Image(systemName: "quote.bubble")
                                 .font(.system(size: 28, weight: .medium))
                                 .foregroundStyle(AppTheme.orange.opacity(0.60))
                         }
@@ -273,7 +273,7 @@ struct EchoView: View {
                 if !orderedEntries.isEmpty { VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         HStack(spacing: 6) {
-                            Image(systemName: "point.3.connected.trianglepath.dotted")
+                            Image(systemName: "checklist")
                                 .font(.headline.weight(.semibold))
                                 .foregroundStyle(AppTheme.orangeStrong)
                             Text(I18n.t(locale, "echo_choose_knots"))
@@ -511,7 +511,7 @@ struct EchoView: View {
                             Task { await generate() }
                         } label: {
                             AppPrimaryActionLabel(
-                                systemImage: "wand.and.stars",
+                                systemImage: "quote.bubble.fill",
                                 title: loading ? I18n.t(locale, "echo_weaving") : I18n.t(locale, "echo_generate"),
                                 isLoading: loading,
                                 foregroundColor: canGenerate ? AppTheme.onAccent : AppTheme.disabledForeground
@@ -534,7 +534,7 @@ struct EchoView: View {
                         Button {
                             showCostPopover.toggle()
                         } label: {
-                            Image(systemName: "sparkles")
+                            Image(systemName: "chart.bar")
                                 .font(.system(size: 17, weight: .semibold))
                                 .frame(width: 44, height: 44)
                                 .foregroundStyle(AppTheme.textPrimary)
@@ -576,7 +576,7 @@ struct EchoView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
-            .padding(.bottom, 132)
+            .padding(.bottom, 104)
         }
         .scrollDismissesKeyboard(.interactively)
         .onAppear {

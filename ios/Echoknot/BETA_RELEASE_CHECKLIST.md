@@ -1,6 +1,6 @@
 # Echoknot iOS Beta Release Checklist
 
-Last updated: April 19, 2026
+Last updated: May 8, 2026
 
 ## 1. Build and packaging
 
@@ -10,8 +10,8 @@ Last updated: April 19, 2026
 - [x] iPhone/iPad orientation support is explicitly declared.
 - [x] Firebase config file is bundled with the app target.
 - [x] Sign in with Apple entitlement file is included in the app target.
-- [ ] Set production signing team/profile in Xcode (`DEVELOPMENT_TEAM` is currently empty in `project.yml`).
-- [ ] Set `PREMIUM_SUBSCRIPTION_PRODUCT_ID` in `LocalSecrets.xcconfig` or release xcconfig.
+- [x] Set production signing team/profile in Xcode (`DEVELOPMENT_TEAM = X933P26489` in `project.yml`).
+- [x] Set `PREMIUM_SUBSCRIPTION_PRODUCT_ID` in `LocalSecrets.xcconfig` or release xcconfig (`com.tangspark.echoknot.premium.monthly`).
 - [ ] Archive and validate a Release build with signing enabled before upload.
 
 ## 2. Core app behavior
@@ -32,6 +32,9 @@ Last updated: April 19, 2026
 - [x] CEFR learning levels (`A2`, `B1-B2`, `C1`) are selectable in onboarding and settings.
 - [x] AI auto-fill and Echo generation prompts are constrained by selected CEFR level.
 - [x] App supports explicit Light/Dark mode with top-right sun/moon quick toggle.
+- [x] Wordbook supports large libraries with Explore/Search/All modes, date filters, part-of-speech filters, first-letter filters, and alphabet jump.
+- [x] Settings Premium card explains both optional cloud backup/sync and higher AI quota.
+- [x] Floating Liquid Glass-style bottom navigation avoids blocking lower-page content.
 
 ## 3. Data reliability (local-first)
 
@@ -51,6 +54,7 @@ Last updated: April 19, 2026
 - [x] Cloud backup is optional and only runs after entitlement plus sign-in.
 - [x] AI requests are only triggered by user action (auto-fill / expansion / echo generation).
 - [x] AI endpoints are HTTPS (Echoknot backend proxy and Alibaba Cloud DashScope/Qwen upstream).
+- [x] Production AI proxy URL is configured as `https://tang-spark.no/echoknot/api/ai/chat`; provider keys are not bundled in the iOS app.
 - [ ] Firebase Authentication Apple provider is enabled in the production Firebase project.
 - [ ] Cloud Firestore is created and security rules are published in the production Firebase project.
 - [ ] Publish a hosted privacy policy URL in App Store Connect (use `PRIVACY_POLICY.md` as source text).
@@ -75,6 +79,7 @@ Last updated: April 19, 2026
 
 - [x] Simulator build succeeds after Firebase/Auth/StoreKit integration.
 - [x] Settings screen renders with Premium-gated cloud backup messaging.
+- [x] Latest Wordbook/navigation smoke tests passed on the `iPhone 17` simulator.
 - [ ] Validate Sign in with Apple against a simulator/device signed into an Apple ID with 2FA enabled.
 - [ ] Validate Firestore backup and restore with a real Premium entitlement in sandbox/TestFlight.
 - [ ] Re-run full XCTest suite and separate any unrelated existing failures from release blockers.

@@ -9,6 +9,14 @@ struct KnotDictionaryView: View {
         case all
         case today
         case last3Days
+        case lastWeek
+        case lastMonth
+    }
+
+    private enum LibraryMode: String, CaseIterable, Equatable, Sendable {
+        case explore
+        case search
+        case all
     }
 
     let vocab: [WordEntry]
@@ -34,6 +42,8 @@ struct KnotDictionaryView: View {
     @State private var showRefreshWordBookConfirm = false
     @State private var selectedDateFilter: DateFilter = .all
     @State private var selectedPartOfSpeech: WordPartOfSpeech?
+    @State private var selectedSectionFilter: String?
+    @State private var selectedMode: LibraryMode = .explore
     @FocusState private var focusedField: InputField?
 
     init(
@@ -75,24 +85,36 @@ struct KnotDictionaryView: View {
         snapshot.sectionedEntries
     }
 
+    private var listItems: [DictionaryListItem] {
+        snapshot.listItems
+    }
+
     private var availableSectionIDs: Set<String> { snapshot.availableSectionIDs }
 
     private var alphabetTokens: [String] { UIHelpers.dictionaryAlphabet + ["#"] }
 
-    private var showsAlphabetIndex: Bool { sectionedEntries.count >= 6 }
+    private var effectiveMode: LibraryMode {
+        if hasSearchText { return .search }
+        if hasActiveWordbookFilters, selectedMode == .explore { return .all }
+        return selectedMode
+    }
+
+    private var showsAlphabetIndex: Bool {
+        effectiveMode == .all && sectionedEntries.count >= 6
+    }
 
     private var contentTrailingInset: CGFloat { showsAlphabetIndex ? 34 : 0 }
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private var isRegularWidth: Bool { horizontalSizeClass == .regular }
-    private var navBarBottomPadding: CGFloat { isRegularWidth ? 72 : 112 }
+    private var navBarBottomPadding: CGFloat { isRegularWidth ? 68 : 100 }
 
     private var hasSearchText: Bool {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var hasActiveWordbookFilters: Bool {
-        hasSearchText || selectedDateFilter != .all || selectedPartOfSpeech != nil
+        hasSearchText || selectedDateFilter != .all || selectedPartOfSpeech != nil || selectedSectionFilter != nil
     }
 
     private var selectedDateFilterLabel: String {
@@ -103,6 +125,10 @@ struct KnotDictionaryView: View {
             return I18n.t(locale, "wordbook_filter_today")
         case .last3Days:
             return I18n.t(locale, "wordbook_filter_last3")
+        case .lastWeek:
+            return I18n.t(locale, "wordbook_filter_last_week")
+        case .lastMonth:
+            return I18n.t(locale, "wordbook_filter_last_month")
         }
     }
 
@@ -111,6 +137,10 @@ struct KnotDictionaryView: View {
             return I18n.t(locale, "wordbook_filter_all_pos")
         }
         return UIHelpers.wordPartOfSpeechLabel(selectedPartOfSpeech, locale: locale)
+    }
+
+    private var selectedSectionFilterLabel: String {
+        selectedSectionFilter ?? I18n.t(locale, "wordbook_filter_all_letters")
     }
 
     private var partOfSpeechCounts: [WordPartOfSpeech: Int] {
@@ -149,6 +179,10 @@ struct KnotDictionaryView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
 
+            modePicker
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
+
             filterControlsRow
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
@@ -162,27 +196,10 @@ struct KnotDictionaryView: View {
                 DictionaryEmptyState(locale: locale, hasSearchText: hasSearchText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.bottom, navBarBottomPadding)
+            } else if effectiveMode == .explore {
+                exploreContent
             } else {
-                ScrollViewReader { proxy in
-                    ZStack(alignment: .trailing) {
-                        ScrollView {
-                            LazyVStack(alignment: .leading, spacing: 10) {
-                                ForEach(sectionedEntries) { section in
-                                    sectionView(section, proxy: proxy)
-                                        .id(section.id)
-                                }
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.trailing, contentTrailingInset)
-                            .padding(.bottom, navBarBottomPadding)
-                        }
-                        .scrollDismissesKeyboard(.interactively)
-
-                        if showsAlphabetIndex {
-                            alphabetIndex(proxy: proxy)
-                        }
-                    }
-                }
+                dictionaryListContent
             }
         }
         .sheet(item: $selectedEntry) { entry in
@@ -256,6 +273,9 @@ struct KnotDictionaryView: View {
             scheduleSnapshotRebuild()
         }
         .onChange(of: selectedPartOfSpeech) { _, _ in
+            scheduleSnapshotRebuild()
+        }
+        .onChange(of: selectedSectionFilter) { _, _ in
             scheduleSnapshotRebuild()
         }
     }
@@ -382,6 +402,67 @@ struct KnotDictionaryView: View {
         .buttonStyle(.plain)
     }
 
+    // MARK: – Library modes
+
+    private var modePicker: some View {
+        HStack(spacing: 6) {
+            ForEach(LibraryMode.allCases, id: \.self) { mode in
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    withAnimation(.spring(response: 0.22, dampingFraction: 0.82)) {
+                        selectedMode = mode
+                    }
+                    if mode == .search {
+                        focusedField = .search
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: modeIcon(mode))
+                            .font(.caption2.weight(.bold))
+                        Text(modeTitle(mode))
+                            .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(effectiveMode == mode ? AppTheme.onAccent : AppTheme.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(effectiveMode == mode ? AppTheme.orangeStrong : AppTheme.cardBackground.opacity(0.92))
+                    )
+                    .overlay(
+                        Capsule(style: .continuous)
+                            .stroke(effectiveMode == mode ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func modeTitle(_ mode: LibraryMode) -> String {
+        switch mode {
+        case .explore:
+            return I18n.t(locale, "wordbook_mode_explore")
+        case .search:
+            return I18n.t(locale, "wordbook_mode_search")
+        case .all:
+            return I18n.t(locale, "wordbook_mode_all")
+        }
+    }
+
+    private func modeIcon(_ mode: LibraryMode) -> String {
+        switch mode {
+        case .explore:
+            return "square.grid.2x2.fill"
+        case .search:
+            return "magnifyingglass"
+        case .all:
+            return "text.justify"
+        }
+    }
+
     // MARK: – Search bar
 
     private var searchBarRow: some View {
@@ -434,6 +515,12 @@ struct KnotDictionaryView: View {
                     Button(I18n.t(locale, "wordbook_filter_last3")) {
                         selectedDateFilter = .last3Days
                     }
+                    Button(I18n.t(locale, "wordbook_filter_last_week")) {
+                        selectedDateFilter = .lastWeek
+                    }
+                    Button(I18n.t(locale, "wordbook_filter_last_month")) {
+                        selectedDateFilter = .lastMonth
+                    }
                 } label: {
                     filterChip(
                         title: I18n.t(locale, "wordbook_filter_date"),
@@ -457,6 +544,31 @@ struct KnotDictionaryView: View {
                         title: I18n.t(locale, "wordbook_filter_pos"),
                         selectedValue: selectedPartOfSpeechLabel,
                         isActive: selectedPartOfSpeech != nil
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Menu {
+                    Button(I18n.t(locale, "wordbook_filter_all_letters")) {
+                        selectedSectionFilter = nil
+                    }
+                    ForEach(Array(snapshot.sectionCounts.keys).sorted { lhs, rhs in
+                        switch (lhs, rhs) {
+                        case ("#", "#"): return false
+                        case ("#", _):   return false
+                        case (_, "#"):   return true
+                        default:         return lhs < rhs
+                        }
+                    }, id: \.self) { sectionID in
+                        Button("\(sectionID) (\(snapshot.sectionCounts[sectionID] ?? 0))") {
+                            selectedSectionFilter = sectionID
+                        }
+                    }
+                } label: {
+                    filterChip(
+                        title: I18n.t(locale, "wordbook_filter_letter"),
+                        selectedValue: selectedSectionFilterLabel,
+                        isActive: selectedSectionFilter != nil
                     )
                 }
                 .buttonStyle(.plain)
@@ -508,6 +620,7 @@ struct KnotDictionaryView: View {
         searchText = ""
         selectedDateFilter = .all
         selectedPartOfSpeech = nil
+        selectedSectionFilter = nil
     }
 
     private func scheduleSnapshotRebuild() {
@@ -521,7 +634,8 @@ struct KnotDictionaryView: View {
             selectedLanguage: selectedLanguage,
             searchText: searchText,
             selectedDateFilter: selectedDateFilter,
-            selectedPartOfSpeech: selectedPartOfSpeech
+            selectedPartOfSpeech: selectedPartOfSpeech,
+            selectedSectionFilter: selectedSectionFilter
         )
 
         snapshotTask = Task {
@@ -539,51 +653,218 @@ struct KnotDictionaryView: View {
         }
     }
 
-    // MARK: – Section
+    // MARK: – Content modes
 
-    @ViewBuilder
-    private func sectionView(_ section: DictionarySection, proxy: ScrollViewProxy) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Section header — letter + rule line + count
-            HStack(spacing: 10) {
-                Text(section.id)
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(AppTheme.orangeStrong)
-                    .frame(width: 22, alignment: .leading)
-                Rectangle()
-                    .fill(AppTheme.textSecondary.opacity(0.14))
-                    .frame(height: 1)
-                Text("\(section.entries.count)")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary.opacity(0.70))
-            }
-            .padding(.bottom, 8)
-            .padding(.top, 4)
-
-            VStack(spacing: 0) {
-                ForEach(Array(section.entries.enumerated()), id: \.element.id) { index, entry in
-                    LexiconRow(
-                        entry: entry,
-                        locale: locale,
-                        onSelect: { selectedEntry = $0 },
-                        onDelete: onDelete
-                    )
-
-                    if index < section.entries.count - 1 {
-                        Divider()
-                            .padding(.leading, 50)
-                            .opacity(0.40)
+    private var dictionaryListContent: some View {
+        ScrollViewReader { proxy in
+            ZStack(alignment: .trailing) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        ForEach(listItems) { item in
+                            switch item {
+                            case let .sectionHeader(section):
+                                sectionHeaderView(section)
+                                    .id(section.id)
+                            case let .entry(entry):
+                                dictionaryRow(entry, showsContext: effectiveMode == .search)
+                            }
+                        }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.trailing, contentTrailingInset)
+                    .padding(.bottom, navBarBottomPadding)
+                }
+                .scrollDismissesKeyboard(.interactively)
+
+                if showsAlphabetIndex {
+                    alphabetIndex(proxy: proxy)
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(AppTheme.cardBackground.opacity(0.92))
+        }
+    }
+
+    private var exploreContent: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                if !snapshot.recentEntries.isEmpty {
+                    exploreShelf(
+                        title: I18n.t(locale, "wordbook_explore_recent"),
+                        subtitle: I18n.t(locale, "wordbook_explore_recent_caption"),
+                        entries: snapshot.recentEntries,
+                        systemImage: "clock.fill"
+                    )
+                }
+
+                if !snapshot.needsReviewEntries.isEmpty {
+                    exploreShelf(
+                        title: I18n.t(locale, "wordbook_explore_review"),
+                        subtitle: I18n.t(locale, "wordbook_explore_review_caption"),
+                        entries: snapshot.needsReviewEntries,
+                        systemImage: "lightbulb.max.fill"
+                    )
+                }
+
+                if !snapshot.availablePartOfSpeechOptions.isEmpty {
+                    grammarShelf
+                }
+
+                alphabetJumpGrid
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, navBarBottomPadding)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func sectionHeaderView(_ section: DictionarySectionHeader) -> some View {
+        HStack(spacing: 10) {
+            Text(section.id)
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundStyle(AppTheme.orangeStrong)
+                .frame(width: 22, alignment: .leading)
+            Rectangle()
+                .fill(AppTheme.textSecondary.opacity(0.14))
+                .frame(height: 1)
+            Text("\(section.count)")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary.opacity(0.70))
+        }
+        .padding(.top, 7)
+        .padding(.bottom, 2)
+    }
+
+    private func dictionaryRow(_ entry: WordEntry, showsContext: Bool) -> some View {
+        LexiconRow(
+            entry: entry,
+            locale: locale,
+            showsContext: showsContext,
+            onSelect: { selectedEntry = $0 },
+            onDelete: onDelete
+        )
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(AppTheme.cardBackground.opacity(0.92))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(AppTheme.cardBorder, lineWidth: 1)
+        )
+    }
+
+    private func exploreShelf(title: String, subtitle: String, entries: [WordEntry], systemImage: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            exploreSectionTitle(title: title, subtitle: subtitle, systemImage: systemImage)
+
+            VStack(spacing: 8) {
+                ForEach(entries) { entry in
+                    dictionaryRow(entry, showsContext: true)
+                }
+            }
+        }
+    }
+
+    private func exploreSectionTitle(title: String, subtitle: String, systemImage: String) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(AppTheme.orangeStrong)
+                .frame(width: 26, height: 26)
+                .background(
+                    Circle()
+                        .fill(AppTheme.orange.opacity(0.12))
+                )
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var grammarShelf: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            exploreSectionTitle(
+                title: I18n.t(locale, "wordbook_explore_grammar"),
+                subtitle: I18n.t(locale, "wordbook_explore_grammar_caption"),
+                systemImage: "tag.fill"
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(AppTheme.cardBorder, lineWidth: 1)
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 8)], spacing: 8) {
+                ForEach(snapshot.availablePartOfSpeechOptions, id: \.self) { pos in
+                    Button {
+                        selectedPartOfSpeech = pos
+                        selectedMode = .all
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(UIHelpers.wordPartOfSpeechLabel(pos, locale: locale))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.78)
+                            Text(I18n.t(locale, "wordbook_count_short", ["count": snapshot.partOfSpeechCounts[pos] ?? 0]))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 9)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(AppTheme.cardBackground.opacity(0.92))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(AppTheme.cardBorder, lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var alphabetJumpGrid: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            exploreSectionTitle(
+                title: I18n.t(locale, "wordbook_explore_alphabet"),
+                subtitle: I18n.t(locale, "wordbook_explore_alphabet_caption"),
+                systemImage: "textformat"
             )
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
+                ForEach(alphabetTokens, id: \.self) { letter in
+                    let count = snapshot.sectionCounts[letter] ?? 0
+                    Button {
+                        guard count > 0 else { return }
+                        selectedSectionFilter = letter
+                        selectedMode = .all
+                    } label: {
+                        VStack(spacing: 1) {
+                            Text(letter)
+                                .font(.caption.weight(.bold))
+                            Text("\(count)")
+                                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                        }
+                        .foregroundStyle(count > 0 ? AppTheme.textPrimary : AppTheme.textSecondary.opacity(0.35))
+                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(count > 0 ? AppTheme.cardBackground.opacity(0.92) : AppTheme.cardBackground.opacity(0.42))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(AppTheme.cardBorder.opacity(count > 0 ? 1 : 0.45), lineWidth: 1)
+                        )
+                    }
+                    .disabled(count == 0)
+                    .buttonStyle(.plain)
+                }
+            }
         }
     }
 
@@ -635,7 +916,7 @@ struct KnotDictionaryView: View {
                 .frame(width: 44, height: railHeight)
             }
             .padding(.trailing, 2)
-            .padding(.bottom, isRegularWidth ? 56 : 94)
+            .padding(.bottom, isRegularWidth ? 52 : 82)
             .animation(.easeInOut(duration: 0.14), value: highlightedSectionID)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
@@ -724,6 +1005,7 @@ private extension KnotDictionaryView {
         let searchText: String
         let selectedDateFilter: DateFilter
         let selectedPartOfSpeech: WordPartOfSpeech?
+        let selectedSectionFilter: String?
     }
 
     private struct DictionarySnapshot: Sendable {
@@ -732,13 +1014,17 @@ private extension KnotDictionaryView {
         var languageCounts: [String: Int]
         var filteredEntries: [WordEntry]
         var sectionedEntries: [DictionarySection]
+        var listItems: [DictionaryListItem]
         var availableSectionIDs: Set<String>
+        var sectionCounts: [String: Int]
         var partOfSpeechCounts: [WordPartOfSpeech: Int]
         var availablePartOfSpeechOptions: [WordPartOfSpeech]
+        var recentEntries: [WordEntry]
+        var needsReviewEntries: [WordEntry]
         var filteredCount: Int
 
         var isEmpty: Bool {
-            languageOptions.isEmpty && filteredEntries.isEmpty && sectionedEntries.isEmpty
+            languageOptions.isEmpty && filteredEntries.isEmpty && sectionedEntries.isEmpty && recentEntries.isEmpty
         }
 
         static let empty = DictionarySnapshot(
@@ -747,9 +1033,13 @@ private extension KnotDictionaryView {
             languageCounts: [:],
             filteredEntries: [],
             sectionedEntries: [],
+            listItems: [],
             availableSectionIDs: [],
+            sectionCounts: [:],
             partOfSpeechCounts: [:],
             availablePartOfSpeechOptions: [],
+            recentEntries: [],
+            needsReviewEntries: [],
             filteredCount: 0
         )
 
@@ -769,14 +1059,19 @@ private extension KnotDictionaryView {
                 selectedLanguage: selectedLanguage
             )
             let availablePartOfSpeechOptions = WordPartOfSpeech.allCases.filter { (partOfSpeechCounts[$0] ?? 0) > 0 }
+            let baseEntries = baseEntries(from: request.vocab, selectedLanguage: selectedLanguage)
+            let allSections = sectionedEntries(from: alphaSortedEntries(baseEntries))
+            let sectionCounts = Dictionary(uniqueKeysWithValues: allSections.map { ($0.id, $0.entries.count) })
             let filteredEntries = filteredEntries(
                 from: request.vocab,
                 selectedLanguage: selectedLanguage,
                 searchText: request.searchText,
                 selectedDateFilter: request.selectedDateFilter,
-                selectedPartOfSpeech: request.selectedPartOfSpeech
+                selectedPartOfSpeech: request.selectedPartOfSpeech,
+                selectedSectionFilter: request.selectedSectionFilter
             )
             let sectionedEntries = sectionedEntries(from: filteredEntries)
+            let listItems = listItems(from: sectionedEntries)
 
             return DictionarySnapshot(
                 selectedLanguage: selectedLanguage,
@@ -784,9 +1079,13 @@ private extension KnotDictionaryView {
                 languageCounts: languageCounts,
                 filteredEntries: filteredEntries,
                 sectionedEntries: sectionedEntries,
+                listItems: listItems,
                 availableSectionIDs: Set(sectionedEntries.map(\.id)),
+                sectionCounts: sectionCounts,
                 partOfSpeechCounts: partOfSpeechCounts,
                 availablePartOfSpeechOptions: availablePartOfSpeechOptions,
+                recentEntries: Array(baseEntries.sorted { $0.createdAt > $1.createdAt }.prefix(5)),
+                needsReviewEntries: Array(needsReviewEntries(from: baseEntries).prefix(5)),
                 filteredCount: filteredEntries.count
             )
         }
@@ -824,34 +1123,48 @@ private extension KnotDictionaryView {
             return counts
         }
 
+        private static func baseEntries(from vocab: [WordEntry], selectedLanguage: String) -> [WordEntry] {
+            vocab.filter { entry in
+                selectedLanguage.isEmpty || entry.language == selectedLanguage
+            }
+        }
+
+        private static func alphaSortedEntries(_ entries: [WordEntry]) -> [WordEntry] {
+            entries.sorted { lhs, rhs in
+                let lhsKey = UIHelpers.dictionarySortKey(lhs)
+                let rhsKey = UIHelpers.dictionarySortKey(rhs)
+                let wordOrder = lhsKey.localizedCaseInsensitiveCompare(rhsKey)
+                if wordOrder != .orderedSame { return wordOrder == .orderedAscending }
+                let translationOrder = lhs.translation.localizedCaseInsensitiveCompare(rhs.translation)
+                if translationOrder != .orderedSame { return translationOrder == .orderedAscending }
+                return lhs.createdAt > rhs.createdAt
+            }
+        }
+
         private static func filteredEntries(
             from vocab: [WordEntry],
             selectedLanguage: String,
             searchText: String,
             selectedDateFilter: DateFilter,
-            selectedPartOfSpeech: WordPartOfSpeech?
+            selectedPartOfSpeech: WordPartOfSpeech?,
+            selectedSectionFilter: String?
         ) -> [WordEntry] {
             let normalizedQuery = UIHelpers.normalizedFirstLetterQuery(searchText)
             let dateRange = selectedDateRangeMs(for: selectedDateFilter)
-            return vocab
+            return alphaSortedEntries(vocab
                 .filter { entry in
                     if !selectedLanguage.isEmpty, entry.language != selectedLanguage { return false }
                     if let dateRange, !dateRange.contains(entry.createdAt) { return false }
                     if let selectedPartOfSpeech, entry.effectiveGrammar?.partOfSpeech != selectedPartOfSpeech { return false }
+                    if let selectedSectionFilter,
+                       UIHelpers.dictionarySectionTitle(for: UIHelpers.dictionarySortKey(entry)) != selectedSectionFilter {
+                        return false
+                    }
                     return UIHelpers.matchesFirstLetterQuery(
                         normalizedQuery: normalizedQuery,
                         fields: [entry.word, UIHelpers.displayWord(entry), entry.translation, entry.context ?? "", entry.sampleUsage ?? ""]
                     )
-                }
-                .sorted { lhs, rhs in
-                    let lhsKey = UIHelpers.dictionarySortKey(lhs)
-                    let rhsKey = UIHelpers.dictionarySortKey(rhs)
-                    let wordOrder = lhsKey.localizedCaseInsensitiveCompare(rhsKey)
-                    if wordOrder != .orderedSame { return wordOrder == .orderedAscending }
-                    let translationOrder = lhs.translation.localizedCaseInsensitiveCompare(rhs.translation)
-                    if translationOrder != .orderedSame { return translationOrder == .orderedAscending }
-                    return lhs.createdAt > rhs.createdAt
-                }
+                })
         }
 
         private static func sectionedEntries(from filteredEntries: [WordEntry]) -> [DictionarySection] {
@@ -869,6 +1182,23 @@ private extension KnotDictionaryView {
             .map { key in DictionarySection(id: key, entries: grouped[key] ?? []) }
         }
 
+        private static func listItems(from sections: [DictionarySection]) -> [DictionaryListItem] {
+            sections.flatMap { section -> [DictionaryListItem] in
+                [.sectionHeader(DictionarySectionHeader(id: section.id, count: section.entries.count))]
+                    + section.entries.map(DictionaryListItem.entry)
+            }
+        }
+
+        private static func needsReviewEntries(from entries: [WordEntry]) -> [WordEntry] {
+            entries
+                .filter { entry in
+                    let hasExample = !(entry.sampleUsage ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        || !(entry.aiExpansion?.exampleSentence ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    return !hasExample || entry.effectiveGrammar?.hasContent != true
+                }
+                .sorted { $0.createdAt < $1.createdAt }
+        }
+
         private static func selectedDateRangeMs(for filter: DateFilter) -> Range<Int64>? {
             let calendar = Calendar.current
             let todayStart = calendar.startOfDay(for: Date())
@@ -881,6 +1211,10 @@ private extension KnotDictionaryView {
                 start = todayStart
             case .last3Days:
                 start = calendar.date(byAdding: .day, value: -2, to: todayStart) ?? todayStart.addingTimeInterval(-172_800)
+            case .lastWeek:
+                start = calendar.date(byAdding: .day, value: -6, to: todayStart) ?? todayStart.addingTimeInterval(-518_400)
+            case .lastMonth:
+                start = calendar.date(byAdding: .day, value: -29, to: todayStart) ?? todayStart.addingTimeInterval(-2_505_600)
             }
 
             let end = calendar.date(byAdding: .day, value: 1, to: todayStart) ?? todayStart.addingTimeInterval(86_400)
@@ -897,11 +1231,31 @@ private struct DictionarySection: Identifiable, Sendable {
     let entries: [WordEntry]
 }
 
+private struct DictionarySectionHeader: Identifiable, Sendable {
+    let id: String
+    let count: Int
+}
+
+private enum DictionaryListItem: Identifiable, Sendable {
+    case sectionHeader(DictionarySectionHeader)
+    case entry(WordEntry)
+
+    var id: String {
+        switch self {
+        case let .sectionHeader(section):
+            return "section-\(section.id)"
+        case let .entry(entry):
+            return "entry-\(entry.id)"
+        }
+    }
+}
+
 // MARK: – Row
 
 private struct LexiconRow: View {
     let entry: WordEntry
     let locale: AppLocale
+    var showsContext: Bool = true
     let onSelect: (WordEntry) -> Void
     let onDelete: (String) -> Void
 
@@ -928,7 +1282,7 @@ private struct LexiconRow: View {
     }
 
     private var contextSnippet: String? {
-        guard let ctx = entry.context, !ctx.isEmpty else { return nil }
+        guard showsContext, let ctx = entry.context, !ctx.isEmpty else { return nil }
         let trimmed = ctx.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         if trimmed.count > 40 {
