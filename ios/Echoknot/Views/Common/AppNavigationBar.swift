@@ -18,12 +18,14 @@ struct AppNavigationBar: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var impactGenerator = UIImpactFeedbackGenerator(style: .light)
-    @Namespace private var selectionNamespace
 
     private var isRegularWidth: Bool { horizontalSizeClass == .regular }
-    private var islandCornerRadius: CGFloat { 30 }
+    private var islandCornerRadius: CGFloat { 32 }
     private var selectedCornerRadius: CGFloat { 24 }
     private var navAccent: Color { AppTheme.posColor(for: .noun) }
+    private var islandGlassTint: Color {
+        Color.white.opacity(colorScheme == .dark ? 0.010 : 0.018)
+    }
 
     private var items: [NavItem] {
         [
@@ -41,37 +43,34 @@ struct AppNavigationBar: View {
             navigationIsland
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: isRegularWidth ? 398 : .infinity)
-        .padding(.horizontal, isRegularWidth ? 0 : 14)
-        .padding(.bottom, isRegularWidth ? 8 : 2)
+        .frame(maxWidth: isRegularWidth ? 398 : 374)
+        .padding(.horizontal, isRegularWidth ? 0 : 10)
+        .padding(.bottom, isRegularWidth ? 6 : 0)
         .onAppear { impactGenerator.prepare() }
     }
 
     @ViewBuilder
     private var navigationIsland: some View {
         if #available(iOS 26.0, *), !reduceTransparency {
-            GlassEffectContainer(spacing: 8) {
-                navItemsRow
-                    .padding(5)
-                    .glassEffect(
-                        .regular.tint(Color.white.opacity(colorScheme == .dark ? 0.06 : 0.14)).interactive(),
-                        in: .rect(cornerRadius: islandCornerRadius)
-                    )
-                    .overlay(islandStroke)
-                    .shadow(color: AppTheme.glassShadow.opacity(colorScheme == .dark ? 0.30 : 0.16), radius: 16, x: 0, y: 8)
-            }
+            navItemsRow
+                .padding(5)
+                .background { translucentIslandBase }
+                .overlay(islandTintOverlay)
+                .clipShape(RoundedRectangle(cornerRadius: islandCornerRadius, style: .continuous))
+                .glassEffect(
+                    .regular.tint(islandGlassTint),
+                    in: .rect(cornerRadius: islandCornerRadius)
+                )
+                .overlay(islandStroke)
+                .shadow(color: AppTheme.glassShadow.opacity(colorScheme == .dark ? 0.25 : 0.13), radius: 18, x: 0, y: 8)
         } else {
             navItemsRow
                 .padding(5)
-                .background { fallbackIslandFill }
-                .overlay(
-                    RoundedRectangle(cornerRadius: islandCornerRadius, style: .continuous)
-                        .fill(Color.white.opacity(colorScheme == .dark ? 0.03 : 0.10))
-                        .allowsHitTesting(false)
-                )
+                .background { translucentIslandBase }
+                .overlay(islandTintOverlay)
                 .clipShape(RoundedRectangle(cornerRadius: islandCornerRadius, style: .continuous))
                 .overlay(islandStroke)
-                .shadow(color: AppTheme.glassShadow.opacity(colorScheme == .dark ? 0.34 : 0.18), radius: 16, x: 0, y: 8)
+                .shadow(color: AppTheme.glassShadow.opacity(colorScheme == .dark ? 0.30 : 0.15), radius: 18, x: 0, y: 8)
         }
     }
 
@@ -101,14 +100,33 @@ struct AppNavigationBar: View {
     }
 
     @ViewBuilder
-    private var fallbackIslandFill: some View {
+    private var translucentIslandBase: some View {
         if reduceTransparency {
             RoundedRectangle(cornerRadius: islandCornerRadius, style: .continuous)
-                .fill(AppTheme.pageBackground.opacity(0.94))
+                .fill(AppTheme.pageBackground.opacity(0.88))
+        } else if #available(iOS 26.0, *) {
+            RoundedRectangle(cornerRadius: islandCornerRadius, style: .continuous)
+                .fill(Color.white.opacity(colorScheme == .dark ? 0.020 : 0.045))
         } else {
             RoundedRectangle(cornerRadius: islandCornerRadius, style: .continuous)
                 .fill(.ultraThinMaterial)
         }
+    }
+
+    private var islandTintOverlay: some View {
+        RoundedRectangle(cornerRadius: islandCornerRadius, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(colorScheme == .dark ? 0.035 : 0.115),
+                        Color.white.opacity(colorScheme == .dark ? 0.006 : 0.018)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .blendMode(.plusLighter)
+            .allowsHitTesting(false)
     }
 
     @ViewBuilder
@@ -178,43 +196,46 @@ struct AppNavigationBar: View {
     @ViewBuilder
     private func selectedLens(isActive: Bool) -> some View {
         if isActive {
-            if #available(iOS 26.0, *), !reduceTransparency {
-                RoundedRectangle(cornerRadius: selectedCornerRadius, style: .continuous)
-                    .fill(Color.clear)
-                    .matchedGeometryEffect(id: "selected-nav-lens", in: selectionNamespace)
-                    .glassEffect(
-                        .regular.tint(navAccent.opacity(colorScheme == .dark ? 0.14 : 0.11)).interactive(),
-                        in: .rect(cornerRadius: selectedCornerRadius)
-                    )
-                    .shadow(color: navAccent.opacity(colorScheme == .dark ? 0.10 : 0.12), radius: 10, x: 0, y: 4)
-            } else {
-                fallbackSelectedLens
-            }
+            selectedTelegramLens
         }
     }
 
-    private var fallbackSelectedLens: some View {
-        fallbackSelectedLensFill
-            .matchedGeometryEffect(id: "selected-nav-lens", in: selectionNamespace)
+    private var selectedTelegramLens: some View {
+        selectedLensFill
             .overlay(
                 RoundedRectangle(cornerRadius: selectedCornerRadius, style: .continuous)
-                    .fill(navAccent.opacity(colorScheme == .dark ? 0.12 : 0.08))
+                    .fill(navAccent.opacity(colorScheme == .dark ? 0.050 : 0.035))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: selectedCornerRadius, style: .continuous)
-                    .stroke(Color.white.opacity(colorScheme == .dark ? 0.14 : 0.48), lineWidth: 1)
+                    .stroke(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(colorScheme == .dark ? 0.15 : 0.48),
+                                Color.white.opacity(colorScheme == .dark ? 0.035 : 0.12)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.9
+                    )
             )
-            .shadow(color: AppTheme.glassShadow.opacity(colorScheme == .dark ? 0.22 : 0.12), radius: 9, x: 0, y: 4)
+            .shadow(color: AppTheme.glassShadow.opacity(colorScheme == .dark ? 0.14 : 0.075), radius: 8, x: 0, y: 3)
+            .allowsHitTesting(false)
     }
 
     @ViewBuilder
-    private var fallbackSelectedLensFill: some View {
+    private var selectedLensFill: some View {
         if reduceTransparency {
             RoundedRectangle(cornerRadius: selectedCornerRadius, style: .continuous)
-                .fill(navAccent.opacity(0.13))
+                .fill(navAccent.opacity(0.12))
         } else {
             RoundedRectangle(cornerRadius: selectedCornerRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
+                .fill(.thinMaterial)
+                .overlay(
+                    RoundedRectangle(cornerRadius: selectedCornerRadius, style: .continuous)
+                        .fill(Color.white.opacity(colorScheme == .dark ? 0.020 : 0.105))
+                )
         }
     }
 }

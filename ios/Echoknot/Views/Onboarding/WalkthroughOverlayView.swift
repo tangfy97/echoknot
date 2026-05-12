@@ -79,7 +79,7 @@ struct WalkthroughOverlayView: View {
                 body: I18n.t(locale, "walkthrough_body_3"),
                 isLanguageStep: false,
                 isProficiencyStep: false,
-                route: .dashboard
+                route: .dictionary
             ),
             StepItem(
                 title: I18n.t(locale, "walkthrough_title_4"),

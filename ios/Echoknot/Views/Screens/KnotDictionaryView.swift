@@ -179,11 +179,7 @@ struct KnotDictionaryView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
 
-            modePicker
-                .padding(.horizontal, 16)
-                .padding(.bottom, 10)
-
-            filterControlsRow
+            wordbookControlsPanel
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
 
@@ -404,8 +400,24 @@ struct KnotDictionaryView: View {
 
     // MARK: – Library modes
 
+    private var wordbookControlsPanel: some View {
+        VStack(spacing: 8) {
+            modePicker
+            filterControlsRow
+        }
+        .padding(8)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(AppTheme.cardBackground.opacity(0.76))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(AppTheme.cardBorder.opacity(0.82), lineWidth: 1)
+        )
+    }
+
     private var modePicker: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             ForEach(LibraryMode.allCases, id: \.self) { mode in
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -416,29 +428,29 @@ struct KnotDictionaryView: View {
                         focusedField = .search
                     }
                 } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: modeIcon(mode))
-                            .font(.caption2.weight(.bold))
-                        Text(modeTitle(mode))
-                            .font(.caption.weight(.bold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .foregroundStyle(effectiveMode == mode ? AppTheme.onAccent : AppTheme.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    Text(modeTitle(mode))
+                        .font(.caption.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                        .foregroundStyle(effectiveMode == mode ? AppTheme.onAccent : AppTheme.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 34)
                     .background(
                         Capsule(style: .continuous)
-                            .fill(effectiveMode == mode ? AppTheme.orangeStrong : AppTheme.cardBackground.opacity(0.92))
-                    )
-                    .overlay(
-                        Capsule(style: .continuous)
-                            .stroke(effectiveMode == mode ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
+                            .fill(effectiveMode == mode ? AppTheme.orangeStrong : Color.clear)
                     )
                 }
                 .buttonStyle(.plain)
             }
         }
+        .padding(4)
+        .background(
+            Capsule(style: .continuous)
+                .fill(AppTheme.cardL3.opacity(0.34))
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .stroke(AppTheme.glassStrokeSoft, lineWidth: 1)
+        )
     }
 
     private func modeTitle(_ mode: LibraryMode) -> String {
@@ -449,17 +461,6 @@ struct KnotDictionaryView: View {
             return I18n.t(locale, "wordbook_mode_search")
         case .all:
             return I18n.t(locale, "wordbook_mode_all")
-        }
-    }
-
-    private func modeIcon(_ mode: LibraryMode) -> String {
-        switch mode {
-        case .explore:
-            return "square.grid.2x2.fill"
-        case .search:
-            return "magnifyingglass"
-        case .all:
-            return "text.justify"
         }
     }
 
@@ -503,116 +504,120 @@ struct KnotDictionaryView: View {
     // MARK: – Filters
 
     private var filterControlsRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                Menu {
-                    Button(I18n.t(locale, "wordbook_filter_all_dates")) {
-                        selectedDateFilter = .all
+        HStack(spacing: 6) {
+            Menu {
+                Button(I18n.t(locale, "wordbook_filter_all_dates")) {
+                    selectedDateFilter = .all
+                }
+                Button(I18n.t(locale, "wordbook_filter_today")) {
+                    selectedDateFilter = .today
+                }
+                Button(I18n.t(locale, "wordbook_filter_last3")) {
+                    selectedDateFilter = .last3Days
+                }
+                Button(I18n.t(locale, "wordbook_filter_last_week")) {
+                    selectedDateFilter = .lastWeek
+                }
+                Button(I18n.t(locale, "wordbook_filter_last_month")) {
+                    selectedDateFilter = .lastMonth
+                }
+            } label: {
+                filterChip(
+                    title: I18n.t(locale, "wordbook_filter_date"),
+                    selectedValue: selectedDateFilterLabel,
+                    isActive: selectedDateFilter != .all
+                )
+            }
+            .buttonStyle(.plain)
+
+            Menu {
+                Button(I18n.t(locale, "wordbook_filter_all_pos")) {
+                    selectedPartOfSpeech = nil
+                }
+                ForEach(availablePartOfSpeechOptions, id: \.self) { pos in
+                    Button("\(UIHelpers.wordPartOfSpeechLabel(pos, locale: locale)) (\(partOfSpeechCounts[pos] ?? 0))") {
+                        selectedPartOfSpeech = pos
                     }
-                    Button(I18n.t(locale, "wordbook_filter_today")) {
-                        selectedDateFilter = .today
+                }
+            } label: {
+                filterChip(
+                    title: I18n.t(locale, "wordbook_filter_pos"),
+                    selectedValue: selectedPartOfSpeechLabel,
+                    isActive: selectedPartOfSpeech != nil
+                )
+            }
+            .buttonStyle(.plain)
+
+            Menu {
+                Button(I18n.t(locale, "wordbook_filter_all_letters")) {
+                    selectedSectionFilter = nil
+                }
+                ForEach(Array(snapshot.sectionCounts.keys).sorted { lhs, rhs in
+                    switch (lhs, rhs) {
+                    case ("#", "#"): return false
+                    case ("#", _):   return false
+                    case (_, "#"):   return true
+                    default:         return lhs < rhs
                     }
-                    Button(I18n.t(locale, "wordbook_filter_last3")) {
-                        selectedDateFilter = .last3Days
+                }, id: \.self) { sectionID in
+                    Button("\(sectionID) (\(snapshot.sectionCounts[sectionID] ?? 0))") {
+                        selectedSectionFilter = sectionID
                     }
-                    Button(I18n.t(locale, "wordbook_filter_last_week")) {
-                        selectedDateFilter = .lastWeek
-                    }
-                    Button(I18n.t(locale, "wordbook_filter_last_month")) {
-                        selectedDateFilter = .lastMonth
-                    }
+                }
+            } label: {
+                filterChip(
+                    title: I18n.t(locale, "wordbook_filter_letter"),
+                    selectedValue: selectedSectionFilterLabel,
+                    isActive: selectedSectionFilter != nil
+                )
+            }
+            .buttonStyle(.plain)
+
+            if hasActiveWordbookFilters {
+                Button {
+                    clearWordbookFilters()
                 } label: {
-                    filterChip(
-                        title: I18n.t(locale, "wordbook_filter_date"),
-                        selectedValue: selectedDateFilterLabel,
-                        isActive: selectedDateFilter != .all
-                    )
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .frame(width: 34, height: 44)
+                        .liquidPill(cornerRadius: 12)
                 }
                 .buttonStyle(.plain)
-
-                Menu {
-                    Button(I18n.t(locale, "wordbook_filter_all_pos")) {
-                        selectedPartOfSpeech = nil
-                    }
-                    ForEach(availablePartOfSpeechOptions, id: \.self) { pos in
-                        Button("\(UIHelpers.wordPartOfSpeechLabel(pos, locale: locale)) (\(partOfSpeechCounts[pos] ?? 0))") {
-                            selectedPartOfSpeech = pos
-                        }
-                    }
-                } label: {
-                    filterChip(
-                        title: I18n.t(locale, "wordbook_filter_pos"),
-                        selectedValue: selectedPartOfSpeechLabel,
-                        isActive: selectedPartOfSpeech != nil
-                    )
-                }
-                .buttonStyle(.plain)
-
-                Menu {
-                    Button(I18n.t(locale, "wordbook_filter_all_letters")) {
-                        selectedSectionFilter = nil
-                    }
-                    ForEach(Array(snapshot.sectionCounts.keys).sorted { lhs, rhs in
-                        switch (lhs, rhs) {
-                        case ("#", "#"): return false
-                        case ("#", _):   return false
-                        case (_, "#"):   return true
-                        default:         return lhs < rhs
-                        }
-                    }, id: \.self) { sectionID in
-                        Button("\(sectionID) (\(snapshot.sectionCounts[sectionID] ?? 0))") {
-                            selectedSectionFilter = sectionID
-                        }
-                    }
-                } label: {
-                    filterChip(
-                        title: I18n.t(locale, "wordbook_filter_letter"),
-                        selectedValue: selectedSectionFilterLabel,
-                        isActive: selectedSectionFilter != nil
-                    )
-                }
-                .buttonStyle(.plain)
-
-                if hasActiveWordbookFilters {
-                    Button {
-                        clearWordbookFilters()
-                    } label: {
-                        Label(I18n.t(locale, "wordbook_clear_filters"), systemImage: "xmark")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .liquidPill(cornerRadius: 10)
-                    }
-                    .buttonStyle(.plain)
-                }
+                .accessibilityLabel(I18n.t(locale, "wordbook_clear_filters"))
             }
         }
     }
 
     private func filterChip(title: String, selectedValue: String, isActive: Bool) -> some View {
-        HStack(spacing: 6) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(isActive ? AppTheme.onAccent.opacity(0.78) : AppTheme.textSecondary)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Text(title)
+                    .font(.system(size: 9, weight: .bold))
+                    .textCase(.uppercase)
+                    .foregroundStyle(isActive ? AppTheme.orangeStrong : AppTheme.textSecondary)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(isActive ? AppTheme.orangeStrong.opacity(0.72) : AppTheme.textSecondary.opacity(0.78))
+            }
+
             Text(selectedValue)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(isActive ? AppTheme.onAccent : AppTheme.textPrimary)
+                .foregroundStyle(AppTheme.textPrimary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.82)
-            Image(systemName: "chevron.down")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(isActive ? AppTheme.onAccent.opacity(0.72) : AppTheme.textSecondary)
+                .minimumScaleFactor(0.70)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .background(
-            Capsule(style: .continuous)
-                .fill(isActive ? AppTheme.orangeStrong : AppTheme.cardBackground.opacity(0.92))
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(isActive ? AppTheme.orange.opacity(0.16) : AppTheme.cardBackground.opacity(0.82))
         )
         .overlay(
-            Capsule(style: .continuous)
-                .stroke(isActive ? AppTheme.glassStrokeInner : AppTheme.cardBorder, lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(isActive ? AppTheme.orange.opacity(0.42) : AppTheme.cardBorder, lineWidth: 1)
         )
     }
 
