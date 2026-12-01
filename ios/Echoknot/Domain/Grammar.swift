@@ -197,6 +197,36 @@ struct WordGrammarInfo: Codable, Equatable, Sendable {
             || !notes.isEmpty
     }
 
+    /// More than the part of speech and article: forms, notes or a usage hint.
+    var hasDetail: Bool {
+        var basic = self
+        basic.partOfSpeech = nil
+        basic.article = ""
+        return basic.hasContent
+    }
+
+    /// This grammar with its empty fields taken from `other`. What's already here stays.
+    func filledIn(from other: WordGrammarInfo) -> WordGrammarInfo {
+        func pick(_ mine: String, _ theirs: String) -> String {
+            mine.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? theirs : mine
+        }
+        var merged = self
+        merged.partOfSpeech = partOfSpeech ?? other.partOfSpeech
+        merged.article = pick(article, other.article)
+        merged.headlineInfo = pick(headlineInfo, other.headlineInfo)
+        merged.briefHint = pick(briefHint, other.briefHint)
+        merged.pluralForm = pick(pluralForm, other.pluralForm)
+        merged.diminutiveForm = pick(diminutiveForm, other.diminutiveForm)
+        merged.presentForm = pick(presentForm, other.presentForm)
+        merged.pastForm = pick(pastForm, other.pastForm)
+        merged.pastParticiple = pick(pastParticiple, other.pastParticiple)
+        merged.comparativeForm = pick(comparativeForm, other.comparativeForm)
+        merged.superlativeForm = pick(superlativeForm, other.superlativeForm)
+        if paradigm.isEmpty { merged.paradigm = other.paradigm }
+        if notes.isEmpty { merged.notes = other.notes }
+        return merged
+    }
+
     func value(for field: WordGrammarField) -> String {
         switch field {
         case .plural:

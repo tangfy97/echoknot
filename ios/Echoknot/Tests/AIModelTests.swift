@@ -18,7 +18,7 @@ final class AIModelTests: XCTestCase {
 
     private func makeModel(
         library: LibraryStore,
-        enrich: @escaping @Sendable (String, LearningLanguage, LearnerLocale, ProficiencyLevel) async throws -> (EnrichResult, AIQuotaStatus?) = { _, _, _, _ in
+        enrich: @escaping @Sendable (String, LearningLanguage, LearnerLocale, ProficiencyLevel, AIDetail) async throws -> (EnrichResult, AIQuotaStatus?) = { _, _, _, _, _ in
             (EnrichResult(translation: "bicycle", sampleUsage: "Ik fiets."), AIModelTests.quota(fills: 1))
         },
         echo: @escaping @Sendable ([String], LearningLanguage, LearnerLocale, ProficiencyLevel, Int) async throws -> (EchoResult, AIQuotaStatus?) = { _, _, _, _, _ in
@@ -34,7 +34,7 @@ final class AIModelTests: XCTestCase {
 
     func testNothingIsSentWithoutConsent() async {
         let library = makeLibrary()
-        let model = makeModel(library: library, enrich: { _, _, _, _ in
+        let model = makeModel(library: library, enrich: { _, _, _, _, _ in
             XCTFail("must not call the server")
             throw AIRequestError.unavailable
         })
@@ -71,7 +71,7 @@ final class AIModelTests: XCTestCase {
     func testQuotaErrorKeepsTheServersNumbers() async {
         let library = makeLibrary()
         library.updatePreferences { $0.aiConsent = .granted }
-        let model = makeModel(library: library, enrich: { _, _, _, _ in
+        let model = makeModel(library: library, enrich: { _, _, _, _, _ in
             throw AIRequestError.quotaExceeded(AIModelTests.quota(fills: 30))
         })
 

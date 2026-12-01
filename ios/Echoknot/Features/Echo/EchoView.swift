@@ -49,7 +49,8 @@ struct EchoView: View {
                     list
                 }
             }
-            .navigationTitle("Echo")
+            // The tab bar names the screen; no title here.
+            .toolbar(.hidden, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Echo.ID.self) { id in
                 EchoDetailView(echoID: id)

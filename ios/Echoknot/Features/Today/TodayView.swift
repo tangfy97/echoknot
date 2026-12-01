@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// Home: the day's saying, a field to capture a word, the knot of the day, and recent knots.
+/// Home: the day's saying and the streak, one field to look up or add a word, today's new words,
+/// and the knot of the day.
 struct TodayView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AIModel.self) private var ai
+    @State private var path: [String] = []
+    @State private var query = ""
 
     private var streak: Int { Streak.days(for: library.knots) }
 
@@ -19,21 +22,33 @@ struct TodayView: View {
         return candidates[day % candidates.count]
     }
 
-    private var recent: [Knot] {
-        Array(library.knots.filter { $0.id != knotOfTheDay?.id }.prefix(5))
+    /// Words saved today, newest first: the capture's confirmation. Wordbook keeps the rest.
+    private var savedToday: [Knot] {
+        library.knots.filter { Calendar.current.isDateInToday($0.createdAt) && $0.id != knotOfTheDay?.id }
     }
 
     var body: some View {
-        NavigationStack {
-            GeometryReader { geometry in
-                ScrollView {
-                    VStack(spacing: 28) {
-                        DailySaying(language: library.preferences.learningLanguage)
-                            .padding(.top, 12)
-                            .padding(.bottom, 4)
-                        QuickCaptureField()
+        NavigationStack(path: $path) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    TodayHeader(language: library.preferences.learningLanguage, streak: streak)
+                    WordEntryField(word: $query, open: { path.append($0) })
+                    // While a word is being typed, its matches are the whole page.
+                    if query.isEmpty {
+                        if !savedToday.isEmpty {
+                            FlowLayout(spacing: 8) {
+                                ForEach(savedToday) { knot in
+                                    NavigationLink(value: knot.id) {
+                                        TodayWordChip(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
                         if let knot = knotOfTheDay {
-                            group("Knot of the day") {
+                            VStack(alignment: .leading, spacing: 8) {
+                                GroupTitle("Knot of the day")
+                                    .padding(.leading, Metrics.margin)
                                 NavigationLink(value: knot.id) {
                                     KnotCard(knot: knot)
                                         .padding(Metrics.margin)
@@ -44,63 +59,23 @@ struct TodayView: View {
                                 .contentGroup()
                             }
                         }
-                        if !recent.isEmpty {
-                            group("Recent") {
-                                VStack(spacing: 0) {
-                                    ForEach(Array(recent.enumerated()), id: \.element.id) { index, knot in
-                                        // New knots slide in at the top.
-                                        if index > 0 {
-                                            Divider().overlay(Color.hairline).padding(.leading, Metrics.margin)
-                                        }
-                                        NavigationLink(value: knot.id) {
-                                            KnotRow(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id), showsChevron: true)
-                                                .padding(.horizontal, Metrics.margin)
-                                                .padding(.vertical, 12)
-                                                .contentShape(.rect)
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-                                .contentGroup()
-                            }
-                        }
                     }
-                    .animation(FlowMotion.change, value: library.knots.map(\.id))
-                    .padding(.horizontal, Metrics.margin)
-                    .padding(.top, 8)
-                    .padding(.bottom, 24)
-                    .frame(maxWidth: Metrics.readableWidth)
-                    .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .top)
                 }
-                .scrollBounceBehavior(.basedOnSize)
+                .animation(FlowMotion.change, value: library.knots.map(\.id))
+                .animation(FlowMotion.change, value: query.isEmpty)
+                .padding(.horizontal, Metrics.margin)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
+                .frame(maxWidth: Metrics.readableWidth)
+                .frame(maxWidth: .infinity)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.immediately)
             .background { TodayBackground() }
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if streak > 0 {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Label("\(streak)", systemImage: "flame")
-                            .labelStyle(.titleAndIcon)
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(Color.clay)
-                            // Toolbar items have a fixed height; past this size the number would clip.
-                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                            .accessibilityLabel(Text("^[\(streak) day](inflect: true) in a row"))
-                    }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
                 KnotDetailView(knotID: id)
             }
-        }
-    }
-
-    private func group<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            GroupTitle(title)
-                .padding(.leading, Metrics.margin)
-            content()
         }
     }
 }
@@ -111,41 +86,85 @@ private struct TodayBackground: View {
         Color.paper
             .overlay(alignment: .top) {
                 LinearGradient(colors: [Color.highlight.opacity(0.55), Color.highlight.opacity(0)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 420)
+                    .frame(height: 360)
             }
             .ignoresSafeArea()
     }
 }
 
-/// Today's date and a saying in the learning language, set like the first page of a book.
-struct DailySaying: View {
+/// The page's head: a saying in the learning language, set in serif with its opening quote hung in
+/// the margin, its meaning under it, and the streak at the top right.
+private struct TodayHeader: View {
     let language: LearningLanguage
+    let streak: Int
 
     var body: some View {
         let saying = Saying.ofTheDay(for: language)
-        VStack(alignment: .leading, spacing: 12) {
-            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
-                .font(.footnote.weight(.semibold))
-                .textCase(.uppercase)
-                .tracking(0.8)
-                .foregroundStyle(Color.clay)
-            Text(saying.text)
-                .font(.system(.title, design: .serif))
-                .foregroundStyle(Color.ink)
-                .lineSpacing(2)
-                .typesettingLanguage(Locale.Language(identifier: language.rawValue))
-                .fixedSize(horizontal: false, vertical: true)
-            if saying.text != saying.meaning(for: .current) {
-                Text(saying.meaning(for: .current))
-                    .font(.callout)
-                    .foregroundStyle(Color.muted)
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(saying.text)
+                    .font(.system(.title3, design: .serif).italic())
+                    .foregroundStyle(Color.ink)
+                    .typesettingLanguage(Locale.Language(identifier: language.rawValue))
                     .fixedSize(horizontal: false, vertical: true)
+                    // Hanging punctuation: the quote sits outside the text's edge.
+                    .overlay(alignment: .topLeading) {
+                        Text(verbatim: "“")
+                            .font(.system(.title3, design: .serif).italic())
+                            .foregroundStyle(Color.clay)
+                            .alignmentGuide(.leading) { $0[.trailing] + 2 }
+                            .accessibilityHidden(true)
+                    }
+                if saying.text != saying.meaning(for: .current) {
+                    Text(saying.meaning(for: .current))
+                        .font(.footnote)
+                        .foregroundStyle(Color.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .textSelection(.enabled)
+            .accessibilityElement(children: .combine)
+
+            Spacer(minLength: 0)
+
+            if streak > 0 {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Image(systemName: "flame.fill")
+                    Text(streak, format: .number)
+                        .monospacedDigit()
+                }
+                .font(.headline)
+                .foregroundStyle(Color.clay)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("^[\(streak) day](inflect: true) in a row"))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Metrics.margin)
-        .textSelection(.enabled)
-        .accessibilityElement(children: .combine)
+        .padding(.top, 16)
+        .padding(.bottom, 4)
+    }
+}
+
+/// A word saved today, as a small capsule. Spins while AI fills it.
+private struct TodayWordChip: View {
+    let knot: Knot
+    let isFilling: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(knot.displayWord)
+                .font(.system(.subheadline, design: .serif).weight(.semibold))
+                .foregroundStyle(Color.ink)
+            if isFilling {
+                ProgressView()
+                    .controlSize(.mini)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Color.card, in: Capsule())
+        .fixedSize()
     }
 }
 
@@ -193,18 +212,43 @@ struct KnotCard: View {
     }
 }
 
-/// Type a word, press Return: it's saved and AI fills the rest. Focus stays for the next word.
-struct QuickCaptureField: View {
+/// The one way in: type a word to find it in the wordbook, or press Return to add it.
+/// AI fills a new word's meaning a moment later. Focus stays for the next word.
+struct WordEntryField: View {
+    @Binding var word: String
+    let open: (String) -> Void
+
     @Environment(LibraryStore.self) private var library
     @Environment(AIModel.self) private var ai
-    @State private var word = ""
     @State private var language: LearningLanguage?
     @State private var saves = 0
     @FocusState private var focused: Bool
     @Environment(\.dynamicTypeSize) private var textSize
 
     private var captureLanguage: LearningLanguage { language ?? library.preferences.learningLanguage }
-    private var trimmed: String { word.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// The word as typed, with stray spaces removed. AI fixes casing and typos when it fills.
+    private var trimmed: String { word.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+
+    /// Knots in this language that match what's typed, closest first.
+    private var matches: [Knot] {
+        guard !trimmed.isEmpty else { return [] }
+        let found = library.knots.filter {
+            $0.language == captureLanguage
+                && ($0.word.localizedStandardContains(trimmed) || $0.translation.localizedStandardContains(trimmed))
+        }
+        return Array(found.sorted { lhs, rhs in
+            let l = lhs.word.lowercased().hasPrefix(trimmed.lowercased())
+            let r = rhs.word.lowercased().hasPrefix(trimmed.lowercased())
+            return l != r ? l : lhs.word.count < rhs.word.count
+        }.prefix(4))
+    }
+
+    /// A knot that already is this word, so Return opens it instead of adding a twin.
+    private var existing: Knot? {
+        library.knots.first {
+            $0.language == captureLanguage && $0.word.compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -212,41 +256,66 @@ struct QuickCaptureField: View {
             if textSize.isAccessibilitySize {
                 languageMenu.padding(.leading, Metrics.margin)
             }
+            if !matches.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(matches.enumerated()), id: \.element.id) { index, knot in
+                        if index > 0 {
+                            Divider().overlay(Color.hairline).padding(.leading, Metrics.margin)
+                        }
+                        Button { open(knot.id) } label: {
+                            KnotRow(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id), showsChevron: true)
+                                .padding(.horizontal, Metrics.margin)
+                                .padding(.vertical, 10)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .contentGroup()
+                .transition(.opacity)
+            }
         }
+        .animation(FlowMotion.change, value: matches.map(\.id))
         .sensoryFeedback(.success, trigger: saves)
     }
 
     private var field: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.muted)
+                .accessibilityHidden(true)
             TextField(captureLanguage.sampleWord, text: $word)
-                .font(.knotWord)
+                .font(.system(.title3, design: .serif).weight(.semibold))
                 .foregroundStyle(Color.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .submitLabel(.done)
+                .submitLabel(existing == nil ? .done : .go)
                 .focused($focused)
-                .onSubmit(save)
-                .accessibilityLabel(Text("New word in \(captureLanguage.displayName)"))
+                .onSubmit(submit)
+                .accessibilityLabel(Text("Look up or add a word in \(captureLanguage.displayName)"))
 
             if !textSize.isAccessibilitySize {
                 languageMenu
             }
 
-            Button(action: save) {
-                Image(systemName: "arrow.up")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 22, height: 22)
+            Button(action: submit) {
+                Image(systemName: existing == nil ? "arrow.up" : "arrow.forward")
+                    .font(.body.weight(.bold))
+                    .frame(width: 24, height: 24)
+                    .contentTransition(.symbolEffect(.replace))
             }
             .primaryAction()
             .buttonBorderShape(.circle)
             .disabled(trimmed.isEmpty)
-            .accessibilityLabel("Save word")
+            .accessibilityLabel(existing == nil ? Text("Add word") : Text("Open word"))
         }
-        .padding(.leading, Metrics.margin)
+        .padding(.leading, 18)
         .padding(.trailing, 8)
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .background(Color.card, in: Capsule())
-        .overlay(Capsule().strokeBorder(focused ? Color.clay : Color.fieldBorder, lineWidth: focused ? 1.5 : 1))
+        .overlay(Capsule().strokeBorder(focused ? Color.clay : Color.fieldBorder.opacity(0.6), lineWidth: focused ? 1.5 : 1))
+        .shadow(color: Color.ink.opacity(0.08), radius: 16, y: 6)
         .contentShape(Capsule())
         .onTapGesture { focused = true }
     }
@@ -271,8 +340,14 @@ struct QuickCaptureField: View {
         .accessibilityLabel(Text("Language, \(captureLanguage.displayName)"))
     }
 
-    private func save() {
+    private func submit() {
         guard !trimmed.isEmpty else { return }
+        if let existing {
+            word = ""
+            focused = false
+            open(existing.id)
+            return
+        }
         let knot = library.addKnot(Knot(word: trimmed, language: captureLanguage))
         ai.fillAfterCapture(knotID: knot.id)
         word = ""

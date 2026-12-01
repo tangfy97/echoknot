@@ -82,7 +82,8 @@ struct WordbookView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Wordbook")
+                // The tab bar names the screen; no title here.
+                .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(for: String.self) { id in
                     KnotDetailView(knotID: id)
@@ -120,14 +121,18 @@ struct WordbookView: View {
             }
             .background(Color.paper.ignoresSafeArea())
         } else {
+            // A book's index, not a stack of cards: rows sit on paper, divided by hairlines, under
+            // sticky day or letter titles.
             List {
                 ForEach(groups) { group in
-                    Section(titled: GroupTitle(verbatim: group.title)) {
+                    Section {
                         ForEach(group.knots) { knot in
                             NavigationLink(value: knot.id) {
-                                KnotRow(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id))
+                                IndexRow(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id))
                             }
-                            .listRowBackground(Color.card)
+                            .listRowBackground(Color.paper)
+                            .listRowInsets(EdgeInsets(top: 12, leading: Metrics.margin, bottom: 12, trailing: Metrics.margin))
+                            .listRowSeparatorTint(Color.hairline)
                             .swipeActions {
                                 Button(role: .destructive) {
                                     knotToDelete = knot
@@ -136,9 +141,18 @@ struct WordbookView: View {
                                 }
                             }
                         }
+                    } header: {
+                        GroupTitle(verbatim: group.title)
+                            .padding(.horizontal, Metrics.margin)
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.paper)
+                            .listRowInsets(EdgeInsets())
                     }
+                    .listSectionSeparator(.hidden)
                 }
             }
+            .listStyle(.plain)
             .paperBackground()
             .searchable(text: $query, prompt: Text("Word, meaning or tag"))
             .overlay {
@@ -179,6 +193,52 @@ struct WordbookView: View {
             }
         } label: {
             Label("Sort and filter", systemImage: isFiltered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+        }
+    }
+}
+
+/// One line per word, like a dictionary's index: the word, and its meaning at the end of the
+/// line. At large text sizes the meaning moves under the word.
+private struct IndexRow: View {
+    let knot: Knot
+    let isFilling: Bool
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                word
+                Spacer(minLength: 12)
+                meaning
+                    .lineLimit(1)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                word
+                meaning
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var word: some View {
+        Text(knot.displayWord)
+            .font(.system(.body, design: .serif).weight(.semibold))
+            .foregroundStyle(Color.ink)
+            .fixedSize()
+    }
+
+    @ViewBuilder
+    private var meaning: some View {
+        if knot.needsMeaning {
+            HStack(spacing: 6) {
+                if isFilling { ProgressView().controlSize(.mini) }
+                Text(isFilling ? "Filling in…" : "No meaning yet").italic()
+            }
+            .font(.subheadline)
+            .foregroundStyle(Color.muted)
+        } else {
+            Text(knot.translation)
+                .font(.subheadline)
+                .foregroundStyle(Color.muted)
         }
     }
 }

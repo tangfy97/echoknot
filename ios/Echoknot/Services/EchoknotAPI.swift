@@ -1,4 +1,5 @@
 import FirebaseAppCheck
+import OSLog
 import Foundation
 
 // Client for the Echoknot API v1 (tang-spark.no/echoknot/api/v1). The app sends structured
@@ -17,7 +18,15 @@ struct AIQuotaStatus: Codable, Equatable, Sendable {
 }
 
 /// Everything the server knows about a word. `sampleUsage` doubles as the example sentence.
+/// How much AI writes about a word. Basic is quick and comes first; full adds grammar forms,
+/// phrases, similar words and origin.
+enum AIDetail: String, Codable, Sendable {
+    case basic, full
+}
+
 struct EnrichResult: Codable, Equatable, Sendable {
+    /// The word's dictionary form, with casing and obvious typos fixed ("AUtO" → "auto").
+    let lemma: String?
     let translation: String
     let sampleUsage: String
     let sampleUsageTranslation: String
@@ -27,6 +36,7 @@ struct EnrichResult: Codable, Equatable, Sendable {
     let grammar: WordGrammarInfo?
 
     init(
+        lemma: String? = nil,
         translation: String,
         sampleUsage: String = "",
         sampleUsageTranslation: String = "",
@@ -35,6 +45,7 @@ struct EnrichResult: Codable, Equatable, Sendable {
         synonyms: [String] = [],
         grammar: WordGrammarInfo? = nil
     ) {
+        self.lemma = lemma
         self.translation = translation
         self.sampleUsage = sampleUsage
         self.sampleUsageTranslation = sampleUsageTranslation
@@ -45,11 +56,12 @@ struct EnrichResult: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case translation, sampleUsage, sampleUsageTranslation, exampleClauses, etymology, synonyms, grammar
+        case lemma, translation, sampleUsage, sampleUsageTranslation, exampleClauses, etymology, synonyms, grammar
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        lemma = try c.decodeIfPresent(String.self, forKey: .lemma)
         translation = try c.decodeIfPresent(String.self, forKey: .translation) ?? ""
         sampleUsage = try c.decodeIfPresent(String.self, forKey: .sampleUsage) ?? ""
         sampleUsageTranslation = try c.decodeIfPresent(String.self, forKey: .sampleUsageTranslation) ?? ""
@@ -84,7 +96,7 @@ enum AIRequestError: LocalizedError, Equatable {
         case .busy:
             String(localized: "AI is busy right now. Try again in a minute.")
         case .unauthorized:
-            String(localized: "Echoknot couldn't confirm this device. Try again, or update the app.")
+            String(localized: "Echoknot couldn't sign in to its server. Try again in a moment.")
         case let .invalidInput(message):
             message
         case .unavailable:
@@ -99,15 +111,15 @@ enum AIRequestError: LocalizedError, Equatable {
 
 /// The AI operations the app uses. Closures so tests can replace any of them.
 struct AIGateway: Sendable {
-    let enrich: @Sendable (_ word: String, _ language: LearningLanguage, _ learner: LearnerLocale, _ level: ProficiencyLevel) async throws -> (EnrichResult, AIQuotaStatus?)
+    let enrich: @Sendable (_ word: String, _ language: LearningLanguage, _ learner: LearnerLocale, _ level: ProficiencyLevel, _ detail: AIDetail) async throws -> (EnrichResult, AIQuotaStatus?)
     let generateEcho: @Sendable (_ words: [String], _ language: LearningLanguage, _ learner: LearnerLocale, _ level: ProficiencyLevel, _ sentences: Int) async throws -> (EchoResult, AIQuotaStatus?)
     let fetchQuota: @Sendable () async throws -> AIQuotaStatus
 
     static let live: AIGateway = {
         let client = EchoknotAPIClient.live
         return AIGateway(
-            enrich: { word, language, learner, level in
-                try await client.enrich(word: word, language: language, learner: learner, level: level)
+            enrich: { word, language, learner, level, detail in
+                try await client.enrich(word: word, language: language, learner: learner, level: level, detail: detail)
             },
             generateEcho: { words, language, learner, level, sentences in
                 try await client.generateEcho(words: words, language: language, learner: learner, level: level, sentences: sentences)
@@ -162,6 +174,7 @@ struct EchoknotAPIClient: Sendable {
         let language: String
         let learnerLocale: String
         let level: String
+        let detail: String
     }
 
     private struct EchoBody: Encodable {
@@ -191,8 +204,8 @@ struct EchoknotAPIClient: Sendable {
         let quota: AIQuotaStatus?
     }
 
-    func enrich(word: String, language: LearningLanguage, learner: LearnerLocale, level: ProficiencyLevel) async throws -> (EnrichResult, AIQuotaStatus?) {
-        let body = EnrichBody(word: word, language: language.apiName, learnerLocale: learner.apiCode, level: level.rawValue)
+    func enrich(word: String, language: LearningLanguage, learner: LearnerLocale, level: ProficiencyLevel, detail: AIDetail = .full) async throws -> (EnrichResult, AIQuotaStatus?) {
+        let body = EnrichBody(word: word, language: language.apiName, learnerLocale: learner.apiCode, level: level.rawValue, detail: detail.rawValue)
         let envelope: ResultEnvelope<EnrichResult> = try await send("enrich", method: "POST", body: body)
         return (envelope.result, envelope.quota)
     }
@@ -232,6 +245,8 @@ struct EchoknotAPIClient: Sendable {
         do {
             token = try await idToken(forceRefreshToken)
         } catch {
+            Logger(subsystem: "com.tangspark.echoknot", category: "AI")
+                .error("No ID token: \(String(describing: error), privacy: .public)")
             throw Self.isOffline(error) ? AIRequestError.offline : AIRequestError.unauthorized
         }
 

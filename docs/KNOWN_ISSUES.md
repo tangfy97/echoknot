@@ -10,8 +10,6 @@ Open problems, with what would close them. Remove an entry in the change that fi
 - **The 1.x AI proxy (`/echoknot/api/ai/chat`) is still live** for 1.x. It takes free-form prompts,
   rate-limited per IP and capped per day. Remove it once 1.x is gone.
 - **`Legacy/` and `AppStateCrypto` stay** until no 1.x installs are left to migrate.
-- **The website's 2.0 privacy policy is on a branch** (tang-spark.no `echoknot/privacy-2.0`).
-  Merge it when 2.0 is released.
 - **App Store Connect** privacy answers and review notes must be entered by hand from
   docs/APP_STORE.md.
 - **`web/server.mjs` relays any prompt with the Qwen key** if it is still deployed (Railway). It is

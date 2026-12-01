@@ -5,9 +5,14 @@
 A rebuilt app.
 
 - New design: native tabs and glass controls, Dynamic Type everywhere, one clay accent, paper and
-  ink colours with increased-contrast variants. Today opens on a saying of the day in the language
-  you're learning, then a field for the next word.
-- Capture saves on Return; AI fills the meaning, example and grammar afterwards.
+  ink colours with increased-contrast variants. Today opens on one field that looks a word up as
+  you type and adds it on Return; then today's new words, the knot of the day and a saying.
+- Wordbook reads like a book's index: one line per word.
+- New app icon (two linked speech bubbles: a word and its echo) with light, dark and tinted
+  versions.
+- Capture saves on Return; AI fills the meaning and an example in a moment and fixes the word's
+  spelling ("AUtO" becomes "de auto"). Grammar, phrases and origin are one tap away on the knot.
+  Fills interrupted by closing the app finish on the next launch.
 - Echo starts with words already chosen; one tap writes a story.
 - AI asks first, and runs through Echoknot's server with fair daily limits per device.
 - Knots and stories are stored one by one (SQLite) and back up one by one: no size limit, and an

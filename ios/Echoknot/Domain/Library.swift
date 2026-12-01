@@ -176,7 +176,17 @@ struct Knot: Identifiable, Codable, Equatable, Sendable {
 
     /// Fills empty fields from an AI result. Fields the learner wrote stay as they are
     /// unless `overwrite` is set (the explicit "Refill with AI").
-    mutating func apply(_ result: EnrichResult, overwrite: Bool) {
+    /// Whether AI has written the full entry: grammar forms or notes, phrases, similar words or origin.
+    var hasFullEntry: Bool {
+        (grammar?.hasDetail ?? false) || !(details?.isEmpty ?? true)
+    }
+
+    /// Fills the knot from AI. Without `overwrite`, fields already written stay. With
+    /// `adoptLemma`, the word itself becomes AI's dictionary form ("AUtO" → "auto").
+    mutating func apply(_ result: EnrichResult, overwrite: Bool, adoptLemma: Bool = false) {
+        if adoptLemma, let lemma = result.lemma?.trimmingCharacters(in: .whitespacesAndNewlines), !lemma.isEmpty {
+            word = lemma
+        }
         func pick(_ current: String?, _ new: String) -> String? {
             let trimmed = new.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return current }
@@ -187,8 +197,12 @@ struct Knot: Identifiable, Codable, Equatable, Sendable {
         translation = pick(translation, result.translation) ?? ""
         example = pick(example, result.sampleUsage)
         exampleTranslation = pick(exampleTranslation, result.sampleUsageTranslation)
-        if let newGrammar = result.grammar?.normalized(for: language), overwrite || grammar?.hasContent != true {
-            grammar = newGrammar
+        if let newGrammar = result.grammar?.normalized(for: language) {
+            if overwrite || grammar == nil {
+                grammar = newGrammar
+            } else if let current = grammar {
+                grammar = current.filledIn(from: newGrammar)
+            }
         }
         let newDetails = KnotDetails(
             exampleClauses: result.exampleClauses,

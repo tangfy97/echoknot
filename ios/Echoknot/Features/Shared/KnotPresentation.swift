@@ -147,6 +147,8 @@ struct KnotRow: View {
     var isFilling = false
     /// Rows outside a List draw their own disclosure chevron.
     var showsChevron = false
+    /// Long lists leave it to the knot's page.
+    var showsPartOfSpeech = true
 
     var body: some View {
         HStack(spacing: 12) {
@@ -158,7 +160,7 @@ struct KnotRow: View {
                     if knot.needsMeaning {
                         Text(isFilling ? "Filling in…" : "No meaning yet").italic()
                     } else {
-                        Text(knot.translation).lineLimit(2)
+                        Text(knot.translation).lineLimit(1)
                     }
                 }
                 .font(.subheadline)
@@ -167,7 +169,7 @@ struct KnotRow: View {
             Spacer(minLength: 8)
             if isFilling {
                 ProgressView()
-            } else if let partOfSpeech = knot.partOfSpeech {
+            } else if showsPartOfSpeech, let partOfSpeech = knot.partOfSpeech {
                 PartOfSpeechLabel(partOfSpeech: partOfSpeech)
             }
             if showsChevron {

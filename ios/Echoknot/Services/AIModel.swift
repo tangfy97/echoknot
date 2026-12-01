@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 
 /// AI for the UI: fills knots, writes stories, and tracks today's use as the server reports it.
 /// Nothing is sent unless the learner has allowed AI.
@@ -44,17 +45,20 @@ final class AIModel {
         }
     }
 
+    @ObservationIgnored private let log = Logger(subsystem: "com.tangspark.echoknot", category: "AI")
+
     private func record(_ error: Error) {
+        log.error("AI request failed: \(String(describing: error), privacy: .public)")
         if case let .quotaExceeded(quota?) = error as? AIRequestError {
             self.quota = quota
         }
     }
 
-    /// Meaning, example, grammar and details for a word. Spends one fill.
-    func lookUp(word: String, language: LearningLanguage) async throws -> EnrichResult {
+    /// What AI knows about a word: basic (meaning, example) or full. Spends one fill.
+    func lookUp(word: String, language: LearningLanguage, detail: AIDetail = .full) async throws -> EnrichResult {
         guard isAllowed else { throw AIRequestError.consentRequired }
         do {
-            let (result, quota) = try await gateway.enrich(word, language, learner(), library.preferences.level)
+            let (result, quota) = try await gateway.enrich(word, language, learner(), library.preferences.level, detail)
             if let quota { self.quota = quota }
             return result
         } catch {
@@ -63,22 +67,40 @@ final class AIModel {
         }
     }
 
-    /// Fills a saved knot from AI. Without `overwrite`, fields the learner wrote stay.
-    func fill(knotID: String, overwrite: Bool) async throws {
-        guard let knot = library.knot(id: knotID) else { return }
+    /// Fills a saved knot from AI. Without `overwrite`, fields the learner wrote stay. A knot that
+    /// had no meaning yet also takes AI's spelling of the word ("AUtO" → "auto").
+    func fill(knotID: String, detail: AIDetail, overwrite: Bool) async throws {
+        guard let knot = library.knot(id: knotID), !fillingKnotIDs.contains(knotID) else { return }
         fillingKnotIDs.insert(knotID)
         defer { fillingKnotIDs.remove(knotID) }
-        let result = try await lookUp(word: knot.word, language: knot.language)
+        let result = try await lookUp(word: knot.word, language: knot.language, detail: detail)
         // The knot may have changed or been deleted while the request ran.
         guard var current = library.knot(id: knotID) else { return }
-        current.apply(result, overwrite: overwrite)
+        current.apply(result, overwrite: overwrite, adoptLemma: knot.needsMeaning && current.word == knot.word)
         library.updateKnot(current)
     }
 
-    /// After capture: fills a knot that has no meaning yet, if AI is allowed and fills are left.
+    /// After capture: the meaning and an example, quickly. Grammar and the rest are on request.
     func fillAfterCapture(knotID: String) {
         guard isAllowed, fillsLeft > 0, library.knot(id: knotID)?.needsMeaning == true else { return }
-        Task { try? await fill(knotID: knotID, overwrite: false) }
+        Task { try? await fill(knotID: knotID, detail: .basic, overwrite: false) }
+    }
+
+    /// Finishes fills that didn't complete (the app was closed, or the network dropped): knots
+    /// captured in the last two days that still have no meaning.
+    func resumePendingFills() {
+        guard isAllowed else { return }
+        let since = Date.now.addingTimeInterval(-2 * 24 * 3600)
+        let pending = library.knots
+            .filter { $0.needsMeaning && $0.createdAt > since && !fillingKnotIDs.contains($0.id) }
+            .prefix(5)
+            .map(\.id)
+        guard !pending.isEmpty else { return }
+        Task {
+            for id in pending where fillsLeft > 0 {
+                try? await fill(knotID: id, detail: .basic, overwrite: false)
+            }
+        }
     }
 
     /// Writes a story from up to 8 knots and saves it.

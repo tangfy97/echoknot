@@ -32,8 +32,8 @@ struct SettingsView: View {
                 aboutSection
             }
             .paperBackground()
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
+            // The tab bar names the screen; no title here.
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showPaywall) { PaywallView() }
             .manageSubscriptionsSheet(isPresented: $showManageSubscription)
             .fileExporter(

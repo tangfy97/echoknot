@@ -155,6 +155,35 @@ final class KnotTests: XCTestCase {
         XCTAssertEqual(knot.context, "Station")
     }
 
+    func testACapturedWordTakesItsDictionaryForm() {
+        var knot = Knot(word: "AUtO", language: .dutch)
+        let basic = EnrichResult(lemma: "auto", translation: "car", grammar: WordGrammarInfo(partOfSpeech: .noun, article: "de"))
+        knot.apply(basic, overwrite: false, adoptLemma: true)
+        XCTAssertEqual(knot.word, "auto")
+        XCTAssertEqual(knot.displayWord, "de auto")
+        XCTAssertFalse(knot.hasFullEntry)
+
+        // Without adoptLemma (a word the learner already had), the spelling stays.
+        var kept = Knot(word: "Auto", language: .dutch)
+        kept.apply(basic, overwrite: false)
+        XCTAssertEqual(kept.word, "Auto")
+    }
+
+    func testTheFullEntryAddsGrammarWithoutLosingTheBasics() {
+        var knot = Knot(word: "auto", language: .dutch)
+        knot.apply(EnrichResult(translation: "car", grammar: WordGrammarInfo(partOfSpeech: .noun, article: "de")), overwrite: false)
+        let full = EnrichResult(
+            translation: "automobile",
+            exampleClauses: ["in de auto"],
+            grammar: WordGrammarInfo(partOfSpeech: .noun, article: "het", pluralForm: "auto's")
+        )
+        knot.apply(full, overwrite: false)
+        XCTAssertEqual(knot.translation, "car")
+        XCTAssertEqual(knot.grammar?.article, "de")
+        XCTAssertEqual(knot.grammar?.pluralForm, "auto's")
+        XCTAssertTrue(knot.hasFullEntry)
+    }
+
     func testLanguageCodesAndLegacyNames() {
         XCTAssertEqual(LearningLanguage(legacyName: "Chinese"), .chinese)
         XCTAssertEqual(LearningLanguage.chinese.rawValue, "zh-Hans")

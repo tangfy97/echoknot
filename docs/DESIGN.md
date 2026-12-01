@@ -46,26 +46,44 @@ key moments.
 
 ## Screens
 
-- **Today** has no title text. It opens like a page: the date (clay, small caps) and a well-known
-  saying in the learning language, large serif, with its meaning in `muted`. The sayings are built
-  in (`Domain/Sayings.swift`), one a day, no AI. A warm wash at the top of the paper. Then a capture
-  field: a capsule input (card fill, `fieldBorder`
-  outline, clay when focused) with an everyday word in the learning language as its placeholder,
-  the language as a small menu, and a prominent glass send button. Return or send saves; the field
-  clears and keeps focus for the next word; AI fills the rest. Then the knot of the day (chosen from
-  knots saved before today, so it holds all day) and recent knots. The streak is a small toolbar
-  label. The full Capture form is the + in Wordbook.
-- **Wordbook**: a native list with search, a sort-and-filter menu and Capture in the toolbar.
-- **Knot**: the word and its meaning sit on paper as the page title; example, grammar, details
-  and where it was met follow as content groups. Edit in the toolbar; Refill and Delete in its menu.
+- Tab screens carry no title: the tab bar names them. Today, Echo and Settings hide the navigation
+  bar; Wordbook keeps it only for its filter and + buttons.
+- **Today**: no date. The head is the day's saying, built in per learning language
+  (`Domain/Sayings.swift`, no AI): serif italic title3 with its opening quote hung in the margin in
+  clay, the meaning under it in footnote `muted`, and the streak (flame and number, headline, clay)
+  at the top right. Then the one entry point: a capsule field (card fill, soft shadow, clay outline
+  when focused) with a magnifier, an everyday word as placeholder, the language menu and a glass
+  send button. Typing looks the word up: its matches replace the rest of the page. Return adds it
+  (or opens it if it's already saved); the field clears and keeps focus, and AI fills the basics.
+  Below: today's new words as capsules (Wordbook has the full history) and the knot of the day
+  (from knots saved before today, so it holds all day), stacked from the top with 24 pt between
+  groups. Scrolling dismisses the keyboard.
+- **Wordbook**: a plain list on paper, like a book's index: one line per word (serif word, meaning
+  at the end of the line; stacked at large text sizes), hairline separators, sticky day or letter
+  titles. Search, a sort-and-filter menu and Capture.
+- **Knot**: one column, most useful first. The word, its meaning (title2) and part of speech ·
+  language sit on paper as the page title. Then titled cards: Example (serif title3, translation
+  under it), Forms (a two-column grid, name in footnote over the form in serif; one column at
+  accessibility sizes), Usage (the tip and notes as short paragraphs), Phrases, Origin, Where you
+  met it; similar words as capsules on paper. Capture fills only the basics; "Add grammar and more"
+  asks for the rest. Edit in the toolbar; Refill and Delete in its menu.
 - **Capture**: a form; Save (or Return) saves, AI fills empty fields afterwards. Fill with AI fills
   the form before saving.
 - **Echo**: the chosen words as capsules, then the latest story and earlier stories. Write a story
   is the bottom action.
-- **Settings**: a native form, inline title, a symbol on every row; links out end in an arrow.
+- **Settings**: a native form, a symbol on every row; links out end in an arrow.
   Paywall is `SubscriptionStoreView`.
 - **Onboarding**: each language also shows its own name in serif, so it's found in any interface
   language.
+
+## App icon
+
+Drawn in code by `scripts/icon.swift` (light, dark and tinted), in the TangSpark style MaskCopy
+and ReceiptPack share: everyday objects outlined in ink, text as gray bars, one clay accent, and
+paper gaps where shapes cross. Echoknot's icon is echo + knot: two speech bubbles, the word (ink,
+"Aa") and its echo (clay, a line of story with the word marked), linked like rings, over at one
+crossing and under at the other. Change the script, not the PNGs;
+`docs/design/app-icon-options.png` compares it with the looped tail, tied card and wordbook.
 
 ## Motion
 

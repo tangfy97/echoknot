@@ -60,6 +60,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             environment.ai.refreshQuota()
+            environment.ai.resumePendingFills()
             environment.sync.scheduleSync()
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in

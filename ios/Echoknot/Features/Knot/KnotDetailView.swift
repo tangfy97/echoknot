@@ -27,133 +27,158 @@ struct KnotDetailView: View {
 
     private func content(_ knot: Knot) -> some View {
         let isFilling = ai.fillingKnotIDs.contains(knot.id)
-        return List {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(knot.displayWord)
-                        .font(.knotTitle)
-                        .foregroundStyle(Color.ink)
+        let grammar = knot.grammar?.normalized(for: knot.language)
+        let forms = grammar.map { KnotForms.forms(of: $0, language: knot.language, word: knot.word) } ?? []
+        let similar = similarWords(knot)
+        // One column, most useful first: the word, how it's used, its forms, then everything else.
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                header(knot, isFilling: isFilling)
+
+                if let example = knot.example {
+                    section("Example") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(Highlight.attributed(example, terms: [knot.word]))
+                                .font(.system(.title3, design: .serif))
+                                .foregroundStyle(Color.ink)
+                                .lineSpacing(3)
+                            if let translation = knot.exampleTranslation {
+                                Text(translation)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.muted)
+                            }
+                        }
                         .textSelection(.enabled)
-                    if knot.needsMeaning {
-                        if isFilling {
-                            ProgressView()
-                        } else {
-                            Button {
-                                fill(knot, overwrite: false)
-                            } label: {
-                                Label("Fill with AI", systemImage: "sparkles")
+                    }
+                }
+
+                if !knot.needsMeaning, !knot.hasFullEntry {
+                    // Capture fills the basics; the rest is one tap away, when the learner wants it.
+                    Button {
+                        fill(knot, detail: .full, overwrite: false)
+                    } label: {
+                        HStack(spacing: 8) {
+                            if isFilling {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "sparkles")
                             }
-                            .secondaryAction()
-                            .buttonBorderShape(.capsule)
-                            .padding(.vertical, 4)
+                            Text("Add grammar and more")
                         }
-                    } else {
-                        Text(knot.translation)
-                            .font(.title3)
-                            .foregroundStyle(Color.ink)
-                            .textSelection(.enabled)
+                        .frame(maxWidth: .infinity)
                     }
-                    HStack(spacing: 8) {
-                        Text(knot.language.displayName)
-                        if let partOfSpeech = knot.partOfSpeech {
-                            Text("·").accessibilityHidden(true)
-                            PartOfSpeechLabel(partOfSpeech: partOfSpeech)
-                        }
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(Color.muted)
+                    .secondaryAction()
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .disabled(isFilling)
                 }
-                .padding(.bottom, 8)
-                // The word is the page's title: it sits on paper, not in a card.
-                .listRowBackground(Color.clear)
-            }
 
-            if let example = knot.example {
-                Section(titled: "Example") {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(Highlight.attributed(example, terms: [knot.word]))
-                            .font(.story)
-                            .foregroundStyle(Color.ink)
-                        if let translation = knot.exampleTranslation {
-                            Text(translation)
-                                .font(.subheadline)
-                                .foregroundStyle(Color.muted)
-                        }
+                if !forms.isEmpty {
+                    section("Forms") {
+                        FormsGrid(forms: forms)
                     }
-                    .textSelection(.enabled)
-                    .listRowBackground(Color.card)
                 }
-            }
 
-            if let grammar = knot.grammar?.normalized(for: knot.language) {
-                GrammarSection(grammar: grammar, language: knot.language, word: knot.word)
-            }
-
-            if let details = knot.details, !details.isEmpty {
-                let similar = similarWords(knot, details: details)
-                Section(titled: "More") {
-                    if !details.exampleClauses.isEmpty {
-                        FieldBlock("Phrases") {
-                            VStack(alignment: .leading, spacing: 6) {
-                                ForEach(Array(details.exampleClauses.enumerated()), id: \.offset) { _, phrase in
-                                    // Every phrase holds the word; marking it each time would be noise.
-                                    Text(phrase)
-                                        .font(.story)
+                if let grammar, !grammar.briefHint.isEmpty || !grammar.notes.isEmpty {
+                    section("Usage") {
+                        VStack(alignment: .leading, spacing: 16) {
+                            if !grammar.briefHint.isEmpty {
+                                Text(grammar.briefHint)
+                                    .foregroundStyle(Color.ink)
+                            }
+                            ForEach(Array(grammar.notes.enumerated()), id: \.offset) { _, note in
+                                // A note called "Usage" under the Usage title needs no label of its own.
+                                if note.label.localizedCaseInsensitiveCompare(String(localized: "Usage")) == .orderedSame
+                                    || note.label.localizedCaseInsensitiveCompare("usage") == .orderedSame {
+                                    Text(note.value)
+                                        .foregroundStyle(Color.ink)
+                                } else {
+                                    FieldBlock(verbatim: KnotForms.sentenceCase(note.label)) {
+                                        Text(note.value)
+                                    }
                                 }
                             }
-                            .textSelection(.enabled)
                         }
+                        .textSelection(.enabled)
                     }
-                    if !similar.isEmpty {
-                        FieldBlock("Similar words") {
-                            FlowLayout(spacing: 12) {
-                                ForEach(similar, id: \.self) { word in
-                                    Text(word)
-                                        .font(.story)
-                                        .fixedSize()
-                                }
+                }
+
+                if let phrases = knot.details?.exampleClauses, !phrases.isEmpty {
+                    section("Phrases") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            // Every phrase holds the word; marking it each time would be noise.
+                            ForEach(Array(phrases.enumerated()), id: \.offset) { _, phrase in
+                                Text(phrase)
+                                    .font(.story)
+                                    .foregroundStyle(Color.ink)
                             }
-                            .textSelection(.enabled)
                         }
+                        .textSelection(.enabled)
                     }
-                    if let etymology = details.etymology {
-                        FieldBlock("Origin") {
-                            Text(etymology)
-                                .textSelection(.enabled)
+                }
+
+                if !similar.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        GroupTitle("Similar words")
+                            .padding(.leading, Metrics.margin)
+                        FlowLayout(spacing: 8) {
+                            ForEach(similar, id: \.self) { word in
+                                Text(word)
+                                    .font(.system(.body, design: .serif))
+                                    .foregroundStyle(Color.ink)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 8)
+                                    .background(Color.card, in: Capsule())
+                                    .fixedSize()
+                            }
                         }
                     }
                 }
-                .listRowBackground(Color.card)
-            }
 
-            if knot.context != nil || !knot.tags.isEmpty {
-                Section(titled: "Where you met it") {
-                    if let context = knot.context {
-                        Text(context)
-                            .font(.story)
+                if let etymology = knot.details?.etymology {
+                    section("Origin") {
+                        Text(etymology)
                             .foregroundStyle(Color.ink)
-                    }
-                    if !knot.tags.isEmpty {
-                        Text(knot.tags.map { "#\($0)" }.joined(separator: " "))
-                            .foregroundStyle(Color.muted)
+                            .textSelection(.enabled)
                     }
                 }
-                .listRowBackground(Color.card)
-            }
 
-            Section {
-            } footer: {
+                if knot.context != nil || !knot.tags.isEmpty {
+                    section("Where you met it") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if let context = knot.context {
+                                Text(context)
+                                    .font(.story.italic())
+                                    .foregroundStyle(Color.ink)
+                            }
+                            if !knot.tags.isEmpty {
+                                Text(knot.tags.map { "#\($0)" }.joined(separator: "  "))
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.muted)
+                            }
+                        }
+                    }
+                }
+
                 Text("Saved \(knot.createdAt.formatted(date: .long, time: .omitted))")
+                    .font(.footnote)
+                    .foregroundStyle(Color.muted)
+                    .padding(.leading, Metrics.margin)
             }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 8)
+            .padding(.bottom, 32)
+            .frame(maxWidth: Metrics.readableWidth)
+            .frame(maxWidth: .infinity)
         }
-        .paperBackground()
+        .background(Color.paper.ignoresSafeArea())
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { isEditing = true }
             }
             ToolbarItem(placement: .secondaryAction) {
                 Button {
-                    if knot.needsMeaning { fill(knot, overwrite: false) } else { confirmRefill = true }
+                    if knot.needsMeaning { fill(knot, detail: .full, overwrite: false) } else { confirmRefill = true }
                 } label: {
                     Label("Refill with AI", systemImage: "sparkles")
                 }
@@ -177,7 +202,7 @@ struct KnotDetailView: View {
             }
         }
         .confirmationDialog("Replace this knot's meaning and examples with AI's?", isPresented: $confirmRefill, titleVisibility: .visible) {
-            Button("Replace with AI") { fill(knot, overwrite: true) }
+            Button("Replace with AI") { fill(knot, detail: .full, overwrite: true) }
         } message: {
             Text("Your anchor and tags stay.")
         }
@@ -188,8 +213,60 @@ struct KnotDetailView: View {
         }
     }
 
-    /// Similar words, minus the word itself and forms the grammar table already shows.
-    private func similarWords(_ knot: Knot, details: KnotDetails) -> [String] {
+    /// The word as the page's title, on paper: the word, its meaning, and what kind of word it is.
+    private func header(_ knot: Knot, isFilling: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(knot.displayWord)
+                .font(.knotTitle)
+                .foregroundStyle(Color.ink)
+                .textSelection(.enabled)
+            if knot.needsMeaning {
+                if isFilling {
+                    ProgressView()
+                } else {
+                    Button {
+                        fill(knot, detail: .basic, overwrite: false)
+                    } label: {
+                        Label("Fill with AI", systemImage: "sparkles")
+                    }
+                    .secondaryAction()
+                    .buttonBorderShape(.capsule)
+                }
+            } else {
+                Text(knot.translation)
+                    .font(.title2)
+                    .foregroundStyle(Color.ink)
+                    .textSelection(.enabled)
+            }
+            HStack(spacing: 8) {
+                if let partOfSpeech = knot.partOfSpeech {
+                    PartOfSpeechLabel(partOfSpeech: partOfSpeech)
+                    Text(verbatim: "·").accessibilityHidden(true)
+                }
+                Text(knot.language.displayName)
+            }
+            .font(.subheadline)
+            .foregroundStyle(Color.muted)
+        }
+        .padding(.horizontal, Metrics.margin)
+        .padding(.top, 12)
+    }
+
+    /// A titled card.
+    private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            GroupTitle(title)
+                .padding(.leading, Metrics.margin)
+            content()
+                .padding(Metrics.margin)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentGroup()
+        }
+    }
+
+    /// Similar words, minus the word itself and forms the grammar already shows.
+    private func similarWords(_ knot: Knot) -> [String] {
+        guard let synonyms = knot.details?.synonyms, !synonyms.isEmpty else { return [] }
         let grammar = knot.grammar?.normalized(for: knot.language)
         var shown: Set<String> = [knot.word.lowercased()]
         if let grammar {
@@ -198,17 +275,17 @@ struct KnotDetailView: View {
             }
             grammar.paradigm.forEach { shown.insert($0.value.lowercased()) }
         }
-        return details.synonyms.filter { !shown.contains($0.lowercased()) }
+        return synonyms.filter { !shown.contains($0.lowercased()) }
     }
 
-    private func fill(_ knot: Knot, overwrite: Bool) {
+    private func fill(_ knot: Knot, detail: AIDetail, overwrite: Bool) {
         guard ai.isAllowed else {
             requestAIConsent()
             return
         }
         Task {
             do {
-                try await ai.fill(knotID: knot.id, overwrite: overwrite)
+                try await ai.fill(knotID: knot.id, detail: detail, overwrite: overwrite)
             } catch {
                 errorMessage = error.userMessage
             }
@@ -216,14 +293,9 @@ struct KnotDetailView: View {
     }
 }
 
-/// Part-of-speech summary, forms and usage notes.
-struct GrammarSection: View {
-    let grammar: WordGrammarInfo
-    let language: LearningLanguage
-    /// The knot's word, so the form table doesn't repeat it.
-    var word: String = ""
-
-    private var forms: [(String, String)] {
+/// A word's forms, from the grammar fields and AI's own table, without repeats.
+enum KnotForms {
+    static func forms(of grammar: WordGrammarInfo, language: LearningLanguage, word: String) -> [(String, String)] {
         let fields = WordGrammarField.fields(for: grammar.partOfSpeech, language: language)
             .compactMap { field -> (String, String)? in
                 let value = grammar.value(for: field).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -231,53 +303,49 @@ struct GrammarSection: View {
             }
         let shownLabels = Set(fields.map { $0.0.lowercased() })
         let shownValues = fields.map(\.1)
+        let lowerWord = word.lowercased()
         // The AI's own form table, minus anything already shown: the same form under the same
         // name, a form already listed (with or without its article), or the word itself.
         let paradigm = grammar.paradigm
             .filter { entry in
                 let value = entry.value.trimmingCharacters(in: .whitespacesAndNewlines)
+                let lower = value.lowercased()
                 return !shownLabels.contains(entry.label.lowercased())
                     && !shownValues.contains { value == $0 || value.hasSuffix(" \($0)") }
-                    && value != word
-                    && !value.hasSuffix(" \(word)")
+                    && lower != lowerWord
+                    && !lower.hasSuffix(" \(lowerWord)")
             }
-            .map { ($0.label, $0.value) }
+            .map { (sentenceCase($0.label), $0.value) }
         return fields + paradigm
     }
 
-    /// AI note labels arrive as keys ("usage"); show them as titles.
+    /// AI labels arrive as keys ("usage", "singular"); show them as titles.
     static func sentenceCase(_ label: String) -> String {
         label.prefix(1).uppercased() + label.dropFirst()
     }
+}
+
+/// Forms side by side, two to a row: the name small, the form in serif. One column at large sizes.
+private struct FormsGrid: View {
+    let forms: [(String, String)]
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        if !grammar.headlineInfo.isEmpty || !grammar.briefHint.isEmpty || !forms.isEmpty || !grammar.notes.isEmpty {
-            Section(titled: "Grammar") {
-                if !grammar.briefHint.isEmpty {
-                    Text(grammar.briefHint)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .topLeading), count: textSize.isAccessibilitySize ? 1 : 2)
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+            ForEach(Array(forms.enumerated()), id: \.offset) { _, form in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(form.0)
+                        .font(.footnote)
+                        .foregroundStyle(Color.muted)
+                    Text(form.1)
+                        .font(.system(.body, design: .serif).weight(.semibold))
                         .foregroundStyle(Color.ink)
-                } else if !grammar.headlineInfo.isEmpty {
-                    Text(grammar.headlineInfo)
-                        .foregroundStyle(Color.ink)
+                        .textSelection(.enabled)
                 }
-                ForEach(Array(forms.enumerated()), id: \.offset) { _, form in
-                    LabeledContent {
-                        Text(form.1)
-                            .font(.story)
-                            .foregroundStyle(Color.ink)
-                            .textSelection(.enabled)
-                    } label: {
-                        Text(form.0)
-                            .foregroundStyle(Color.muted)
-                    }
-                }
-                ForEach(Array(grammar.notes.enumerated()), id: \.offset) { _, note in
-                    FieldBlock(verbatim: Self.sentenceCase(note.label)) {
-                        Text(note.value)
-                    }
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
             }
-            .listRowBackground(Color.card)
         }
     }
 }

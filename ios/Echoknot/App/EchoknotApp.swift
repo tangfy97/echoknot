@@ -64,6 +64,7 @@ final class AppEnvironment {
         await LegacyMigration.runIfNeeded(store: library)
         account.start()
         ai.refreshQuota()
+        ai.resumePendingFills()
     }
 }
 
