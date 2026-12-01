@@ -481,6 +481,22 @@
         }
       }
     },
+    "Backup didn't finish. Echoknot will try again shortly.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份未完成，Echoknot 稍后会重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份未完成，Echoknot 稍後會重試。"
+          }
+        }
+      }
+    },
     "Beginner (A2)": {
       "localizations": {
         "zh-Hans": {
@@ -1249,6 +1265,22 @@
         }
       }
     },
+    "Language, %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语言，%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語言，%@"
+          }
+        }
+      }
+    },
     "Latest story": {
       "localizations": {
         "zh-Hans": {
@@ -1389,6 +1421,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "新詞結"
+          }
+        }
+      }
+    },
+    "New word in %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 新单词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 新單字"
           }
         }
       }
@@ -1901,6 +1949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "遇到新詞的那一刻，就把它記下來。"
+          }
+        }
+      }
+    },
+    "Save word": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存单词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存單字"
           }
         }
       }
@@ -2589,6 +2653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你每天可以寫 %lld 篇故事，明天再來吧。"
+          }
+        }
+      }
+    },
+    "You're offline. Backup resumes when you're connected.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前离线。联网后会继续备份。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前離線。連線後會繼續備份。"
           }
         }
       }

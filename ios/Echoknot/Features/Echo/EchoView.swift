@@ -41,15 +41,16 @@ struct EchoView: View {
                         Text("A story needs at least 3 knots in one language.")
                     } actions: {
                         Button("Capture a word", action: openCapture)
-                            .buttonStyle(.primary)
-                            .frame(maxWidth: 280)
+                            .primaryAction()
+                            .controlSize(.large)
                     }
-                    .background(Palette.background.ignoresSafeArea())
+                    .background(Color.paper.ignoresSafeArea())
                 } else {
                     list
                 }
             }
             .navigationTitle("Echo")
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Echo.ID.self) { id in
                 EchoDetailView(echoID: id)
             }
@@ -88,23 +89,17 @@ struct EchoView: View {
                     Button {
                         showPicker = true
                     } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "plus")
-                                .accessibilityHidden(true)
-                            Text(chosen.isEmpty ? "Choose words" : "Change")
-                        }
-                        .font(.subheadline.weight(.medium))
-                        .fixedSize()
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 36)
-                        .overlay(Capsule().strokeBorder(.tint, lineWidth: 1))
+                        Text(chosen.isEmpty ? "Choose words" : "Change")
+                            .font(.subheadline.weight(.medium))
+                            .fixedSize()
                     }
-                    .buttonStyle(.borderless)
+                    .secondaryAction()
+                    .buttonBorderShape(.capsule)
                 }
                 .padding(.vertical, 6)
-                .listRowBackground(Palette.surface)
+                .listRowBackground(Color.card)
             } header: {
-                Text("\(chosen.count) of \(Self.maximumWords) words")
+                GroupTitle("\(chosen.count) of \(Self.maximumWords) words")
             } footer: {
                 if chosen.count < Self.minimumWords {
                     Text("Choose at least 3.")
@@ -112,20 +107,20 @@ struct EchoView: View {
             }
 
             if let latest {
-                Section("Latest story") {
+                Section(titled: "Latest story") {
                     StoryCard(echo: latest)
-                        .listRowBackground(Palette.surface)
+                        .listRowBackground(Color.card)
                 }
             }
 
             let earlier = library.echoes.dropFirst()
             if !earlier.isEmpty {
-                Section("Earlier stories") {
+                Section(titled: "Earlier stories") {
                     ForEach(Array(earlier)) { echo in
                         NavigationLink(value: echo.id) {
                             EchoRow(echo: echo)
                         }
-                        .listRowBackground(Palette.surface)
+                        .listRowBackground(Color.card)
                         .swipeActions {
                             Button(role: .destructive) {
                                 echoToDelete = echo
@@ -137,28 +132,27 @@ struct EchoView: View {
                 }
             }
         }
-        .libraryBackground()
-        .safeAreaInset(edge: .bottom) {
-            BottomAction {
-                VStack(spacing: 6) {
+        .paperBackground()
+        .floatingBar {
+            VStack(spacing: 0) {
+                ActionBar {
                     Button(action: write) {
                         if isWriting {
                             HStack(spacing: 8) {
-                                ProgressView().tint(Palette.onAccent)
+                                ProgressView().tint(Color.onAccent)
                                 Text("Writing…")
                             }
                         } else {
                             Label("Write a story", systemImage: "sparkles")
                         }
                     }
-                    .buttonStyle(.primary)
                     .disabled(isWriting || chosen.count < Self.minimumWords)
-
-                    if ai.isAllowed, ai.storiesLeft <= 3 {
-                        Text("^[\(ai.storiesLeft) story](inflect: true) left today")
-                            .font(.footnote)
-                            .foregroundStyle(Palette.secondaryText)
-                    }
+                }
+                if ai.isAllowed, ai.storiesLeft <= 3 {
+                    Text("^[\(ai.storiesLeft) story](inflect: true) left today")
+                        .font(.footnote)
+                        .foregroundStyle(Color.muted)
+                        .padding(.bottom, 8)
                 }
             }
         }
@@ -218,8 +212,8 @@ private struct WordChip: View {
         .padding(.leading, 12)
         .padding(.trailing, 6)
         .frame(minHeight: 36)
-        .background(Palette.highlight, in: .capsule)
-        .foregroundStyle(Palette.highlightText)
+        .background(Color.highlight, in: .capsule)
+        .foregroundStyle(Color.highlightInk)
     }
 }
 
@@ -234,19 +228,22 @@ struct StoryCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(Highlight.attributed(echo.story, terms: echo.words))
                 .font(.story)
-                .lineSpacing(4)
+                .foregroundStyle(Color.ink)
+                .lineSpacing(5)
                 .textSelection(.enabled)
 
             if !echo.translation.isEmpty {
                 DisclosureGroup("Translation", isExpanded: $showTranslation) {
                     Text(echo.translation)
                         .font(.subheadline)
-                        .foregroundStyle(Palette.secondaryText)
+                        .foregroundStyle(Color.muted)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 4)
                 }
                 .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.muted)
+                .tint(Color.muted)
             }
 
             HStack(spacing: 20) {
@@ -285,7 +282,7 @@ private struct EchoRow: View {
                 Text(echo.createdAt.formatted(date: .abbreviated, time: .omitted))
             }
             .font(.caption)
-            .foregroundStyle(Palette.secondaryText)
+            .foregroundStyle(Color.muted)
         }
         .padding(.vertical, 2)
     }
@@ -304,12 +301,12 @@ struct EchoDetailView: View {
                 List {
                     Section {
                         StoryCard(echo: echo)
-                            .listRowBackground(Palette.surface)
+                            .listRowBackground(Color.card)
                     } footer: {
                         Text(echo.createdAt.formatted(date: .long, time: .shortened))
                     }
                 }
-                .libraryBackground()
+                .paperBackground()
                 .toolbar {
                     Button(role: .destructive) {
                         confirmDelete = true
@@ -360,7 +357,7 @@ struct WordPickerView: View {
                     Picker("Language", selection: $language) {
                         ForEach(languagesInUse) { Text($0.displayName).tag($0) }
                     }
-                    .listRowBackground(Palette.surface)
+                    .listRowBackground(Color.card)
                 }
                 Section {
                     ForEach(knots) { knot in
@@ -372,17 +369,17 @@ struct WordPickerView: View {
                                 KnotRow(knot: knot)
                                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                                     .font(.title3)
-                                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(Palette.secondaryText))
+                                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.muted))
                             }
                         }
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.ink)
                         .disabled(!isSelected && selection.count >= maximum)
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
-                        .listRowBackground(Palette.surface)
+                        .listRowBackground(Color.card)
                     }
                 }
             }
-            .libraryBackground()
+            .paperBackground()
             .searchable(text: $query)
             .navigationTitle("\(selection.count) of \(maximum)")
             .navigationBarTitleDisplayMode(.inline)

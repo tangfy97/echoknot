@@ -86,22 +86,22 @@ extension ThemeMode {
 // MARK: Highlighting
 
 enum Highlight {
-    /// `text` with each word in `terms` marked, including inflected forms that start with it
-    /// (fiets → fietsen).
+    /// `text` with each word in `terms` marked, including short inflections that start with it
+    /// (fiets → fietsen, fietsje) but not longer words built on it (regen → regenachtige).
     static func attributed(_ text: String, terms: [String]) -> AttributedString {
         var result = AttributedString(text)
         let sortedTerms = Set(terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
             .filter { !$0.isEmpty }
             .sorted { $0.count > $1.count }
         for term in sortedTerms {
-            let pattern = "(?<![\\p{L}\\p{M}])\(NSRegularExpression.escapedPattern(for: term))[\\p{L}\\p{M}'’-]*(?![\\p{L}\\p{M}])"
+            let pattern = "(?<![\\p{L}\\p{M}])\(NSRegularExpression.escapedPattern(for: term))[\\p{L}\\p{M}'’-]{0,4}(?![\\p{L}\\p{M}])"
             guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
             for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                 guard let range = Range(match.range, in: text),
                       let lower = AttributedString.Index(range.lowerBound, within: result),
                       let upper = AttributedString.Index(range.upperBound, within: result) else { continue }
-                result[lower..<upper].backgroundColor = Palette.highlight
-                result[lower..<upper].foregroundColor = Palette.highlightText
+                result[lower..<upper].backgroundColor = Color.highlight
+                result[lower..<upper].foregroundColor = Color.highlightInk
             }
         }
         return result
@@ -137,7 +137,7 @@ struct PartOfSpeechLabel: View {
     var body: some View {
         Text(partOfSpeech.label)
             .font(.caption.weight(.medium))
-            .foregroundStyle(Palette.partOfSpeech(partOfSpeech))
+            .foregroundStyle(Color.partOfSpeech(partOfSpeech))
     }
 }
 
@@ -145,30 +145,36 @@ struct PartOfSpeechLabel: View {
 struct KnotRow: View {
     let knot: Knot
     var isFilling = false
+    /// Rows outside a List draw their own disclosure chevron.
+    var showsChevron = false
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(knot.displayWord)
                     .font(.knotWord)
-                    .foregroundStyle(.primary)
-                if knot.needsMeaning {
-                    Text(isFilling ? "Filling in…" : "No meaning yet")
-                        .font(.subheadline)
-                        .italic()
-                        .foregroundStyle(Palette.secondaryText)
-                } else {
-                    Text(knot.translation)
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(2)
+                    .foregroundStyle(Color.ink)
+                Group {
+                    if knot.needsMeaning {
+                        Text(isFilling ? "Filling in…" : "No meaning yet").italic()
+                    } else {
+                        Text(knot.translation).lineLimit(2)
+                    }
                 }
+                .font(.subheadline)
+                .foregroundStyle(Color.muted)
             }
             Spacer(minLength: 8)
             if isFilling {
                 ProgressView()
             } else if let partOfSpeech = knot.partOfSpeech {
                 PartOfSpeechLabel(partOfSpeech: partOfSpeech)
+            }
+            if showsChevron {
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                    .accessibilityHidden(true)
             }
         }
         .padding(.vertical, 2)

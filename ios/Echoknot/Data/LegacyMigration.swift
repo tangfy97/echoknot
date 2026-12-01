@@ -86,7 +86,11 @@ enum LegacyMigration {
         if LegacyConverter.hasContent(state) {
             let converted = LegacyConverter.convert(state)
             store.merge(knots: converted.knots, echoes: converted.echoes, preferences: converted.preferences, markDirty: true)
+            // Erase the 1.x files only once every knot is really in SQLite; otherwise try again next launch.
+            let stored = Set(((try? store.database.load())?.knots ?? []).map(\.id))
+            guard converted.knots.allSatisfy({ stored.contains($0.id) }) else { return }
         }
-        try? store.database.setMeta(doneKey, "1")
+        guard (try? store.database.setMeta(doneKey, "1")) != nil else { return }
+        await legacy.eraseLegacyData()
     }
 }

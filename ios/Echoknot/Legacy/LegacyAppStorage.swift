@@ -59,6 +59,18 @@ actor AppStorage: AppStateStore {
         self.backupFileURL = urls.backup
     }
 
+    /// Removes the 1.x snapshot files, its UserDefaults copies and the 1.x daily-quote cache.
+    /// Called once the data is safely in the 2.x library, so deleted knots don't linger here.
+    func eraseLegacyData() {
+        for url in [primaryFileURL, backupFileURL].compactMap({ $0 }) {
+            try? fileManager.removeItem(at: url)
+        }
+        for key in [Self.defaultsKey, Self.legacyDefaultsKey,
+                    "echoknot.dailyQuote.data", "echoknot.dailyQuote.date", "echoknot.dailyQuote.language"] {
+            userDefaults.removeObject(forKey: key)
+        }
+    }
+
     nonisolated static func warmStartState(
         userDefaults: UserDefaults = .standard,
         cryptor: any AppStateCryptor = AESGCMAppStateCryptor.localDefault

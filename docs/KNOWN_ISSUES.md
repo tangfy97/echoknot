@@ -1,0 +1,31 @@
+# Known issues
+
+Open problems, with what would close them. Remove an entry in the change that fixes it.
+
+## Waiting on a release or the owner
+
+- **App Check is in monitor mode.** The server accepts requests without a valid token so 1.x keeps
+  working. When most users run 2.0, set `ECHOKNOT_APPCHECK_MODE=enforce` on Netlify. Register a
+  debug token for development builds first (Firebase console → App Check).
+- **The 1.x AI proxy (`/echoknot/api/ai/chat`) is still live** for 1.x. It takes free-form prompts,
+  rate-limited per IP and capped per day. Remove it once 1.x is gone.
+- **`Legacy/` and `AppStateCrypto` stay** until no 1.x installs are left to migrate.
+- **The website's 2.0 privacy policy is on a branch** (tang-spark.no `echoknot/privacy-2.0`).
+  Merge it when 2.0 is released.
+- **App Store Connect** privacy answers and review notes must be entered by hand from
+  docs/APP_STORE.md.
+- **`web/server.mjs` relays any prompt with the Qwen key** if it is still deployed (Railway). It is
+  not maintained; turn the deployment off or remove its `QWEN_API_KEY`.
+
+## Not verified
+
+- Premium purchase and restore against the real App Store, and Premium backup with a real Apple
+  account (the simulator walkthrough used the debug anonymous-sync switch).
+- On a physical iPhone: App Attest tokens, VoiceOver, frame pacing.
+
+## Product
+
+- No spaced repetition: nothing brings a learner back to words due for review. Owner's decision.
+- 1.x edits to a word that 2.0 already has don't carry over from the 1.x backup (new words do).
+- AI quality depends on Qwen; the enrich prompt asks for accuracy over completeness, so some fields
+  can come back empty.

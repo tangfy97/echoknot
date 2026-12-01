@@ -83,6 +83,7 @@ struct WordbookView: View {
         NavigationStack {
             content
                 .navigationTitle("Wordbook")
+                .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(for: String.self) { id in
                     KnotDetailView(knotID: id)
                 }
@@ -114,19 +115,19 @@ struct WordbookView: View {
                 Label("No knots yet", systemImage: "character.book.closed")
             } actions: {
                 Button("Capture a word", action: openCapture)
-                    .buttonStyle(.primary)
-                    .frame(maxWidth: 280)
+                    .primaryAction()
+                    .controlSize(.large)
             }
-            .background(Palette.background.ignoresSafeArea())
+            .background(Color.paper.ignoresSafeArea())
         } else {
             List {
                 ForEach(groups) { group in
-                    Section(group.title) {
+                    Section(titled: GroupTitle(verbatim: group.title)) {
                         ForEach(group.knots) { knot in
                             NavigationLink(value: knot.id) {
                                 KnotRow(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id))
                             }
-                            .listRowBackground(Palette.surface)
+                            .listRowBackground(Color.card)
                             .swipeActions {
                                 Button(role: .destructive) {
                                     knotToDelete = knot
@@ -138,7 +139,7 @@ struct WordbookView: View {
                     }
                 }
             }
-            .libraryBackground()
+            .paperBackground()
             .searchable(text: $query, prompt: Text("Word, meaning or tag"))
             .overlay {
                 if filtered.isEmpty {

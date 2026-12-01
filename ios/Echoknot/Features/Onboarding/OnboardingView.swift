@@ -24,10 +24,16 @@ struct OnboardingView: View {
                     library.updatePreferences { $0.learningLanguage = language }
                     path.append(.consent)
                 } label: {
-                    HStack {
+                    HStack(alignment: .firstTextBaseline) {
                         Text(language.displayName)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.ink)
                         Spacer()
+                        // The language's own name, so it's recognisable in any interface language.
+                        if language.nativeName != language.displayName {
+                            Text(language.nativeName)
+                                .font(.story)
+                                .foregroundStyle(Color.muted)
+                        }
                         if library.preferences.learningLanguage == language {
                             Image(systemName: "checkmark")
                                 .foregroundStyle(.tint)
@@ -35,9 +41,9 @@ struct OnboardingView: View {
                         }
                     }
                 }
-                .listRowBackground(Palette.surface)
+                .listRowBackground(Color.card)
             }
-            .libraryBackground()
+            .paperBackground()
             .navigationTitle("What are you learning?")
             .navigationDestination(for: Step.self) { _ in
                 AIConsentView {
@@ -71,7 +77,7 @@ struct AIConsentView: View {
 
                 Text("You can change this any time in Settings.")
                     .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
+                    .foregroundStyle(Color.muted)
 
                 Link("Privacy policy", destination: Links.privacy)
                     .font(.subheadline)
@@ -80,15 +86,17 @@ struct AIConsentView: View {
             .frame(maxWidth: 560, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .background(Palette.background.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom) {
-            BottomAction {
-                VStack(spacing: 4) {
+        .background(Color.paper.ignoresSafeArea())
+        .floatingBar {
+            VStack(spacing: 0) {
+                ActionBar {
                     Button("Allow AI") { decide(.granted) }
-                        .buttonStyle(.primary)
-                    Button("Not now") { decide(.declined) }
-                        .frame(minHeight: 44)
                 }
+                Button("Not now") { decide(.declined) }
+                    .font(.body.weight(.medium))
+                    .tint(Color.clay)
+                    .frame(minHeight: 44)
+                    .padding(.bottom, 8)
             }
         }
         .navigationBarBackButtonHidden(false)

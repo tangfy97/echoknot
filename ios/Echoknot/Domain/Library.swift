@@ -35,6 +35,13 @@ enum LearningLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// The language's name in itself: "Nederlands", "日本語".
+    var nativeName: String {
+        let locale = Locale(identifier: rawValue)
+        let name = locale.localizedString(forIdentifier: rawValue) ?? apiName
+        return name.prefix(1).uppercased(with: locale) + name.dropFirst()
+    }
+
     /// 1.x stored English names ("Dutch").
     init?(legacyName: String) {
         guard let match = Self.allCases.first(where: { $0.apiName == legacyName }) else { return nil }
@@ -44,6 +51,24 @@ enum LearningLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
     /// The language's name in the reader's language, e.g. "Nederlands" → "Dutch" / "荷兰语".
     var displayName: String {
         Locale.current.localizedString(forIdentifier: rawValue) ?? apiName
+    }
+
+    /// An everyday word, shown as the placeholder where a new word is typed.
+    var sampleWord: String {
+        switch self {
+        case .dutch: "fiets"
+        case .spanish: "ventana"
+        case .french: "fenêtre"
+        case .german: "Fenster"
+        case .japanese: "窓"
+        case .korean: "창문"
+        case .italian: "finestra"
+        case .portuguese: "janela"
+        case .chinese: "窗户"
+        case .norwegian: "vindu"
+        case .swedish: "fönster"
+        case .english: "window"
+        }
     }
 
     /// Languages that write a noun's article before it (de fiets, der Tisch).

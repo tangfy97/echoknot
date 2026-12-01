@@ -1,38 +1,49 @@
 import SwiftUI
 import UIKit
 
-/// Colour roles. The accent is the asset catalog's AccentColor (clay); every text pair here
-/// passes 4.5:1 in both appearances.
-enum Palette {
-    /// Clay. The asset catalog's AccentColor, applied with `.tint` at the root.
-    static let accent = Color("AccentColor")
-    /// Warm linen page behind lists and forms.
-    static let background = dynamic(light: (0.98, 0.96, 0.93), dark: (0.095, 0.085, 0.075))
-    /// Rows and cards.
-    static let surface = dynamic(light: (1.0, 0.988, 0.97), dark: (0.155, 0.137, 0.122))
-    static let secondaryText = dynamic(light: (0.43, 0.36, 0.30), dark: (0.68, 0.62, 0.56))
-    /// Label on an accent fill.
-    static let onAccent = dynamic(light: (1, 1, 1), dark: (0.12, 0.09, 0.075))
-    static let destructive = dynamic(light: (0.66, 0.22, 0.18), dark: (0.95, 0.52, 0.45))
+// The TangSpark design language (see docs/DESIGN.md): paper, ink and one accent, native glass for
+// controls, content on cards. All custom styling lives in this file.
+
+/// A quiet palette: paper, ink and one warm clay. Everything else is the system's.
+/// Every text pair passes 4.5:1 in light, dark and both increased-contrast modes.
+extension Color {
+    static let paper = Color(light: 0xF7F3EC, dark: 0x17130F)
+    static let card = Color(light: 0xFFFDF9, dark: 0x231D18)
+    static let ink = Color(light: 0x231C17, dark: 0xF1EAE1, highContrastLight: 0x120D0A, highContrastDark: 0xFFFFFF)
+    static let muted = Color(light: 0x6B5B4E, dark: 0xB3A597, highContrastLight: 0x4A3D33, highContrastDark: 0xDCD2C6)
+    /// The outline of a text field: 3:1 against card and paper, as an input's edge needs.
+    static let fieldBorder = Color(light: 0x968575, dark: 0x85746A, highContrastLight: 0x6B5B4E, highContrastDark: 0xB3A597)
+    static let hairline = Color(light: 0xE1D8CC, dark: 0x3C3229, highContrastLight: 0xB5A797, highContrastDark: 0x7E6F61)
+    static let clay = Color(light: 0x805E52, dark: 0xD1B09C, highContrastLight: 0x5E4238, highContrastDark: 0xE6CBBA)
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x17130F, highContrastLight: 0xFFFFFF, highContrastDark: 0x0C0907)
+    static let destructive = Color(light: 0xA8382E, dark: 0xF2857A, highContrastLight: 0x86271F, highContrastDark: 0xFFA79E)
     /// A knot's word inside an example or story.
-    static let highlight = dynamic(light: (0.93, 0.84, 0.74), dark: (0.40, 0.29, 0.23))
-    static let highlightText = dynamic(light: (0.30, 0.20, 0.16), dark: (0.97, 0.90, 0.82))
+    static let highlight = Color(light: 0xEDD6BD, dark: 0x66493B)
+    static let highlightInk = Color(light: 0x4C3329, dark: 0xF7E6D1)
 
     /// Part-of-speech hue, used only next to the part-of-speech label.
     static func partOfSpeech(_ partOfSpeech: WordPartOfSpeech?) -> Color {
         switch partOfSpeech {
-        case .noun: dynamic(light: (0.30, 0.40, 0.60), dark: (0.62, 0.70, 0.86))
-        case .verb: dynamic(light: (0.58, 0.36, 0.20), dark: (0.84, 0.66, 0.46))
-        case .adjective: dynamic(light: (0.24, 0.46, 0.34), dark: (0.56, 0.73, 0.62))
-        case .adverb: dynamic(light: (0.44, 0.34, 0.60), dark: (0.72, 0.64, 0.86))
-        default: dynamic(light: (0.45, 0.42, 0.38), dark: (0.70, 0.66, 0.62))
+        case .noun: Color(light: 0x4D6699, dark: 0x9EB3DB)
+        case .verb: Color(light: 0x945C33, dark: 0xD6A875)
+        case .adjective: Color(light: 0x3D7557, dark: 0x8FBA9E)
+        case .adverb: Color(light: 0x705799, dark: 0xB8A3DB)
+        default: .muted
         }
     }
 
-    private static func dynamic(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
-        Color(UIColor { traits in
-            let c = traits.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+    init(light: UInt32, dark: UInt32, highContrastLight: UInt32? = nil, highContrastDark: UInt32? = nil) {
+        self.init(uiColor: UIColor { traits in
+            let isDark = traits.userInterfaceStyle == .dark
+            let value = traits.accessibilityContrast == .high
+                ? (isDark ? highContrastDark ?? dark : highContrastLight ?? light)
+                : (isDark ? dark : light)
+            return UIColor(
+                red: CGFloat((value >> 16) & 0xFF) / 255,
+                green: CGFloat((value >> 8) & 0xFF) / 255,
+                blue: CGFloat(value & 0xFF) / 255,
+                alpha: 1
+            )
         })
     }
 }
@@ -42,57 +53,195 @@ extension Font {
     static let knotTitle = Font.system(.largeTitle, design: .serif).weight(.semibold)
     /// A knot's word in lists and cards.
     static let knotWord = Font.system(.title3, design: .serif).weight(.semibold)
-    /// Story text.
+    /// Story and example text.
     static let story = Font.system(.body, design: .serif)
 }
 
-enum Appearance {
-    /// Serif large titles in navigation bars, to match knot words.
-    static func configure() {
-        let base = UIFont.preferredFont(forTextStyle: .largeTitle)
-        if let serif = base.fontDescriptor.withDesign(.serif)?.withSymbolicTraits(.traitBold) {
-            UINavigationBar.appearance().largeTitleTextAttributes = [.font: UIFont(descriptor: serif, size: 0)]
+/// One inset for every screen's content, toolbars aside.
+enum Metrics {
+    static let margin: CGFloat = 20
+    static let groupRadius: CGFloat = 24
+    /// The widest a column of text and rows gets on iPad.
+    static let readableWidth: CGFloat = 680
+}
+
+// MARK: - Glass controls
+
+/// Related glass controls blend as one group on iOS 26.
+struct GlassControls<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if #available(iOS 26, *) {
+            GlassEffectContainer(spacing: 16) { content }
+        } else {
+            content
+        }
+    }
+}
+
+/// A screen's main action, pinned above the tab bar with the system scroll edge.
+struct ActionBar<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        GlassControls {
+            content
+                .frame(maxWidth: .infinity)
+                .primaryAction()
+                .controlSize(.large)
+        }
+        .padding(.horizontal, Metrics.margin)
+        .padding(.vertical, 12)
+        .modifier(LegacyBarBackground())
+    }
+}
+
+private struct LegacyBarBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) { content } else { content.background(.bar) }
+    }
+}
+
+private struct NativeActionStyle: ViewModifier {
+    var prominent: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            if prominent {
+                content.buttonStyle(.glassProminent).tint(.clay).foregroundStyle(Color.onAccent)
+            } else {
+                content.buttonStyle(.glass).tint(.clay)
+            }
+        } else {
+            if prominent {
+                content.buttonStyle(.borderedProminent).tint(.clay).foregroundStyle(Color.onAccent)
+            } else {
+                content.buttonStyle(.bordered).tint(.clay)
+            }
+        }
+    }
+}
+
+private struct FloatingBar<Bar: View>: ViewModifier {
+    var bar: Bar
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.safeAreaBar(edge: .bottom, spacing: 0) { bar }
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) { bar }
         }
     }
 }
 
 extension View {
-    /// Warm page behind a List or Form, with surface-coloured rows.
-    func libraryBackground() -> some View {
+    /// The one main action on a screen.
+    func primaryAction() -> some View { modifier(NativeActionStyle(prominent: true)) }
+    /// Actions beside the main one.
+    func secondaryAction() -> some View { modifier(NativeActionStyle(prominent: false)) }
+    /// Pins a bar to the bottom edge with the system scroll edge effect.
+    func floatingBar<Bar: View>(@ViewBuilder content: () -> Bar) -> some View {
+        modifier(FloatingBar(bar: content()))
+    }
+
+    /// A card for content: knots, examples, stories.
+    func contentGroup() -> some View {
+        background(Color.card, in: RoundedRectangle(cornerRadius: Metrics.groupRadius, style: .continuous))
+    }
+
+    /// Paper behind a List or Form; rows set `.listRowBackground(Color.card)`.
+    /// On wide screens the content keeps a readable column.
+    func paperBackground() -> some View {
         scrollContentBackground(.hidden)
-            .background(Palette.background.ignoresSafeArea())
+            .frame(maxWidth: Metrics.readableWidth)
+            .frame(maxWidth: .infinity)
+            .background(Color.paper.ignoresSafeArea())
     }
 }
 
-/// The filled, full-width button for a screen's one main action.
-struct PrimaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
+// MARK: - Group titles
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .foregroundStyle(Palette.onAccent)
-            .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Palette.accent.opacity(isEnabled ? 1 : 0.4), in: .rect(cornerRadius: 14))
-            .scaleEffect(configuration.isPressed && isEnabled ? 0.96 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-    }
-}
+/// The title above a group of content: Today's groups and every List section.
+struct GroupTitle: View {
+    private let text: Text
 
-extension ButtonStyle where Self == PrimaryButtonStyle {
-    static var primary: PrimaryButtonStyle { .init() }
-}
-
-/// Pins a screen's main action above the tab bar.
-struct BottomAction<Content: View>: View {
-    @ViewBuilder let content: Content
+    init(_ key: LocalizedStringKey) { text = Text(key) }
+    init(_ text: Text) { self.text = text }
+    init(verbatim string: String) { text = Text(verbatim: string) }
 
     var body: some View {
-        content
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 8)
-            .background(Palette.background.opacity(0.94).ignoresSafeArea(edges: .bottom))
+        text
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.muted)
+            .textCase(nil)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+extension Section where Parent == GroupTitle, Footer == EmptyView, Content: View {
+    init(titled title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { GroupTitle(title) })
+    }
+
+    init(titled title: GroupTitle, @ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { title })
+    }
+}
+
+/// A label above its value, inside a content group: forms of a word, notes, phrases.
+struct FieldBlock<Content: View>: View {
+    let title: Text
+    @ViewBuilder var content: Content
+
+    init(_ key: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        title = Text(key)
+        self.content = content()
+    }
+
+    init(verbatim string: String, @ViewBuilder content: () -> Content) {
+        title = Text(verbatim: string)
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            title
+                .font(.subheadline)
+                .foregroundStyle(Color.muted)
+            content
+                .foregroundStyle(Color.ink)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Labels and motion
+
+/// A label whose symbol sits in a fixed, centred column, so stacked rows share one title edge.
+struct IconColumnLabelStyle: LabelStyle {
+    var iconColor: Color = .clay
+    @ScaledMetric(relativeTo: .body) private var column: CGFloat = 28
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 12) {
+            configuration.icon
+                .foregroundStyle(iconColor)
+                .frame(width: column, alignment: .center)
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == IconColumnLabelStyle {
+    static var iconColumn: IconColumnLabelStyle { IconColumnLabelStyle() }
+}
+
+enum FlowMotion {
+    /// Inserting and removing content: a short ease, or a fade under Reduce Motion.
+    static var change: Animation {
+        UIAccessibility.isReduceMotionEnabled ? .linear(duration: 0.12) : .smooth(duration: 0.3)
     }
 }

@@ -21,7 +21,7 @@ struct KnotDetailView: View {
                 ContentUnavailableView("This knot was deleted", systemImage: "trash")
             }
         }
-        .background(Palette.background.ignoresSafeArea())
+        .background(Color.paper.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -29,9 +29,10 @@ struct KnotDetailView: View {
         let isFilling = ai.fillingKnotIDs.contains(knot.id)
         return List {
             Section {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(knot.displayWord)
                         .font(.knotTitle)
+                        .foregroundStyle(Color.ink)
                         .textSelection(.enabled)
                     if knot.needsMeaning {
                         if isFilling {
@@ -42,11 +43,14 @@ struct KnotDetailView: View {
                             } label: {
                                 Label("Fill with AI", systemImage: "sparkles")
                             }
-                            .buttonStyle(.borderless)
+                            .secondaryAction()
+                            .buttonBorderShape(.capsule)
+                            .padding(.vertical, 4)
                         }
                     } else {
                         Text(knot.translation)
                             .font(.title3)
+                            .foregroundStyle(Color.ink)
                             .textSelection(.enabled)
                     }
                     HStack(spacing: 8) {
@@ -57,25 +61,27 @@ struct KnotDetailView: View {
                         }
                     }
                     .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
+                    .foregroundStyle(Color.muted)
                 }
-                .padding(.vertical, 4)
-                .listRowBackground(Palette.surface)
+                .padding(.bottom, 8)
+                // The word is the page's title: it sits on paper, not in a card.
+                .listRowBackground(Color.clear)
             }
 
             if let example = knot.example {
-                Section("Example") {
+                Section(titled: "Example") {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(Highlight.attributed(example, terms: [knot.word]))
                             .font(.story)
+                            .foregroundStyle(Color.ink)
                         if let translation = knot.exampleTranslation {
                             Text(translation)
                                 .font(.subheadline)
-                                .foregroundStyle(Palette.secondaryText)
+                                .foregroundStyle(Color.muted)
                         }
                     }
                     .textSelection(.enabled)
-                    .listRowBackground(Palette.surface)
+                    .listRowBackground(Color.card)
                 }
             }
 
@@ -84,39 +90,55 @@ struct KnotDetailView: View {
             }
 
             if let details = knot.details, !details.isEmpty {
-                Section("More") {
+                let similar = similarWords(knot, details: details)
+                Section(titled: "More") {
                     if !details.exampleClauses.isEmpty {
-                        LabeledContent("Phrases") {
-                            Text(details.exampleClauses.joined(separator: "\n"))
-                                .multilineTextAlignment(.trailing)
+                        FieldBlock("Phrases") {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(Array(details.exampleClauses.enumerated()), id: \.offset) { _, phrase in
+                                    // Every phrase holds the word; marking it each time would be noise.
+                                    Text(phrase)
+                                        .font(.story)
+                                }
+                            }
+                            .textSelection(.enabled)
                         }
                     }
-                    if !details.synonyms.isEmpty {
-                        LabeledContent("Similar words", value: details.synonyms.formatted(.list(type: .and, width: .narrow)))
+                    if !similar.isEmpty {
+                        FieldBlock("Similar words") {
+                            FlowLayout(spacing: 12) {
+                                ForEach(similar, id: \.self) { word in
+                                    Text(word)
+                                        .font(.story)
+                                        .fixedSize()
+                                }
+                            }
+                            .textSelection(.enabled)
+                        }
                     }
                     if let etymology = details.etymology {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Origin")
+                        FieldBlock("Origin") {
                             Text(etymology)
-                                .font(.subheadline)
-                                .foregroundStyle(Palette.secondaryText)
+                                .textSelection(.enabled)
                         }
                     }
                 }
-                .listRowBackground(Palette.surface)
+                .listRowBackground(Color.card)
             }
 
             if knot.context != nil || !knot.tags.isEmpty {
-                Section("Where you met it") {
+                Section(titled: "Where you met it") {
                     if let context = knot.context {
                         Text(context)
+                            .font(.story)
+                            .foregroundStyle(Color.ink)
                     }
                     if !knot.tags.isEmpty {
                         Text(knot.tags.map { "#\($0)" }.joined(separator: " "))
-                            .foregroundStyle(Palette.secondaryText)
+                            .foregroundStyle(Color.muted)
                     }
                 }
-                .listRowBackground(Palette.surface)
+                .listRowBackground(Color.card)
             }
 
             Section {
@@ -124,7 +146,7 @@ struct KnotDetailView: View {
                 Text("Saved \(knot.createdAt.formatted(date: .long, time: .omitted))")
             }
         }
-        .libraryBackground()
+        .paperBackground()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { isEditing = true }
@@ -164,6 +186,19 @@ struct KnotDetailView: View {
         } message: {
             Text(errorMessage ?? "")
         }
+    }
+
+    /// Similar words, minus the word itself and forms the grammar table already shows.
+    private func similarWords(_ knot: Knot, details: KnotDetails) -> [String] {
+        let grammar = knot.grammar?.normalized(for: knot.language)
+        var shown: Set<String> = [knot.word.lowercased()]
+        if let grammar {
+            for field in WordGrammarField.fields(for: grammar.partOfSpeech, language: knot.language) {
+                shown.insert(grammar.value(for: field).lowercased())
+            }
+            grammar.paradigm.forEach { shown.insert($0.value.lowercased()) }
+        }
+        return details.synonyms.filter { !shown.contains($0.lowercased()) }
     }
 
     private func fill(_ knot: Knot, overwrite: Bool) {
@@ -210,22 +245,39 @@ struct GrammarSection: View {
         return fields + paradigm
     }
 
+    /// AI note labels arrive as keys ("usage"); show them as titles.
+    static func sentenceCase(_ label: String) -> String {
+        label.prefix(1).uppercased() + label.dropFirst()
+    }
+
     var body: some View {
         if !grammar.headlineInfo.isEmpty || !grammar.briefHint.isEmpty || !forms.isEmpty || !grammar.notes.isEmpty {
-            Section("Grammar") {
+            Section(titled: "Grammar") {
                 if !grammar.briefHint.isEmpty {
                     Text(grammar.briefHint)
+                        .foregroundStyle(Color.ink)
                 } else if !grammar.headlineInfo.isEmpty {
                     Text(grammar.headlineInfo)
+                        .foregroundStyle(Color.ink)
                 }
                 ForEach(Array(forms.enumerated()), id: \.offset) { _, form in
-                    LabeledContent(form.0, value: form.1)
+                    LabeledContent {
+                        Text(form.1)
+                            .font(.story)
+                            .foregroundStyle(Color.ink)
+                            .textSelection(.enabled)
+                    } label: {
+                        Text(form.0)
+                            .foregroundStyle(Color.muted)
+                    }
                 }
                 ForEach(Array(grammar.notes.enumerated()), id: \.offset) { _, note in
-                    LabeledContent(note.label, value: note.value)
+                    FieldBlock(verbatim: Self.sentenceCase(note.label)) {
+                        Text(note.value)
+                    }
                 }
             }
-            .listRowBackground(Palette.surface)
+            .listRowBackground(Color.card)
         }
     }
 }

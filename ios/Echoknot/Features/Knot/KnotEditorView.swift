@@ -103,7 +103,7 @@ struct KnotEditorView: View {
                     }
                 }
             }
-            .libraryBackground()
+            .paperBackground()
             .navigationTitle(isCreating ? "New knot" : "Edit knot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

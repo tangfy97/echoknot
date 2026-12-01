@@ -64,6 +64,9 @@ final class MigrationAndTransferTests: XCTestCase {
         library.deleteKnots(ids: ["w1"])
         await LegacyMigration.runIfNeeded(store: library, legacy: legacy)
         XCTAssertNil(library.knot(id: "w1"), "a second run must not bring deleted knots back")
+
+        let leftover = await legacy.loadAppState()
+        XCTAssertTrue(leftover.vocab.isEmpty, "the 1.x copy is erased, so deleted knots don't linger on disk")
     }
 
     func testExportImportRoundTrip() throws {

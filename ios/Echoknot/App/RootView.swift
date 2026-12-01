@@ -48,7 +48,7 @@ struct RootView: View {
         .environment(environment.ai)
         .environment(environment.sync)
         .environment(environment.account)
-        .tint(Palette.accent)
+        .tint(Color.clay)
         .preferredColorScheme(library.preferences.theme.preferredColorScheme)
         .task {
             await environment.start()

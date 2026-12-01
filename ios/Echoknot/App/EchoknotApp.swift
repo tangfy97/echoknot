@@ -76,7 +76,6 @@ struct EchoknotApp: App {
 
     init() {
         FirebaseBootstrap.configureIfNeeded()
-        Appearance.configure()
     }
 
     var body: some Scene {
@@ -86,7 +85,7 @@ struct EchoknotApp: App {
             } else if let environment {
                 RootView(environment: environment)
             } else {
-                Palette.background
+                Color.paper
                     .ignoresSafeArea()
                     .task { environment = AppEnvironment.live() }
             }

@@ -31,8 +31,9 @@ struct SettingsView: View {
                 appearanceSection
                 aboutSection
             }
-            .libraryBackground()
+            .paperBackground()
             .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showPaywall) { PaywallView() }
             .manageSubscriptionsSheet(isPresented: $showManageSubscription)
             .fileExporter(
@@ -74,25 +75,39 @@ struct SettingsView: View {
     // MARK: Sections
 
     private var learningSection: some View {
-        Section("Learning") {
-            Picker("Language", selection: preference(\.learningLanguage)) {
+        Section(titled: "Learning") {
+            Picker(selection: preference(\.learningLanguage)) {
                 ForEach(LearningLanguage.choices()) { Text($0.displayName).tag($0) }
+            } label: {
+                title("Language", systemImage: "character.bubble")
             }
-            Picker("Level", selection: preference(\.level)) {
+            Picker(selection: preference(\.level)) {
                 ForEach(ProficiencyLevel.allCases, id: \.self) { Text($0.label).tag($0) }
+            } label: {
+                title("Level", systemImage: "chart.bar")
             }
             Stepper(value: preference(\.echoSentences), in: Preferences.echoSentenceRange) {
-                LabeledContent("Story length") {
-                    Text("^[\(library.preferences.echoSentences) sentence](inflect: true)")
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Story length")
+                            .foregroundStyle(Color.ink)
+                        Text("^[\(library.preferences.echoSentences) sentence](inflect: true)")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.muted)
+                            .contentTransition(.numericText())
+                    }
+                } icon: {
+                    Image(systemName: "text.alignleft")
                 }
+                .labelStyle(.iconColumn)
             }
         }
-        .listRowBackground(Palette.surface)
+        .listRowBackground(Color.card)
     }
 
     private var aiSection: some View {
         Section {
-            Toggle("Use AI", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { ai.isAllowed },
                 set: { allowed in
                     if allowed {
@@ -101,17 +116,27 @@ struct SettingsView: View {
                         library.updatePreferences { $0.aiConsent = .declined }
                     }
                 }
-            ))
+            )) {
+                title("Use AI", systemImage: "sparkles")
+            }
             if ai.isAllowed {
-                LabeledContent("Word fills today", value: String(localized: "\(ai.fillLimit - ai.fillsLeft) of \(ai.fillLimit)"))
-                LabeledContent("Stories today", value: String(localized: "\(ai.storyLimit - ai.storiesLeft) of \(ai.storyLimit)"))
+                LabeledContent {
+                    Text("\(ai.fillLimit - ai.fillsLeft) of \(ai.fillLimit)").monospacedDigit()
+                } label: {
+                    title("Word fills today", systemImage: "character.cursor.ibeam")
+                }
+                LabeledContent {
+                    Text("\(ai.storyLimit - ai.storiesLeft) of \(ai.storyLimit)").monospacedDigit()
+                } label: {
+                    title("Stories today", systemImage: "book")
+                }
             }
         } header: {
-            Text("AI")
+            GroupTitle("AI")
         } footer: {
             Text("Words you ask about are sent to Echoknot's server and Alibaba Cloud's Qwen model. Limits reset at midnight.")
         }
-        .listRowBackground(Palette.surface)
+        .listRowBackground(Color.card)
     }
 
     @ViewBuilder
@@ -119,8 +144,12 @@ struct SettingsView: View {
         if account.canSubscribe {
             Section {
                 if account.hasPremium {
-                    LabeledContent("Echoknot Premium", value: String(localized: "Active"))
-                    Button("Manage subscription") { showManageSubscription = true }
+                    LabeledContent {
+                        Text("Active")
+                    } label: {
+                        title("Echoknot Premium", systemImage: "sparkles")
+                    }
+                    Button { showManageSubscription = true } label: { row("Manage subscription", systemImage: "creditcard", opensElsewhere: true) }
                 } else {
                     Button {
                         showPaywall = true
@@ -128,16 +157,25 @@ struct SettingsView: View {
                         LabeledContent {
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Palette.secondaryText)
+                                .foregroundStyle(Color.muted)
                         } label: {
-                            Text("Echoknot Premium")
-                                .foregroundStyle(.primary)
-                            Text("Backup and more AI each day")
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Echoknot Premium")
+                                        .foregroundStyle(Color.ink)
+                                    Text("Backup and more AI each day")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Color.muted)
+                                }
+                            } icon: {
+                                Image(systemName: "sparkles")
+                            }
+                            .labelStyle(.iconColumn)
                         }
                     }
                 }
             }
-            .listRowBackground(Palette.surface)
+            .listRowBackground(Color.card)
         }
     }
 
@@ -146,14 +184,26 @@ struct SettingsView: View {
         if account.isSignedIn || account.hasPremium {
             Section {
                 if let profile = account.session.profile {
-                    LabeledContent("Apple account", value: profile.primaryLabel)
+                    LabeledContent {
+                        Text(profile.primaryLabel)
+                    } label: {
+                        title("Apple account", systemImage: "person.crop.circle")
+                    }
                     if account.hasPremium {
-                        LabeledContent("Backup", value: syncStatus)
-                        Button("Back up now") { Task { await sync.syncNow() } }
+                        LabeledContent {
+                            Text(syncStatus)
+                        } label: {
+                            title("Backup", systemImage: "icloud")
+                        }
+                        Button { Task { await sync.syncNow() } } label: { row("Back up now", systemImage: "arrow.triangle.2.circlepath") }
                             .disabled(sync.status == .syncing)
                     }
-                    Button("Sign out") { account.signOut() }
-                    Button("Delete account", role: .destructive) { confirmDeleteAccount = true }
+                    Button { account.signOut() } label: { row("Sign out", systemImage: "rectangle.portrait.and.arrow.right") }
+                    Button { confirmDeleteAccount = true } label: {
+                        Label("Delete account", systemImage: "person.crop.circle.badge.xmark")
+                            .labelStyle(IconColumnLabelStyle(iconColor: .destructive))
+                            .foregroundStyle(Color.destructive)
+                    }
                 } else {
                     SignInWithAppleButton(.signIn) { request in
                         account.prepareAppleRequest(request)
@@ -165,13 +215,13 @@ struct SettingsView: View {
                     .disabled(account.isWorking)
                 }
             } header: {
-                Text("Backup")
+                GroupTitle("Backup")
             } footer: {
                 if !account.isSignedIn {
                     Text("Sign in to back up your knots and keep them in step across your devices.")
                 }
             }
-            .listRowBackground(Palette.surface)
+            .listRowBackground(Color.card)
         }
     }
 
@@ -185,36 +235,66 @@ struct SettingsView: View {
     }
 
     private var dataSection: some View {
-        Section("Your data") {
-            Button("Export as JSON") { export(.json) }
-            Button("Export as PDF") { export(.pdf) }
-            Button("Import from a file") { showImporter = true }
-            Button("Delete all knots and stories", role: .destructive) { confirmDeleteEverything = true }
+        Section(titled: "Your data") {
+            Button { export(.json) } label: { row("Export as JSON", systemImage: "curlybraces") }
+            Button { export(.pdf) } label: { row("Export as PDF", systemImage: "doc.richtext") }
+            Button { showImporter = true } label: { row("Import from a file", systemImage: "square.and.arrow.down") }
+            Button { confirmDeleteEverything = true } label: {
+                Label("Delete all knots and stories", systemImage: "trash")
+                    .labelStyle(IconColumnLabelStyle(iconColor: .destructive))
+                    .foregroundStyle(Color.destructive)
+            }
         }
-        .listRowBackground(Palette.surface)
+        .listRowBackground(Color.card)
     }
 
     private var appearanceSection: some View {
-        Section("Appearance") {
-            Picker("Theme", selection: preference(\.theme)) {
+        Section(titled: "Appearance") {
+            Picker(selection: preference(\.theme)) {
                 ForEach(ThemeMode.allCases, id: \.self) { Text($0.label).tag($0) }
+            } label: {
+                title("Theme", systemImage: "circle.lefthalf.filled")
             }
-            Button("App language") {
+            Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            } label: {
+                row("App language", systemImage: "globe", opensElsewhere: true)
             }
         }
-        .listRowBackground(Palette.surface)
+        .listRowBackground(Color.card)
     }
 
     private var aboutSection: some View {
         Section {
-            Link("Privacy policy", destination: Links.privacy)
-            Link("Terms of use", destination: Links.terms)
-            Link("Help and support", destination: Links.support)
+            Link(destination: Links.privacy) { row("Privacy policy", systemImage: "hand.raised", opensElsewhere: true) }
+            Link(destination: Links.terms) { row("Terms of use", systemImage: "doc.text", opensElsewhere: true) }
+            Link(destination: Links.support) { row("Help and support", systemImage: "questionmark.circle", opensElsewhere: true) }
         } footer: {
             Text(versionText)
         }
-        .listRowBackground(Palette.surface)
+        .listRowBackground(Color.card)
+    }
+
+    /// A row title with its symbol in the icon column.
+    private func title(_ key: LocalizedStringKey, systemImage: String) -> some View {
+        Label(key, systemImage: systemImage)
+            .labelStyle(.iconColumn)
+            .foregroundStyle(Color.ink)
+    }
+
+    /// An action row: a clay symbol in the icon column, an ink title, and an arrow when it leaves the app.
+    private func row(_ title: LocalizedStringKey, systemImage: String, opensElsewhere: Bool = false) -> some View {
+        HStack {
+            self.title(title, systemImage: systemImage)
+            Spacer(minLength: 8)
+            if opensElsewhere {
+                Image(systemName: "arrow.up.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.muted)
+                    .accessibilityHidden(true)
+            }
+        }
+        .contentShape(.rect)
     }
 
     private var versionText: String {
@@ -314,7 +394,7 @@ struct PaywallView: View {
             .subscriptionStorePolicyDestination(url: Links.privacy, for: .privacyPolicy)
             .subscriptionStorePolicyDestination(url: Links.terms, for: .termsOfService)
             .subscriptionStoreControlStyle(.prominentPicker)
-            .background(Palette.background.ignoresSafeArea())
+            .background(Color.paper.ignoresSafeArea())
             .onInAppPurchaseCompletion { _, result in
                 if case .success(.success) = result { dismiss() }
             }

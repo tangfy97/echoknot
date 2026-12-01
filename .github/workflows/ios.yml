@@ -1,0 +1,26 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "scripts/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", "scripts/**", ".github/workflows/ios.yml"]
+
+jobs:
+  test:
+    # The app uses iOS 26 APIs (Liquid Glass), so it needs Xcode 26 or later.
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          cd ios/Echoknot
+          xcodegen generate --spec project.yml --quiet
+          device=$(xcrun simctl list devices available -j | python3 -I -c 'import json,sys; ds=[d for r in json.load(sys.stdin)["devices"].values() for d in r if d["name"].startswith("iPhone")]; print(ds[0]["udid"])')
+          xcodebuild test -project EchoknotIOS.xcodeproj -scheme EchoknotIOS \
+            -destination "id=$device" CODE_SIGNING_ALLOWED=NO | tail -40

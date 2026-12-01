@@ -1,29 +1,41 @@
-# Echoknot Monorepo
+# Echoknot
 
-This repo separates the product surfaces clearly. The native iOS app is the launch target; the web app is kept as a separate product surface.
+A vocabulary notebook for iPhone and iPad. Save a word the moment you meet it; AI fills in its
+meaning, example and grammar; a few saved words become a short story to read.
 
-## Structure
-- [`ios/`](ios/)
-  Native iOS app source, Xcode project, SwiftUI views, StoreKit subscription, optional Firebase sync, Qwen-backed AI proxy integration, and iOS-specific release docs.
-- [`web/`](web/)
-  Browser app source, Vite config, package files, Railway config, and web-specific docs.
+- Works without an account. Knots stay on the device, in SQLite.
+- AI runs only after the learner allows it, through the Echoknot API on tang-spark.no
+  (prompts, daily limits and Premium checks are on the server).
+- Premium (App Store subscription) raises the AI limits and adds backup with Sign in with Apple.
 
-## Working on iOS
-Start in:
-- [`ios/Echoknot/README.md`](ios/Echoknot/README.md)
+## Repository
 
-## Working on Web
-Start in:
-- [`web/README.md`](web/README.md)
+| Path | What |
+|---|---|
+| `ios/Echoknot/` | The iOS app (SwiftUI, iOS 17+, XcodeGen). The product. |
+| `docs/` | Design, audit, App Store, known issues |
+| `firestore.rules` | Firestore security rules (published in the Firebase console) |
+| `scripts/check.sh` | Generate the project and run the iOS tests |
+| `web/`, `miniapp/`, `packages/` | The 1.x web app and WeChat mini program. Not maintained. |
 
-## Deployment
-- iOS: Xcode / App Store Connect flow
-- Web: Railway using `web/` as the service root
+The server (API v1 and the 1.x AI proxy) lives in the tang-spark.no repository under
+`netlify/echoknot/`.
 
-## iOS launch posture
+## Build and test
 
-- The app is local-first and does not require an account by default.
-- Production AI requests go through the Echoknot backend proxy at `https://tang-spark.no/echoknot/api/ai/chat`; provider keys must not be shipped in the iOS bundle.
-- Premium is an App Store subscription (`com.tangspark.echoknot.premium.monthly`) that unlocks optional cloud backup/sync and higher daily AI quotas.
-- Temporary Premium access should be issued with App Store subscription Offer Codes, not client-side invite codes.
-- Firebase Authentication and Firestore are only used after a Premium entitlement is active and the user chooses Sign in with Apple for sync.
+Needs Xcode 26 or later and XcodeGen (`brew install xcodegen`).
+
+```sh
+scripts/check.sh
+```
+
+`ios/Echoknot/project.yml` is the source of truth for the Xcode project: edit it, then run
+`xcodegen generate --spec ios/Echoknot/project.yml`.
+
+## Read next
+
+- [AGENTS.md](AGENTS.md): how the app is put together, for anyone picking up the code
+- [docs/DESIGN.md](docs/DESIGN.md): the interface rules
+- [docs/APP_STORE.md](docs/APP_STORE.md): releasing
+- [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md): what's open
+- [PRIVACY.md](PRIVACY.md): what leaves the device, and why

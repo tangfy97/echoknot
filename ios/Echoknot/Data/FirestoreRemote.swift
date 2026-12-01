@@ -106,17 +106,15 @@ struct FirestoreRemote: SyncRemote {
 
     // MARK: Account
 
-    func hasRecords(userID: String) async throws -> Bool {
-        let snapshot = try await knots(userID).limit(to: 1).getDocuments(source: .server)
-        return !snapshot.isEmpty
-    }
-
-    func legacyBackup(userID: String) async throws -> PersistedState? {
+    func legacyBackup(userID: String) async throws -> LegacyBackup? {
         let snapshot = try await legacyDocument(userID).getDocument(source: .server)
-        guard let state = snapshot.data()?["state"] as? [String: Any],
+        guard let data = snapshot.data(),
+              let state = data["state"] as? [String: Any],
               JSONSerialization.isValidJSONObject(state),
-              let json = try? JSONSerialization.data(withJSONObject: state) else { return nil }
-        return try? JSONDecoder().decode(PersistedState.self, from: json)
+              let json = try? JSONSerialization.data(withJSONObject: state),
+              let decoded = try? JSONDecoder().decode(PersistedState.self, from: json) else { return nil }
+        let updatedAtMs = (data["updatedAtMs"] as? NSNumber)?.int64Value ?? decoded.settings.lastCloudSyncAtMs
+        return LegacyBackup(state: decoded, updatedAtMs: updatedAtMs)
     }
 
     func deleteAll(userID: String) async throws {

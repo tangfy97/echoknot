@@ -95,6 +95,32 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertTrue(uploaded, "imported knots move to the new collections")
     }
 
+    func testOldAppVersionOnAnotherDeviceKeepsAddingWords() async throws {
+        let library = makeLibrary(now: SteppingClock().next)
+        let remote = FakeRemote()
+        let sync = engine(library, remote)
+        await remote.setLegacy(TestFixtures.state(vocab: [
+            TestFixtures.word(id: "a", word: "fiets", createdAt: 1_700_000_000_000),
+        ]), updatedAtMs: 10)
+        await sync.syncNow()
+        library.deleteKnots(ids: ["a"])
+
+        // 1.x on another phone adds a word and rewrites its backup (still holding "a").
+        await remote.setLegacy(TestFixtures.state(vocab: [
+            TestFixtures.word(id: "a", word: "fiets", createdAt: 1_700_000_000_000),
+            TestFixtures.word(id: "b", word: "regen", createdAt: 1_700_000_100_000),
+        ]), updatedAtMs: 20)
+        await sync.syncNow()
+
+        XCTAssertNotNil(library.knot(id: "b"), "the new 1.x word arrives")
+        XCTAssertNil(library.knot(id: "a"), "a word deleted here stays deleted")
+    }
+
+    func testFailureShowsAPlainMessage() {
+        XCTAssertEqual(SyncEngine.message(for: URLError(.notConnectedToInternet)), "You're offline. Backup resumes when you're connected.")
+        XCTAssertEqual(SyncEngine.message(for: NSError(domain: "FIRFirestoreErrorDomain", code: 7)), "Backup didn't finish. Echoknot will try again shortly.")
+    }
+
     func testNoSyncWithoutAnAccount() async {
         let library = makeLibrary()
         library.addKnot(Knot(word: "fiets", language: .dutch))

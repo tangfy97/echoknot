@@ -92,12 +92,14 @@ actor FakeRemote: SyncRemote {
     private(set) var echoes: [String: (Echo, Date)] = [:]
     private(set) var preferences: Preferences?
     private(set) var pushCount = 0
-    var legacy: PersistedState?
+    var legacy: LegacyBackup?
     private var serverTime = Date(timeIntervalSince1970: 1_900_000_000)
     /// Runs inside push, before records are stored: lets a test change the library mid-sync.
     var duringPush: (@Sendable () async -> Void)?
 
-    func setLegacy(_ state: PersistedState?) { legacy = state }
+    func setLegacy(_ state: PersistedState?, updatedAtMs: Int64 = 1) {
+        legacy = state.map { LegacyBackup(state: $0, updatedAtMs: updatedAtMs) }
+    }
     func setDuringPush(_ action: (@Sendable () async -> Void)?) { duringPush = action }
 
     /// Stores a record as if another device had pushed it.
@@ -127,8 +129,7 @@ actor FakeRemote: SyncRemote {
         if let preferences = records.preferences { self.preferences = preferences }
     }
 
-    func hasRecords(userID: String) async throws -> Bool { !knots.isEmpty }
-    func legacyBackup(userID: String) async throws -> PersistedState? { legacy }
+    func legacyBackup(userID: String) async throws -> LegacyBackup? { legacy }
 
     func deleteAll(userID: String) async throws {
         knots = [:]

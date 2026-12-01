@@ -14,8 +14,8 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     DEVELOPMENT_TEAM: X933P26489
-    MARKETING_VERSION: "1.3"
-    CURRENT_PROJECT_VERSION: "17"
+    MARKETING_VERSION: "2.0"
+    CURRENT_PROJECT_VERSION: "18"
 targets:
   EchoknotIOS:
     type: application
