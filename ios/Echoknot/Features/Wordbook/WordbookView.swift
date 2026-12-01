@@ -1,0 +1,183 @@
+import SwiftUI
+
+struct WordbookView: View {
+    enum Sort: String, CaseIterable, Identifiable {
+        case newest
+        case alphabetical
+
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .newest: String(localized: "Newest first")
+            case .alphabetical: String(localized: "A to Z")
+            }
+        }
+    }
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(AIModel.self) private var ai
+    @Environment(\.openCapture) private var openCapture
+
+    @State private var query = ""
+    @State private var sort: Sort = .newest
+    @State private var language: LearningLanguage?
+    @State private var partOfSpeech: WordPartOfSpeech?
+    @State private var knotToDelete: Knot?
+
+    private var languagesInUse: [LearningLanguage] {
+        LearningLanguage.allCases.filter { language in library.knots.contains { $0.language == language } }
+    }
+
+    private var partsOfSpeechInUse: [WordPartOfSpeech] {
+        WordPartOfSpeech.allCases.filter { pos in library.knots.contains { $0.partOfSpeech == pos } }
+    }
+
+    private var isFiltered: Bool { language != nil || partOfSpeech != nil }
+
+    private var filtered: [Knot] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return library.knots.filter { knot in
+            (language == nil || knot.language == language)
+                && (partOfSpeech == nil || knot.partOfSpeech == partOfSpeech)
+                && (trimmed.isEmpty
+                    || knot.word.localizedStandardContains(trimmed)
+                    || knot.translation.localizedStandardContains(trimmed)
+                    || (knot.context?.localizedStandardContains(trimmed) ?? false)
+                    || knot.tags.contains { $0.localizedStandardContains(trimmed) })
+        }
+    }
+
+    private struct KnotGroup: Identifiable {
+        let title: String
+        let knots: [Knot]
+        var id: String { title }
+    }
+
+    private var groups: [KnotGroup] {
+        switch sort {
+        case .newest:
+            let calendar = Calendar.current
+            let byDay = Dictionary(grouping: filtered) { calendar.startOfDay(for: $0.createdAt) }
+            return byDay.keys.sorted(by: >).map { day in
+                let title: String
+                if calendar.isDateInToday(day) {
+                    title = String(localized: "Today")
+                } else if calendar.isDateInYesterday(day) {
+                    title = String(localized: "Yesterday")
+                } else {
+                    title = day.formatted(date: .abbreviated, time: .omitted)
+                }
+                return KnotGroup(title: title, knots: byDay[day] ?? [])
+            }
+        case .alphabetical:
+            let sorted = filtered.sorted { $0.word.localizedStandardCompare($1.word) == .orderedAscending }
+            let byLetter = Dictionary(grouping: sorted) { String($0.word.prefix(1)).uppercased() }
+            return byLetter.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.map {
+                KnotGroup(title: $0, knots: byLetter[$0] ?? [])
+            }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationTitle("Wordbook")
+                .navigationDestination(for: String.self) { id in
+                    KnotDetailView(knotID: id)
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) { filterMenu }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(action: openCapture) {
+                            Label("Capture a word", systemImage: "plus")
+                        }
+                    }
+                }
+                .confirmationDialog(
+                    knotToDelete.map { String(localized: "Delete “\($0.word)”?") } ?? "",
+                    isPresented: Binding(get: { knotToDelete != nil }, set: { if !$0 { knotToDelete = nil } }),
+                    titleVisibility: .visible,
+                    presenting: knotToDelete
+                ) { knot in
+                    Button("Delete knot", role: .destructive) {
+                        library.deleteKnots(ids: [knot.id])
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if library.knots.isEmpty {
+            ContentUnavailableView {
+                Label("No knots yet", systemImage: "character.book.closed")
+            } actions: {
+                Button("Capture a word", action: openCapture)
+                    .buttonStyle(.primary)
+                    .frame(maxWidth: 280)
+            }
+            .background(Palette.background.ignoresSafeArea())
+        } else {
+            List {
+                ForEach(groups) { group in
+                    Section(group.title) {
+                        ForEach(group.knots) { knot in
+                            NavigationLink(value: knot.id) {
+                                KnotRow(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id))
+                            }
+                            .listRowBackground(Palette.surface)
+                            .swipeActions {
+                                Button(role: .destructive) {
+                                    knotToDelete = knot
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .libraryBackground()
+            .searchable(text: $query, prompt: Text("Word, meaning or tag"))
+            .overlay {
+                if filtered.isEmpty {
+                    if query.isEmpty {
+                        ContentUnavailableView {
+                            Label("No matching knots", systemImage: "line.3.horizontal.decrease.circle")
+                        } actions: {
+                            Button("Clear filters") {
+                                language = nil
+                                partOfSpeech = nil
+                            }
+                        }
+                    } else {
+                        ContentUnavailableView.search(text: query)
+                    }
+                }
+            }
+        }
+    }
+
+    private var filterMenu: some View {
+        Menu {
+            Picker("Sort", selection: $sort) {
+                ForEach(Sort.allCases) { Text($0.label).tag($0) }
+            }
+            if languagesInUse.count > 1 {
+                Picker("Language", selection: $language) {
+                    Text("All languages").tag(LearningLanguage?.none)
+                    ForEach(languagesInUse) { Text($0.displayName).tag(Optional($0)) }
+                }
+            }
+            if !partsOfSpeechInUse.isEmpty {
+                Picker("Part of speech", selection: $partOfSpeech) {
+                    Text("All parts of speech").tag(WordPartOfSpeech?.none)
+                    ForEach(partsOfSpeechInUse, id: \.self) { Text($0.label).tag(Optional($0)) }
+                }
+            }
+        } label: {
+            Label("Sort and filter", systemImage: isFiltered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+        }
+    }
+}

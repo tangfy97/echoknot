@@ -1,16 +1,13 @@
 import Foundation
 import StoreKit
-import UIKit
 
 @MainActor
 protocol PremiumEntitlementServing: AnyObject {
     var currentState: PremiumAccessState { get }
-    var hasInviteCodePath: Bool { get }
+    /// The subscription's product id, or nil when this build has none configured.
+    var productID: String? { get }
     func startObserving(_ onChange: @escaping @MainActor (PremiumAccessState) -> Void)
-    func purchasePremium() async throws -> PremiumAccessState
     func restorePurchases() async throws -> PremiumAccessState
-    func presentOfferCodeRedemptionSheet()
-    @discardableResult func redeemInviteCode(_ code: String) -> Bool
     /// The signed transaction behind an active Premium subscription, sent to the AI server
     /// so it can apply Premium limits. Nil when there is none.
     func currentEntitlementJWS() async -> String?
@@ -43,14 +40,12 @@ enum PremiumEntitlementError: LocalizedError {
 final class PremiumEntitlementService: PremiumEntitlementServing {
     static let shared = PremiumEntitlementService()
 
-    private let productID: String?
+    let productID: String?
     private var cachedProduct: Product?
     private var observer: (@MainActor (PremiumAccessState) -> Void)?
     private var updatesTask: Task<Void, Never>?
     private(set) var currentState: PremiumAccessState = .checking
 
-    /// App Store builds must not grant paid access from a bundled shared secret.
-    var hasInviteCodePath: Bool { false }
 
     init(
         productID: String? = Bundle.main.object(forInfoDictionaryKey: "PREMIUM_SUBSCRIPTION_PRODUCT_ID") as? String
@@ -86,42 +81,9 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
         }
     }
 
-    func purchasePremium() async throws -> PremiumAccessState {
-        let product = try await loadProduct()
-        let result = try await product.purchase()
-
-        switch result {
-        case let .success(verification):
-            guard case let .verified(transaction) = verification else {
-                throw PremiumEntitlementError.transactionUnverified
-            }
-            await transaction.finish()
-            return await refreshState()
-        case .pending:
-            throw PremiumEntitlementError.purchasePending
-        case .userCancelled:
-            throw PremiumEntitlementError.purchaseCancelled
-        @unknown default:
-            throw PremiumEntitlementError.purchaseCancelled
-        }
-    }
-
     func restorePurchases() async throws -> PremiumAccessState {
         try await AppStore.sync()
         return await refreshState()
-    }
-
-    func presentOfferCodeRedemptionSheet() {
-        guard let scene = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive }) else { return }
-        Task { try? await AppStore.presentOfferCodeRedeemSheet(in: scene) }
-    }
-
-    /// Production premium access is granted only through StoreKit purchases or App Store offer codes.
-    @discardableResult
-    func redeemInviteCode(_ code: String) -> Bool {
-        false
     }
 
     func currentEntitlementJWS() async -> String? {

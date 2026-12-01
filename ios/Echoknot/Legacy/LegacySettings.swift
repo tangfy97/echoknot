@@ -1,0 +1,222 @@
+import Foundation
+import SwiftUI
+
+// 1.x settings and state, read only to migrate old data.
+
+enum AppLanguagePreference: String, Codable, CaseIterable, Sendable {
+    case system
+    case en
+    case zhCN = "zh-CN"
+    case zhTW = "zh-TW"
+}
+
+enum AppFontScale: String, Codable, CaseIterable, Sendable {
+    case standard
+    case large
+    case largest
+
+    var scaleFactor: CGFloat {
+        switch self {
+        case .standard:
+            return 1.0
+        case .large:
+            return 1.12
+        case .largest:
+            return 1.24
+        }
+    }
+
+    var dynamicTypeSize: DynamicTypeSize {
+        switch self {
+        case .standard:
+            return .large
+        case .large:
+            return .xLarge
+        case .largest:
+            return .xxLarge
+        }
+    }
+}
+
+typealias AppProficiencyLevel = ProficiencyLevel
+typealias AppThemeMode = ThemeMode
+
+struct AppSettings: Codable, Equatable, Sendable {
+    // Daily AI limits for the Premium card. The server enforces them (tang-spark.no
+    // netlify/echoknot/quota.mjs); keep the two in step.
+    static let freeDailyAutoFillLimit: Int = 30
+    static let premiumDailyAutoFillLimit: Int = 200
+    static let freeDailyEchoLimit: Int = 10
+    static let premiumDailyEchoLimit: Int = 30
+
+    var targetLanguage: String
+    var showRecentPreview: Bool
+    var onboardingSeen: Bool
+    var showStoryCard: Bool
+    var reliabilityNotesSeen: Bool
+    var hasAcceptedLegalTerms: Bool
+    var appLanguage: AppLanguagePreference
+    var fontScale: AppFontScale
+    var proficiencyLevel: AppProficiencyLevel
+    var themeMode: AppThemeMode
+    var recentKnotsVisibleCount: Int
+    var allKnotsCollapsedCount: Int
+    var echoSentenceLimit: Int
+    /// Consecutive days the user captured at least one knot.
+    var streakCount: Int
+    /// Local date string (yyyy-MM-dd) for the last day a knot was captured.
+    var lastKnotDateString: String
+    /// Last time the local state was mutated on this device.
+    var lastMutationAtMs: Int64
+    /// Last successful cloud sync timestamp.
+    var lastCloudSyncAtMs: Int64
+
+    init(
+        targetLanguage: String,
+        showRecentPreview: Bool,
+        onboardingSeen: Bool,
+        showStoryCard: Bool,
+        reliabilityNotesSeen: Bool,
+        hasAcceptedLegalTerms: Bool = false,
+        appLanguage: AppLanguagePreference,
+        fontScale: AppFontScale,
+        proficiencyLevel: AppProficiencyLevel,
+        themeMode: AppThemeMode,
+        recentKnotsVisibleCount: Int,
+        allKnotsCollapsedCount: Int,
+        echoSentenceLimit: Int,
+        streakCount: Int = 0,
+        lastKnotDateString: String = "",
+        lastMutationAtMs: Int64 = 0,
+        lastCloudSyncAtMs: Int64 = 0
+    ) {
+        self.targetLanguage = targetLanguage
+        self.showRecentPreview = showRecentPreview
+        self.onboardingSeen = onboardingSeen
+        self.showStoryCard = showStoryCard
+        self.reliabilityNotesSeen = reliabilityNotesSeen
+        self.hasAcceptedLegalTerms = hasAcceptedLegalTerms
+        self.appLanguage = appLanguage
+        self.fontScale = fontScale
+        self.proficiencyLevel = proficiencyLevel
+        self.themeMode = themeMode
+        self.recentKnotsVisibleCount = recentKnotsVisibleCount
+        self.allKnotsCollapsedCount = allKnotsCollapsedCount
+        self.echoSentenceLimit = echoSentenceLimit
+        self.streakCount = streakCount
+        self.lastKnotDateString = lastKnotDateString
+        self.lastMutationAtMs = lastMutationAtMs
+        self.lastCloudSyncAtMs = lastCloudSyncAtMs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case targetLanguage
+        case showRecentPreview
+        case onboardingSeen
+        case showStoryCard
+        case reliabilityNotesSeen
+        case hasAcceptedLegalTerms
+        case appLanguage
+        case fontScale
+        case proficiencyLevel
+        case themeMode
+        case recentKnotsVisibleCount
+        case allKnotsCollapsedCount
+        case echoSentenceLimit
+        case streakCount
+        case lastKnotDateString
+        case lastMutationAtMs
+        case lastCloudSyncAtMs
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = AppSettings.default
+
+        targetLanguage = try container.decodeIfPresent(String.self, forKey: .targetLanguage) ?? defaults.targetLanguage
+        showRecentPreview = try container.decodeIfPresent(Bool.self, forKey: .showRecentPreview) ?? defaults.showRecentPreview
+        onboardingSeen = try container.decodeIfPresent(Bool.self, forKey: .onboardingSeen) ?? defaults.onboardingSeen
+        showStoryCard = try container.decodeIfPresent(Bool.self, forKey: .showStoryCard) ?? defaults.showStoryCard
+        reliabilityNotesSeen = try container.decodeIfPresent(Bool.self, forKey: .reliabilityNotesSeen) ?? defaults.reliabilityNotesSeen
+        hasAcceptedLegalTerms = try container.decodeIfPresent(Bool.self, forKey: .hasAcceptedLegalTerms) ?? defaults.hasAcceptedLegalTerms
+        appLanguage = try container.decodeIfPresent(AppLanguagePreference.self, forKey: .appLanguage) ?? defaults.appLanguage
+        fontScale = try container.decodeIfPresent(AppFontScale.self, forKey: .fontScale) ?? defaults.fontScale
+        proficiencyLevel = try container.decodeIfPresent(AppProficiencyLevel.self, forKey: .proficiencyLevel) ?? defaults.proficiencyLevel
+        themeMode = try container.decodeIfPresent(AppThemeMode.self, forKey: .themeMode) ?? defaults.themeMode
+        recentKnotsVisibleCount = try container.decodeIfPresent(Int.self, forKey: .recentKnotsVisibleCount) ?? defaults.recentKnotsVisibleCount
+        allKnotsCollapsedCount = try container.decodeIfPresent(Int.self, forKey: .allKnotsCollapsedCount) ?? defaults.allKnotsCollapsedCount
+        echoSentenceLimit = try container.decodeIfPresent(Int.self, forKey: .echoSentenceLimit) ?? defaults.echoSentenceLimit
+        streakCount = try container.decodeIfPresent(Int.self, forKey: .streakCount) ?? defaults.streakCount
+        lastKnotDateString = try container.decodeIfPresent(String.self, forKey: .lastKnotDateString) ?? defaults.lastKnotDateString
+        lastMutationAtMs = try container.decodeIfPresent(Int64.self, forKey: .lastMutationAtMs) ?? defaults.lastMutationAtMs
+        lastCloudSyncAtMs = try container.decodeIfPresent(Int64.self, forKey: .lastCloudSyncAtMs) ?? defaults.lastCloudSyncAtMs
+    }
+
+    static let `default` = AppSettings(
+        targetLanguage: "Dutch",
+        showRecentPreview: true,
+        onboardingSeen: false,
+        showStoryCard: true,
+        reliabilityNotesSeen: false,
+        appLanguage: .system,
+        fontScale: .standard,
+        proficiencyLevel: .beginnerA2,
+        themeMode: .system,
+        recentKnotsVisibleCount: 1,
+        allKnotsCollapsedCount: 5,
+        echoSentenceLimit: 5,
+        streakCount: 0,
+        lastKnotDateString: "",
+        lastMutationAtMs: 0,
+        lastCloudSyncAtMs: 0
+    )
+}
+
+struct PersistedState: Codable, Equatable, Sendable {
+    var vocab: [WordEntry]
+    var settings: AppSettings
+    var recentEchos: [EchoStory]
+    var favoriteEchos: [EchoStory]
+
+    init(
+        vocab: [WordEntry],
+        settings: AppSettings,
+        recentEchos: [EchoStory] = [],
+        favoriteEchos: [EchoStory] = []
+    ) {
+        self.vocab = vocab
+        self.settings = settings
+        self.recentEchos = recentEchos
+        self.favoriteEchos = favoriteEchos
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case vocab
+        case settings
+        case recentEchos
+        case favoriteEchos
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        vocab = try container.decodeIfPresent([WordEntry].self, forKey: .vocab) ?? []
+        settings = try container.decodeIfPresent(AppSettings.self, forKey: .settings) ?? .default
+        recentEchos = try container.decodeIfPresent([EchoStory].self, forKey: .recentEchos) ?? []
+        favoriteEchos = try container.decodeIfPresent([EchoStory].self, forKey: .favoriteEchos) ?? []
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(vocab, forKey: .vocab)
+        try container.encode(settings, forKey: .settings)
+        try container.encode(recentEchos, forKey: .recentEchos)
+        try container.encode(favoriteEchos, forKey: .favoriteEchos)
+    }
+
+    static let `default` = PersistedState(
+        vocab: [],
+        settings: .default,
+        recentEchos: [],
+        favoriteEchos: []
+    )
+}

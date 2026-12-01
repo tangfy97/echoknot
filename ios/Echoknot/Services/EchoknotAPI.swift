@@ -58,18 +58,6 @@ struct EnrichResult: Codable, Equatable, Sendable {
         synonyms = try c.decodeIfPresent([String].self, forKey: .synonyms) ?? []
         grammar = try c.decodeIfPresent(WordGrammarInfo.self, forKey: .grammar)
     }
-
-    /// The details a knot keeps beyond its main fields.
-    var expansion: WordEntry.AIExpansion {
-        let trimmedEtymology = etymology.trimmingCharacters(in: .whitespacesAndNewlines)
-        return WordEntry.AIExpansion(
-            exampleSentence: sampleUsage,
-            etymology: trimmedEtymology.isEmpty ? nil : trimmedEtymology,
-            synonyms: synonyms,
-            grammar: grammar,
-            exampleClauses: exampleClauses
-        )
-    }
 }
 
 struct EchoResult: Codable, Equatable, Sendable {
@@ -86,39 +74,43 @@ enum AIRequestError: LocalizedError, Equatable {
     case invalidInput(String)
     case unavailable
     case offline
+    /// The learner hasn't allowed AI yet. Never sent; the app asks first.
+    case consentRequired
 
     var errorDescription: String? {
         switch self {
         case .quotaExceeded:
-            return "You've used today's AI for this. It resets at midnight."
+            String(localized: "You've used today's AI for this. It resets at midnight.")
         case .busy:
-            return "AI is busy right now. Try again in a minute."
+            String(localized: "AI is busy right now. Try again in a minute.")
         case .unauthorized:
-            return "Echoknot couldn't confirm this device. Try again, or update the app."
+            String(localized: "Echoknot couldn't confirm this device. Try again, or update the app.")
         case let .invalidInput(message):
-            return message
+            message
         case .unavailable:
-            return "AI is unavailable right now. Try again later."
+            String(localized: "AI is unavailable right now. Try again later.")
         case .offline:
-            return "You're offline. Connect to the internet and try again."
+            String(localized: "You're offline. Connect to the internet and try again.")
+        case .consentRequired:
+            String(localized: "Allow AI in Settings to use this.")
         }
     }
 }
 
 /// The AI operations the app uses. Closures so tests can replace any of them.
 struct AIGateway: Sendable {
-    let enrich: @Sendable (_ word: String, _ language: String, _ locale: AppLocale, _ level: AppProficiencyLevel) async throws -> (EnrichResult, AIQuotaStatus?)
-    let generateEcho: @Sendable (_ words: [String], _ language: String, _ locale: AppLocale, _ level: AppProficiencyLevel, _ sentences: Int) async throws -> (EchoResult, AIQuotaStatus?)
+    let enrich: @Sendable (_ word: String, _ language: LearningLanguage, _ learner: LearnerLocale, _ level: ProficiencyLevel) async throws -> (EnrichResult, AIQuotaStatus?)
+    let generateEcho: @Sendable (_ words: [String], _ language: LearningLanguage, _ learner: LearnerLocale, _ level: ProficiencyLevel, _ sentences: Int) async throws -> (EchoResult, AIQuotaStatus?)
     let fetchQuota: @Sendable () async throws -> AIQuotaStatus
 
     static let live: AIGateway = {
         let client = EchoknotAPIClient.live
         return AIGateway(
-            enrich: { word, language, locale, level in
-                try await client.enrich(word: word, language: language, locale: locale, level: level)
+            enrich: { word, language, learner, level in
+                try await client.enrich(word: word, language: language, learner: learner, level: level)
             },
-            generateEcho: { words, language, locale, level, sentences in
-                try await client.generateEcho(words: words, language: language, locale: locale, level: level, sentences: sentences)
+            generateEcho: { words, language, learner, level, sentences in
+                try await client.generateEcho(words: words, language: language, learner: learner, level: level, sentences: sentences)
             },
             fetchQuota: {
                 try await client.fetchQuota()
@@ -199,14 +191,14 @@ struct EchoknotAPIClient: Sendable {
         let quota: AIQuotaStatus?
     }
 
-    func enrich(word: String, language: String, locale: AppLocale, level: AppProficiencyLevel) async throws -> (EnrichResult, AIQuotaStatus?) {
-        let body = EnrichBody(word: word, language: language, learnerLocale: locale.rawValue, level: level.rawValue)
+    func enrich(word: String, language: LearningLanguage, learner: LearnerLocale, level: ProficiencyLevel) async throws -> (EnrichResult, AIQuotaStatus?) {
+        let body = EnrichBody(word: word, language: language.apiName, learnerLocale: learner.apiCode, level: level.rawValue)
         let envelope: ResultEnvelope<EnrichResult> = try await send("enrich", method: "POST", body: body)
         return (envelope.result, envelope.quota)
     }
 
-    func generateEcho(words: [String], language: String, locale: AppLocale, level: AppProficiencyLevel, sentences: Int) async throws -> (EchoResult, AIQuotaStatus?) {
-        let body = EchoBody(words: words, language: language, learnerLocale: locale.rawValue, level: level.rawValue, sentences: sentences)
+    func generateEcho(words: [String], language: LearningLanguage, learner: LearnerLocale, level: ProficiencyLevel, sentences: Int) async throws -> (EchoResult, AIQuotaStatus?) {
+        let body = EchoBody(words: words, language: language.apiName, learnerLocale: learner.apiCode, level: level.rawValue, sentences: sentences)
         let envelope: ResultEnvelope<EchoResult> = try await send("echo", method: "POST", body: body)
         return (envelope.result, envelope.quota)
     }

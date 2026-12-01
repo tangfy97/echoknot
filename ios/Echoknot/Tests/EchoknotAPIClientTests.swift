@@ -64,7 +64,7 @@ final class EchoknotAPIClientTests: XCTestCase {
         }
 
         let (result, quota) = try await makeClient(entitlement: "signed-jws")
-            .enrich(word: "fiets", language: "Dutch", locale: .zhCN, level: .intermediateB1B2)
+            .enrich(word: "fiets", language: .dutch, learner: .simplifiedChinese, level: .intermediateB1B2)
 
         XCTAssertEqual(captured?.url?.absoluteString, "https://api.echoknot.test/v1/enrich")
         XCTAssertEqual(captured?.httpMethod, "POST")
@@ -80,8 +80,8 @@ final class EchoknotAPIClientTests: XCTestCase {
 
         XCTAssertEqual(result.translation, "bicycle")
         XCTAssertEqual(result.grammar?.partOfSpeech, .noun)
-        XCTAssertEqual(result.expansion.exampleSentence, "Ik fiets.")
-        XCTAssertEqual(result.expansion.exampleClauses, ["op de fiets"])
+        XCTAssertEqual(result.sampleUsage, "Ik fiets.")
+        XCTAssertEqual(result.exampleClauses, ["op de fiets"])
         XCTAssertEqual(quota?.enrich.remaining, 29)
     }
 
@@ -105,7 +105,7 @@ final class EchoknotAPIClientTests: XCTestCase {
         }
 
         let (result, quota) = try await makeClient()
-            .generateEcho(words: ["regen", "fiets", "station"], language: "Dutch", locale: .en, level: .beginnerA2, sentences: 5)
+            .generateEcho(words: ["regen", "fiets", "station"], language: .dutch, learner: .english, level: .beginnerA2, sentences: 5)
 
         XCTAssertEqual(result, EchoResult(story: "Het regent.", translation: "It rains."))
         XCTAssertNil(quota)
@@ -156,9 +156,9 @@ final class EchoknotAPIClientTests: XCTestCase {
         }
     }
 
-    func testErrorMessagesAreLocalized() {
-        XCTAssertEqual(UIHelpers.aiErrorMessage(AIRequestError.busy, locale: .en), "AI is busy right now. Try again in a minute.")
-        XCTAssertEqual(UIHelpers.aiErrorMessage(AIRequestError.quotaExceeded(nil), locale: .zhCN), "今天的 AI 次数已用完，午夜后重置。")
-        XCTAssertEqual(UIHelpers.aiErrorMessage(URLError(.timedOut), locale: .zhTW), "AI 暫時無法使用，請稍後再試。")
+    func testErrorsHaveMessagesThatSayWhatToDo() {
+        XCTAssertEqual(AIRequestError.busy.errorDescription, "AI is busy right now. Try again in a minute.")
+        XCTAssertEqual(AIRequestError.quotaExceeded(nil).errorDescription, "You've used today's AI for this. It resets at midnight.")
+        XCTAssertEqual(AIRequestError.consentRequired.errorDescription, "Allow AI in Settings to use this.")
     }
 }

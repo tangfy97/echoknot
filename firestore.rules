@@ -6,59 +6,105 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    function validUserProfile() {
-      let data = request.resource.data;
-      return data.keys().hasOnly([
-          'createdAtMs',
-          'displayName',
-          'email',
-          'lastSignedInAtMs'
-        ])
-        && data.lastSignedInAtMs is int
-        && data.createdAtMs is int
-        && (!data.keys().hasAny(['email']) || data.email is string)
-        && (!data.keys().hasAny(['displayName']) || data.displayName is string);
+    // ── Shared field checks ────────────────────────────────────────────────
+
+    function optionalString(data, key, max) {
+      return !data.keys().hasAny([key]) || (data[key] is string && data[key].size() <= max);
     }
 
-    function validSettingsState() {
-      let state = request.resource.data.state;
-      return state is map
-        && state.keys().hasOnly([
-          'vocab',
-          'settings',
-          'recentEchos',
-          'favoriteEchos'
-        ])
-        && state.vocab is list
-        && state.vocab.size() <= 5000
-        && state.settings is map
-        && state.recentEchos is list
-        && state.recentEchos.size() <= 5
-        && state.favoriteEchos is list
-        && state.favoriteEchos.size() <= 5;
+    function optionalMap(data, key) {
+      return !data.keys().hasAny([key]) || data[key] is map;
     }
 
-    function validProfileStateDocument() {
+    function optionalNumber(data, key) {
+      return !data.keys().hasAny([key]) || data[key] is number;
+    }
+
+    // Every record carries the client's version time and the server's write time.
+    function validRecordMeta(data, id) {
+      return data.id == id
+        && data.schema == 2
+        && data.serverUpdatedAt == request.time
+        && data.createdAt is number
+        && data.updatedAt is number
+        && optionalNumber(data, 'deletedAt');
+    }
+
+    // ── 2.x records ────────────────────────────────────────────────────────
+
+    function validKnot(id) {
       let data = request.resource.data;
       return data.keys().hasOnly([
-          'schemaVersion',
-          'updatedAtMs',
-          'state'
+          'id', 'word', 'language', 'translation', 'example', 'exampleTranslation',
+          'context', 'tags', 'grammar', 'details', 'createdAt', 'updatedAt', 'deletedAt',
+          'serverUpdatedAt', 'schema'
         ])
-        && data.schemaVersion == 1
-        && data.updatedAtMs is int
-        && validSettingsState();
+        && validRecordMeta(data, id)
+        && data.word is string && data.word.size() > 0 && data.word.size() <= 200
+        && data.language is string && data.language.size() <= 16
+        && data.translation is string && data.translation.size() <= 1000
+        && optionalString(data, 'example', 2000)
+        && optionalString(data, 'exampleTranslation', 2000)
+        && optionalString(data, 'context', 2000)
+        && data.tags is list && data.tags.size() <= 50
+        && optionalMap(data, 'grammar')
+        && optionalMap(data, 'details');
+    }
+
+    function validEcho(id) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'id', 'language', 'story', 'translation', 'knotIDs', 'words', 'isFavorite',
+          'createdAt', 'updatedAt', 'deletedAt', 'serverUpdatedAt', 'schema'
+        ])
+        && validRecordMeta(data, id)
+        && data.language is string && data.language.size() <= 16
+        && data.story is string && data.story.size() <= 8000
+        && data.translation is string && data.translation.size() <= 8000
+        && data.knotIDs is list && data.knotIDs.size() <= 8
+        && data.words is list && data.words.size() <= 8
+        && data.isFavorite is bool;
+    }
+
+    function validPreferences() {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'learningLanguage', 'level', 'echoSentences', 'theme', 'aiConsent',
+          'onboardingCompleted', 'updatedAt', 'serverUpdatedAt', 'schema'
+        ])
+        && data.schema == 2
+        && data.serverUpdatedAt == request.time
+        && data.updatedAt is number
+        && data.learningLanguage is string && data.learningLanguage.size() <= 16
+        && data.level is string && data.level.size() <= 32
+        && data.echoSentences is int && data.echoSentences >= 5 && data.echoSentences <= 10
+        && data.theme is string && data.theme.size() <= 16
+        && data.aiConsent is string && data.aiConsent.size() <= 16
+        && data.onboardingCompleted is bool;
     }
 
     match /users/{userId} {
-      allow read: if isOwner(userId);
-      allow create, update: if isOwner(userId) && validUserProfile();
-      allow delete: if isOwner(userId);
+      // The profile document and the 1.x backup keep the rules production had before 2.0,
+      // so app 1.3 and earlier keep working unchanged.
+      allow read, write: if isOwner(userId);
 
-      match /settings/profile {
-        allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId) && validProfileStateDocument();
-        allow delete: if isOwner(userId);
+      match /knots/{knotId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validKnot(knotId);
+      }
+
+      match /echoes/{echoId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validEcho(echoId);
+      }
+
+      match /prefs/main {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validPreferences();
+      }
+
+      match /settings/{document} {
+        allow read, write: if isOwner(userId);
       }
 
       match /{document=**} {

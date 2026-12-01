@@ -28,14 +28,6 @@
 	</array>
 	<key>PREMIUM_SUBSCRIPTION_PRODUCT_ID</key>
 	<string>$(PREMIUM_SUBSCRIPTION_PRODUCT_ID)</string>
-	<key>UIAppFonts</key>
-	<array>
-		<string>PlusJakartaSans-Light.ttf</string>
-		<string>PlusJakartaSans-Regular.ttf</string>
-		<string>PlusJakartaSans-Medium.ttf</string>
-		<string>PlusJakartaSans-SemiBold.ttf</string>
-		<string>PlusJakartaSans-Bold.ttf</string>
-	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

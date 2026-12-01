@@ -1,298 +1,96 @@
-import XCTest
+import AuthenticationServices
 import SwiftUI
-import UIKit
+import XCTest
 @testable import Echoknot
 
+/// Renders every screen with sample data, in both appearances and at the largest
+/// accessibility text size, to catch crashes and layout assertions.
+@MainActor
 final class ViewSmokeTests: XCTestCase {
-    private let sampleEntries: [WordEntry] = [
-        TestFixtures.word(
-            id: "1",
-            word: "koselig",
-            translation: "cozy",
-            sample: "Det er koselig her.",
-            sampleTranslation: "It is cozy here.",
-            context: "At home with friends.",
-            language: "Norwegian",
-            createdAt: 200,
-            grammar: WordGrammarInfo(
-                partOfSpeech: .adjective,
-                comparativeForm: "koseligere",
-                superlativeForm: "koseligst"
-            )
-        ),
-        TestFixtures.word(
-            id: "2",
-            word: "tafel",
-            translation: "table",
-            sample: "De tafel staat bij het raam.",
-            sampleTranslation: "The table is by the window.",
-            context: "In a cafe.",
-            language: "Dutch",
-            createdAt: 100,
-            grammar: WordGrammarInfo(
-                partOfSpeech: .noun,
-                article: "de",
-                pluralForm: "tafels",
-                diminutiveForm: "tafeltje"
-            )
-        )
-    ]
-
-    @MainActor
-    private func render<V: View>(_ view: V, width: CGFloat = 390, height: CGFloat = 844) {
-        let host = UIHostingController(rootView: view)
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: height))
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-
-        host.loadViewIfNeeded()
-        host.view.setNeedsLayout()
-        host.view.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-
-        XCTAssertNotNil(host.view)
+    private final class NoAuth: AppAuthServing {
+        var currentSession: AppAccountSession = .signedOut
+        var anyUserID: String? { nil }
+        func startObserving(_ onChange: @escaping @MainActor (AppAccountSession) -> Void) {}
+        func signInWithApple() async throws -> AppAccountSession { .signedOut }
+        func prepareAppleRequest(_ request: ASAuthorizationAppleIDRequest) {}
+        func completeAppleSignIn(_ authorization: ASAuthorization) async throws -> AppAccountSession { .signedOut }
+        func signOut() throws {}
+        func deleteAccount(deleteCloudData: @escaping (String) async throws -> Void) async throws {}
     }
 
-    @MainActor
-    func testDashboardViewRenders() {
-        let view = DashboardView(
-            vocab: sampleEntries,
-            locale: .en,
-            streakCount: 3,
-            hasStreakToday: true,
-            onDelete: { _ in }
-        )
-        render(view)
+    private final class NoPremium: PremiumEntitlementServing {
+        var currentState: PremiumAccessState = .freeTier(nil)
+        var productID: String? { "com.tangspark.echoknot.premium.monthly" }
+        func startObserving(_ onChange: @escaping @MainActor (PremiumAccessState) -> Void) {}
+        func restorePurchases() async throws -> PremiumAccessState { currentState }
+        func currentEntitlementJWS() async -> String? { nil }
     }
 
-    @MainActor
-    func testDashboardViewRendersShortQuoteAtLargestFontScale() {
-        let view = DashboardView(
-            vocab: sampleEntries,
-            locale: .en,
-            streakCount: 3,
-            hasStreakToday: true,
-            onDelete: { _ in }
-        )
-        .dynamicTypeSize(AppFontScale.largest.dynamicTypeSize)
-
-        render(view)
-    }
-
-    @MainActor
-    func testEchoViewRenders() {
-        let view = EchoView(
-            vocab: sampleEntries,
-            targetLanguage: "Dutch",
-            locale: .en
-        )
-        render(view)
-    }
-
-    @MainActor
-    func testEchoViewRendersWithStoryAndHighlights() {
-        let story = """
-        # Story
-        - koselig moments in Oslo.
-
-        English:
-        Cozy moments in Oslo.
-        """
-        let view = EchoView(
-            vocab: sampleEntries,
-            targetLanguage: "Dutch",
-            locale: .en,
-            initialStory: story,
-            initialSelected: ["1"]
-        )
-        render(view)
-    }
-
-    @MainActor
-    func testKnotDictionaryViewRenders() {
-        let view = KnotDictionaryView(
-            vocab: sampleEntries,
-            locale: .en,
-            onDelete: { _ in }
-        )
-        render(view)
-    }
-
-    @MainActor
-    func testKnotDictionaryViewRendersLargeLibrary() {
-        let entries = (0..<1_200).map { index in
-            TestFixtures.word(
-                id: "large-\(index)",
-                word: "word\(index)",
-                translation: "meaning \(index)",
-                sample: index.isMultiple(of: 3) ? "Sample sentence \(index)." : nil,
-                context: index.isMultiple(of: 4) ? "Captured from context \(index)." : nil,
-                language: index.isMultiple(of: 2) ? "Dutch" : "Norwegian",
-                createdAt: Int64(index),
-                grammar: WordGrammarInfo(partOfSpeech: index.isMultiple(of: 2) ? .noun : .verb)
-            )
+    private func environment(seed: Bool = true) -> AppEnvironment {
+        let library = makeLibrary(now: SteppingClock().next)
+        if seed {
+            library.updatePreferences {
+                $0.onboardingCompleted = true
+                $0.aiConsent = .granted
+            }
+            for (word, translation, pos) in [("fiets", "bicycle", WordPartOfSpeech.noun), ("lopen", "to walk", .verb), ("gezellig", "cozy", .adjective), ("misschien", "", .adverb)] {
+                library.addKnot(Knot(
+                    word: word, language: .dutch, translation: translation,
+                    example: "Ik neem de \(word) mee.", exampleTranslation: "I bring it.",
+                    context: "Station", tags: ["travel"],
+                    grammar: WordGrammarInfo(partOfSpeech: pos, article: pos == .noun ? "de" : "", pluralForm: "fietsen"),
+                    details: KnotDetails(exampleClauses: ["op de fiets"], etymology: "Unknown", synonyms: ["rijwiel"])
+                ))
+            }
+            library.addEcho(Echo(language: .dutch, story: "Ik neem de fiets naar het station. Het is gezellig.", translation: "I take the bike.", knotIDs: [], words: ["fiets", "gezellig"], isFavorite: true))
+            library.addEcho(Echo(language: .dutch, story: "Misschien lopen we.", translation: "", knotIDs: [], words: ["lopen"]))
         }
-        let view = KnotDictionaryView(
-            vocab: entries,
-            locale: .en,
-            onDelete: { _ in },
-            preferredLanguage: "Dutch"
-        )
-        render(view)
+        return AppEnvironment(library: library, gateway: .offlineStub, remote: FakeRemote(), auth: NoAuth(), premium: NoPremium())
     }
 
-    @MainActor
-    func testAddWordViewRenders() {
-        let view = AddWordView(
-            autoFillCallsRemaining: 10,
-            autoFillDailyLimit: AppSettings.freeDailyAutoFillLimit,
-            targetLanguage: "Dutch",
-            proficiencyLevel: .beginnerA2,
-            locale: .en,
-            onAdd: { _ in },
-            onAutoFill: { _ in EnrichResult(translation: "bicycle") },
-            onBack: {}
-        )
-        render(view)
+    private func render<V: View>(_ view: V, environment env: AppEnvironment) {
+        for scheme in [ColorScheme.light, .dark] {
+            for size in [DynamicTypeSize.large, .accessibility3] {
+                let host = UIHostingController(rootView: view
+                    .environment(env.library)
+                    .environment(env.ai)
+                    .environment(env.sync)
+                    .environment(env.account)
+                    .environment(\.colorScheme, scheme)
+                    .environment(\.dynamicTypeSize, size))
+                host.view.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+                host.view.layoutIfNeeded()
+                XCTAssertNotNil(host.view)
+            }
+        }
     }
 
-    @MainActor
-    func testAddWordViewRendersAtLargestFontScale() {
-        let view = AddWordView(
-            autoFillCallsRemaining: 10,
-            autoFillDailyLimit: AppSettings.freeDailyAutoFillLimit,
-            targetLanguage: "Dutch",
-            proficiencyLevel: .beginnerA2,
-            locale: .en,
-            onAdd: { _ in },
-            onAutoFill: { _ in EnrichResult(translation: "bicycle") },
-            onBack: {}
-        )
-        .dynamicTypeSize(AppFontScale.largest.dynamicTypeSize)
+    func testRoot() { let env = environment(); render(RootView(environment: env), environment: env) }
+    func testRootFirstLaunch() { let env = environment(seed: false); render(RootView(environment: env), environment: env) }
+    func testToday() { render(TodayView(), environment: environment()) }
+    func testTodayEmpty() { render(TodayView(), environment: environment(seed: false)) }
+    func testWordbook() { render(WordbookView(), environment: environment()) }
 
-        render(view)
+    func testKnotDetail() {
+        let env = environment()
+        render(NavigationStack { KnotDetailView(knotID: env.library.knots[0].id) }, environment: env)
     }
 
-    @MainActor
-    func testSettingsViewRenders() {
-        let view = SettingsView(
-            settings: .default,
-            accountSession: .signedOut,
-            cloudSyncState: .localOnly,
-            isAccountActionInFlight: false,
-            premiumAccessState: .freeTier(nil),
-            isPremiumActionInFlight: false,
-            locale: .en,
-            knotCount: sampleEntries.count,
-            favoriteEchoCount: 1,
-            dailyAutoFillsUsed: 2,
-            dailyAutoFillLimit: AppSettings.freeDailyAutoFillLimit,
-            dailyEchosUsed: 1,
-            dailyEchoLimit: AppSettings.freeDailyEchoLimit,
-            onSaveLanguage: { _ in },
-            onToggleRecentPreview: { _ in },
-            onReplayWalkthrough: {},
-            onSaveAppLanguage: { _ in },
-            onSaveThemeMode: { _ in },
-            onSaveFontScale: { _ in },
-            onSaveProficiencyLevel: { _ in },
-            onSaveEchoSentenceLimit: { _ in },
-            onSaveRecentKnotsLimit: { _ in },
-            onSaveAllKnotsCollapsedLimit: { _ in },
-            onExportKnots: { _ in nil },
-            onResetAllData: {},
-            onSignInWithApple: {},
-            onSignOut: {},
-            onDeleteAccount: {},
-            onSyncNow: {},
-            onPurchasePremium: {},
-            onRestorePremiumPurchases: {},
-            onRedeemOfferCode: {},
-            onRedeemInviteCode: { _ in false },
-            onAcceptLegalTerms: {},
-            premiumHasInviteCodePath: false
-        )
-        render(view)
+    func testKnotEditor() {
+        let env = environment()
+        render(KnotEditorView(mode: .create), environment: env)
+        render(KnotEditorView(mode: .edit(env.library.knots[0])), environment: env)
     }
 
-    @MainActor
-    func testRootContainerViewRenders() {
-        let controller = AppController(
-            stateStore: AppStorage(userDefaults: isolatedUserDefaults(), baseDirectoryURL: FileManager.default.temporaryDirectory),
-            aiGateway: .offlineStub,
-            initialState: TestFixtures.state(vocab: sampleEntries)
-        )
-        let view = RootContainerView(controller: controller)
-        render(view)
+    func testEcho() { render(EchoView(), environment: environment()) }
+    func testEchoNotEnoughWords() { render(EchoView(), environment: environment(seed: false)) }
+
+    func testWordPicker() {
+        let env = environment()
+        render(WordPickerView(selection: .constant([env.library.knots[0].id]), maximum: 8), environment: env)
     }
 
-    @MainActor
-    func testRootContainerViewRendersAllScreensAndWalkthrough() {
-        let controller = AppController(
-            stateStore: AppStorage(userDefaults: isolatedUserDefaults(), baseDirectoryURL: FileManager.default.temporaryDirectory),
-            aiGateway: .offlineStub,
-            initialState: TestFixtures.state(vocab: sampleEntries)
-        )
-
-        controller.currentScreen = .add
-        render(RootContainerView(controller: controller))
-
-        controller.currentScreen = .echo
-        render(RootContainerView(controller: controller))
-
-        controller.currentScreen = .dictionary
-        render(RootContainerView(controller: controller))
-
-        controller.currentScreen = .settings
-        render(RootContainerView(controller: controller))
-
-        controller.showWalkthrough = true
-        render(RootContainerView(controller: controller))
-    }
-
-    @MainActor
-    func testKnotDetailSheetRenders() {
-        let view = KnotDetailSheet(entry: sampleEntries[0], locale: .en, onDelete: { _ in })
-        render(view)
-    }
-
-    @MainActor
-    func testKnotDetailSheetRendersWithAIContextAndFallbacks() {
-        var enriched = sampleEntries[0]
-        enriched.aiExpansion = WordEntry.AIExpansion(
-            exampleSentence: "Det føles koselig i kveld.",
-            etymology: "Old Norse",
-            synonyms: ["hyggelig", "trivelig"]
-        )
-        render(KnotDetailSheet(entry: enriched, locale: .en, onDelete: { _ in }))
-
-        let minimal = WordEntry(
-            id: "empty",
-            word: "plain",
-            translation: "plain",
-            sampleUsage: nil,
-            sampleUsageTranslation: nil,
-            context: nil,
-            language: "Dutch",
-            createdAt: 1,
-            tags: [],
-            aiExpansion: nil
-        )
-        render(KnotDetailSheet(entry: minimal, locale: .en, onDelete: { _ in }))
-    }
-
-    @MainActor
-    func testInfoHintAndPopoverRender() {
-        render(InfoHintView(label: "Hint", text: "Helpful text"))
-        render(InfoPopoverCard(title: "Title", text: "Body", emphasis: "Important"))
-        render(
-            Color.clear
-                .echoknotInfoPopover(
-                    isPresented: .constant(true),
-                    title: "Popover",
-                    text: "Message",
-                    emphasis: "Warning"
-                )
-        )
-    }
+    func testSettings() { render(SettingsView(), environment: environment()) }
+    func testOnboarding() { render(OnboardingView { _ in }, environment: environment(seed: false)) }
+    func testConsent() { render(NavigationStack { AIConsentView {} }, environment: environment(seed: false)) }
 }

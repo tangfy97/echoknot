@@ -1,0 +1,256 @@
+import SwiftUI
+
+// MARK: Labels
+
+extension WordPartOfSpeech {
+    var label: String {
+        switch self {
+        case .noun: String(localized: "Noun")
+        case .verb: String(localized: "Verb")
+        case .adjective: String(localized: "Adjective")
+        case .adverb: String(localized: "Adverb")
+        case .pronoun: String(localized: "Pronoun")
+        case .preposition: String(localized: "Preposition")
+        case .conjunction: String(localized: "Conjunction")
+        case .determiner: String(localized: "Determiner")
+        case .interjection: String(localized: "Interjection")
+        case .numeral: String(localized: "Numeral")
+        case .particle: String(localized: "Particle")
+        case .phrase: String(localized: "Phrase")
+        case .other: String(localized: "Other")
+        }
+    }
+}
+
+extension WordGrammarField {
+    var label: String {
+        switch self {
+        case .plural: String(localized: "Plural")
+        case .diminutive: String(localized: "Diminutive")
+        case .present: String(localized: "Present")
+        case .past: String(localized: "Past")
+        case .pastParticiple: String(localized: "Past participle")
+        case .comparative: String(localized: "Comparative")
+        case .superlative: String(localized: "Superlative")
+        }
+    }
+
+    /// The forms worth asking for, by part of speech.
+    static func fields(for partOfSpeech: WordPartOfSpeech?, language: LearningLanguage) -> [WordGrammarField] {
+        switch partOfSpeech {
+        case .noun: language == .dutch ? [.plural, .diminutive] : [.plural]
+        case .verb: [.present, .past, .pastParticiple]
+        case .adjective: [.comparative, .superlative]
+        default: []
+        }
+    }
+}
+
+extension LearningLanguage {
+    /// Articles to choose from for a noun, if the language has a small set.
+    var articles: [String] {
+        switch self {
+        case .dutch: ["de", "het"]
+        case .german: ["der", "die", "das"]
+        case .french: ["le", "la", "l'"]
+        case .spanish: ["el", "la"]
+        case .italian: ["il", "lo", "la", "l'"]
+        case .portuguese: ["o", "a"]
+        case .norwegian: ["en", "ei", "et"]
+        case .swedish: ["en", "ett"]
+        default: []
+        }
+    }
+}
+
+extension ProficiencyLevel {
+    var label: String {
+        switch self {
+        case .beginnerA2: String(localized: "Beginner (A2)")
+        case .intermediateB1B2: String(localized: "Intermediate (B1–B2)")
+        case .advancedC1: String(localized: "Advanced (C1)")
+        }
+    }
+}
+
+extension ThemeMode {
+    var label: String {
+        switch self {
+        case .system: String(localized: "System")
+        case .light: String(localized: "Light")
+        case .dark: String(localized: "Dark")
+        }
+    }
+}
+
+// MARK: Highlighting
+
+enum Highlight {
+    /// `text` with each word in `terms` marked, including inflected forms that start with it
+    /// (fiets → fietsen).
+    static func attributed(_ text: String, terms: [String]) -> AttributedString {
+        var result = AttributedString(text)
+        let sortedTerms = Set(terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+            .filter { !$0.isEmpty }
+            .sorted { $0.count > $1.count }
+        for term in sortedTerms {
+            let pattern = "(?<![\\p{L}\\p{M}])\(NSRegularExpression.escapedPattern(for: term))[\\p{L}\\p{M}'’-]*(?![\\p{L}\\p{M}])"
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
+            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                guard let range = Range(match.range, in: text),
+                      let lower = AttributedString.Index(range.lowerBound, within: result),
+                      let upper = AttributedString.Index(range.upperBound, within: result) else { continue }
+                result[lower..<upper].backgroundColor = Palette.highlight
+                result[lower..<upper].foregroundColor = Palette.highlightText
+            }
+        }
+        return result
+    }
+}
+
+// MARK: Streak
+
+enum Streak {
+    /// Consecutive days with at least one new knot, ending today or yesterday.
+    static func days(for knots: [Knot], now: Date = .now, calendar: Calendar = .current) -> Int {
+        let days = Set(knots.map { calendar.startOfDay(for: $0.createdAt) })
+        var day = calendar.startOfDay(for: now)
+        if !days.contains(day) {
+            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: day), days.contains(yesterday) else { return 0 }
+            day = yesterday
+        }
+        var count = 0
+        while days.contains(day) {
+            count += 1
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
+            day = previous
+        }
+        return count
+    }
+}
+
+// MARK: Views
+
+struct PartOfSpeechLabel: View {
+    let partOfSpeech: WordPartOfSpeech
+
+    var body: some View {
+        Text(partOfSpeech.label)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(Palette.partOfSpeech(partOfSpeech))
+    }
+}
+
+/// One knot in a list: word, meaning, part of speech.
+struct KnotRow: View {
+    let knot: Knot
+    var isFilling = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(knot.displayWord)
+                    .font(.knotWord)
+                    .foregroundStyle(.primary)
+                if knot.needsMeaning {
+                    Text(isFilling ? "Filling in…" : "No meaning yet")
+                        .font(.subheadline)
+                        .italic()
+                        .foregroundStyle(Palette.secondaryText)
+                } else {
+                    Text(knot.translation)
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.secondaryText)
+                        .lineLimit(2)
+                }
+            }
+            Spacer(minLength: 8)
+            if isFilling {
+                ProgressView()
+            } else if let partOfSpeech = knot.partOfSpeech {
+                PartOfSpeechLabel(partOfSpeech: partOfSpeech)
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Lays children out in rows, wrapping when a row is full.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        let height = rows.last.map { $0.y + $0.height } ?? 0
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for row in arrange(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: bounds.minY + row.y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var y: CGFloat
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows = [Row(y: 0)]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            var row = rows[rows.count - 1]
+            if !row.indices.isEmpty, row.width + spacing + size.width > width {
+                let y = row.y + row.height + spacing
+                rows.append(Row(y: y))
+                row = rows[rows.count - 1]
+            }
+            row.width += (row.indices.isEmpty ? 0 : spacing) + size.width
+            row.height = max(row.height, size.height)
+            row.indices.append(index)
+            rows[rows.count - 1] = row
+        }
+        return rows
+    }
+}
+
+// MARK: Environment
+
+private struct OpenCaptureKey: EnvironmentKey {
+    static let defaultValue: () -> Void = {}
+}
+
+private struct RequestAIConsentKey: EnvironmentKey {
+    static let defaultValue: () -> Void = {}
+}
+
+extension EnvironmentValues {
+    /// Opens the Capture sheet.
+    var openCapture: () -> Void {
+        get { self[OpenCaptureKey.self] }
+        set { self[OpenCaptureKey.self] = newValue }
+    }
+
+    /// Shows the AI consent sheet.
+    var requestAIConsent: () -> Void {
+        get { self[RequestAIConsentKey.self] }
+        set { self[RequestAIConsentKey.self] = newValue }
+    }
+}
+
+extension Error {
+    /// What to tell the learner when something fails.
+    var userMessage: String {
+        (self as? LocalizedError)?.errorDescription ?? String(localized: "That didn't work. Try again.")
+    }
+}

@@ -7,8 +7,14 @@ import UIKit
 @MainActor
 protocol AppAuthServing: AnyObject {
     var currentSession: AppAccountSession { get }
+    /// The current Firebase user's id, anonymous or not.
+    var anyUserID: String? { get }
     func startObserving(_ onChange: @escaping @MainActor (AppAccountSession) -> Void)
     func signInWithApple() async throws -> AppAccountSession
+    /// For the system Sign in with Apple button: sets scopes and the nonce on its request.
+    func prepareAppleRequest(_ request: ASAuthorizationAppleIDRequest)
+    /// For the system Sign in with Apple button: finishes sign-in with what it returned.
+    func completeAppleSignIn(_ authorization: ASAuthorization) async throws -> AppAccountSession
     func signOut() throws
     /// Deletes the Apple-linked account: asks Apple to confirm, runs `deleteCloudData` while
     /// still signed in, revokes the Apple token, deletes the Firebase user, then starts a new
@@ -66,6 +72,8 @@ final class FirebaseAuthService: NSObject, AppAuthServing {
         Self.session(from: Auth.auth().currentUser)
     }
 
+    var anyUserID: String? { Auth.auth().currentUser?.uid }
+
     func startObserving(_ onChange: @escaping @MainActor (AppAccountSession) -> Void) {
         observer = onChange
         authStateHandle.map { Auth.auth().removeStateDidChangeListener($0) }
@@ -80,7 +88,25 @@ final class FirebaseAuthService: NSObject, AppAuthServing {
 
     func signInWithApple() async throws -> AppAccountSession {
         let apple = try await requestAppleCredential(scopes: [.fullName, .email])
+        return try await signIn(with: apple)
+    }
 
+    private var pendingNonce: String?
+
+    func prepareAppleRequest(_ request: ASAuthorizationAppleIDRequest) {
+        let rawNonce = Self.randomNonceString()
+        pendingNonce = rawNonce
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = Self.sha256(rawNonce)
+    }
+
+    func completeAppleSignIn(_ authorization: ASAuthorization) async throws -> AppAccountSession {
+        guard let rawNonce = pendingNonce else { throw FirebaseAuthServiceError.invalidAppleCredential }
+        pendingNonce = nil
+        return try await signIn(with: Self.credential(from: authorization, rawNonce: rawNonce))
+    }
+
+    private func signIn(with apple: AppleCredential) async throws -> AppAccountSession {
         // Keep the anonymous user's id (and today's AI use) by linking Apple onto it. If this
         // Apple ID already has an account, sign in to that one instead.
         if let user = Auth.auth().currentUser, user.isAnonymous {
@@ -136,6 +162,10 @@ final class FirebaseAuthService: NSObject, AppAuthServing {
         request.nonce = Self.sha256(rawNonce)
 
         let authorization = try await AppleAuthorizationCoordinator().perform(request: request)
+        return try Self.credential(from: authorization, rawNonce: rawNonce)
+    }
+
+    private static func credential(from authorization: ASAuthorization, rawNonce: String) throws -> AppleCredential {
         guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else {
             throw FirebaseAuthServiceError.invalidAppleCredential
         }
