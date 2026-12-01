@@ -117,14 +117,21 @@ enum UIHelpers {
         }
     }
 
-    static func learnerTranslationLanguagePromptLabel(for locale: AppLocale) -> String {
-        switch locale {
-        case .en:
-            return "English"
-        case .zhCN:
-            return "Simplified Chinese (简体中文)"
-        case .zhTW:
-            return "Traditional Chinese (繁體中文)"
+    /// What to tell the user when an AI request fails.
+    static func aiErrorMessage(_ error: Error, locale: AppLocale) -> String {
+        switch error as? AIRequestError {
+        case .quotaExceeded:
+            return I18n.t(locale, "ai_error_quota")
+        case .busy:
+            return I18n.t(locale, "ai_error_busy")
+        case .offline:
+            return I18n.t(locale, "ai_error_offline")
+        case .unauthorized:
+            return I18n.t(locale, "ai_error_unauthorized")
+        case let .invalidInput(message):
+            return message
+        case .unavailable, .none:
+            return I18n.t(locale, "ai_error_unavailable")
         }
     }
 

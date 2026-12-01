@@ -275,7 +275,6 @@ actor AppStorage: AppStateStore {
             vocab: state.vocab,
             settings: AppSettings(
                 targetLanguage: language,
-                aiQuotaExceeded: state.settings.aiQuotaExceeded,
                 showRecentPreview: state.settings.showRecentPreview,
                 onboardingSeen: state.settings.onboardingSeen,
                 showStoryCard: state.settings.showStoryCard,
@@ -288,9 +287,6 @@ actor AppStorage: AppStateStore {
                 recentKnotsVisibleCount: normalizedRecentKnotsCount,
                 allKnotsCollapsedCount: normalizedAllKnotsCollapsedCount,
                 echoSentenceLimit: normalizedEchoSentenceLimit,
-                dailyAutoFillCount: state.settings.dailyAutoFillCount,
-                dailyEchoCount: state.settings.dailyEchoCount,
-                dailyAICallDate: state.settings.dailyAICallDate,
                 streakCount: state.settings.streakCount,
                 lastKnotDateString: state.settings.lastKnotDateString,
                 lastMutationAtMs: state.settings.lastMutationAtMs,

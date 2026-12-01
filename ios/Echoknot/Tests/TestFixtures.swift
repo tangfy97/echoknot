@@ -59,3 +59,12 @@ func withTemporaryDirectory(_ body: (URL) throws -> Void) throws {
     defer { try? FileManager.default.removeItem(at: url) }
     try body(url)
 }
+
+extension AIGateway {
+    /// Never touches the network; every call fails as if offline.
+    static let offlineStub = AIGateway(
+        enrich: { _, _, _, _ in throw AIRequestError.offline },
+        generateEcho: { _, _, _, _, _ in throw AIRequestError.offline },
+        fetchQuota: { throw AIRequestError.offline }
+    )
+}

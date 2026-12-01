@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Foundation
 import Observation
 import SwiftUI
@@ -38,12 +39,14 @@ final class AppController {
     var cloudSyncState: CloudSyncState = .localOnly
     var isAccountActionInFlight = false
     var premiumAccessState: PremiumAccessState = .checking
+    /// Today's AI use as the server last reported it. Nil until the first answer.
+    var aiQuota: AIQuotaStatus?
     var isPremiumActionInFlight = false
 
     @ObservationIgnored
     private let stateStore: any AppStateStore
     @ObservationIgnored
-    private let aiClient: AIClient
+    private let aiGateway: AIGateway
     @ObservationIgnored
     private let authService: any AppAuthServing
     @ObservationIgnored
@@ -73,14 +76,14 @@ final class AppController {
 
     init(
         stateStore: any AppStateStore = AppStorage.shared,
-        aiClient: AIClient = .live,
+        aiGateway: AIGateway = .live,
         authService: (any AppAuthServing)? = nil,
         cloudSyncService: (any AppCloudSyncing)? = nil,
         premiumService: (any PremiumEntitlementServing)? = nil,
         initialState: PersistedState? = nil
     ) {
         self.stateStore = stateStore
-        self.aiClient = aiClient
+        self.aiGateway = aiGateway
         let resolvedAuthService = authService ?? FirebaseAuthService.shared
         let resolvedCloudSyncService = cloudSyncService ?? FirestoreSyncService.shared
         let resolvedPremiumService = premiumService ?? PremiumEntitlementService.shared
@@ -142,6 +145,30 @@ final class AppController {
             cloudSyncState = .localOnly
         } catch {
             cloudSyncState = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Deletes the Apple-linked account and its cloud backup. Knots on this device stay.
+    func deleteAccount() {
+        guard accountSession.isSignedIn, !isAccountActionInFlight else { return }
+        isAccountActionInFlight = true
+        pendingCloudUploadTask?.cancel()
+
+        Task {
+            do {
+                try await authService.deleteAccount { [cloudSyncService] userID in
+                    try await cloudSyncService.deleteCloudData(userID: userID)
+                }
+                markStateMutation()
+                settings.lastCloudSyncAtMs = 0
+                persist(skipCloudSync: true)
+                cloudSyncState = .localOnly
+            } catch {
+                if (error as? ASAuthorizationError)?.code != .canceled {
+                    cloudSyncState = .failed(error.localizedDescription)
+                }
+            }
+            isAccountActionInFlight = false
         }
     }
 
@@ -254,12 +281,6 @@ final class AppController {
         persist()
     }
 
-    func markAIQuotaExceeded() {
-        markStateMutation()
-        settings.aiQuotaExceeded = true
-        persist()
-    }
-
     // MARK: – Daily AI quota
 
     private static let cloudSyncDebounceNs: UInt64 = 500_000_000
@@ -308,62 +329,72 @@ final class AppController {
         settings.lastKnotDateString == Self.todayDateString()
     }
 
-    /// Resets both daily counters when the stored date differs from the current local day.
-    func refreshDailyAIQuotaIfNeeded() {
-        let today = Self.todayDateString()
-        guard settings.dailyAICallDate != today else { return }
-        settings.lastMutationAtMs = Self.currentTimeMs()
-        settings.dailyAutoFillCount = 0
-        settings.dailyEchoCount = 0
-        settings.dailyAICallDate = today
-        // A provider rate-limit pause lasts until the next day, not forever.
-        settings.aiQuotaExceeded = false
-        persist()
-    }
+    // MARK: – AI (server-side prompts and limits)
 
-    private func clearAIQuotaPauseIfNeeded() {
-        guard settings.aiQuotaExceeded else { return }
-        settings.lastMutationAtMs = Self.currentTimeMs()
-        settings.aiQuotaExceeded = false
-        persist()
-    }
-
-    /// Daily auto-fill limit for the current entitlement tier.
+    /// Daily auto-fill limit for the current tier, from the server once it has answered.
     var dailyAutoFillLimit: Int {
-        premiumAccessState.hasPremiumAccess ? AppSettings.premiumDailyAutoFillLimit : AppSettings.freeDailyAutoFillLimit
+        aiQuota?.enrich.limit
+            ?? (premiumAccessState.hasPremiumAccess ? AppSettings.premiumDailyAutoFillLimit : AppSettings.freeDailyAutoFillLimit)
     }
 
-    /// Daily Echo generation limit for the current entitlement tier.
     var dailyEchoLimit: Int {
-        premiumAccessState.hasPremiumAccess ? AppSettings.premiumDailyEchoLimit : AppSettings.freeDailyEchoLimit
+        aiQuota?.echo.limit
+            ?? (premiumAccessState.hasPremiumAccess ? AppSettings.premiumDailyEchoLimit : AppSettings.freeDailyEchoLimit)
     }
 
-    /// Remaining auto-fill credits for today (never negative).
     var remainingDailyAutoFills: Int {
-        max(0, dailyAutoFillLimit - settings.dailyAutoFillCount)
+        aiQuota?.enrich.remaining ?? dailyAutoFillLimit
     }
 
-    /// Remaining Echo generate credits for today (never negative).
     var remainingDailyEchos: Int {
-        max(0, dailyEchoLimit - settings.dailyEchoCount)
+        aiQuota?.echo.remaining ?? dailyEchoLimit
     }
 
-    /// Call after a successful auto-fill (bolt button). Background expansions must NOT call this.
-    func consumeAutoFillCredit() {
-        markStateMutation()
-        refreshDailyAIQuotaIfNeeded()
-        guard remainingDailyAutoFills > 0 else { return }
-        settings.dailyAutoFillCount += 1
-        persist()
+    /// Asks the server for today's AI use. Call on launch, on returning to the app and when
+    /// the day changes.
+    func refreshAIQuota() {
+        Task {
+            if let quota = try? await aiGateway.fetchQuota() {
+                aiQuota = quota
+            }
+        }
     }
 
-    /// Call after a successful Echo story generation.
-    func consumeEchoCredit() {
-        markStateMutation()
-        refreshDailyAIQuotaIfNeeded()
-        guard remainingDailyEchos > 0 else { return }
-        settings.dailyEchoCount += 1
-        persist()
+    private func recordQuota(from error: Error) {
+        if case let .quotaExceeded(quota?) = error as? AIRequestError {
+            aiQuota = quota
+        }
+    }
+
+    /// Meaning, example, grammar and details for a word. Spends one auto-fill.
+    func enrich(word: String, language: String) async throws -> EnrichResult {
+        do {
+            let (result, quota) = try await aiGateway.enrich(word, language, locale, settings.proficiencyLevel)
+            if let quota { aiQuota = quota }
+            return result
+        } catch {
+            recordQuota(from: error)
+            throw error
+        }
+    }
+
+    /// Writes a story from the chosen knots (up to 8), saves it to recent echoes and returns it.
+    func generateEcho(words: [WordEntry], language: String) async throws -> EchoStory {
+        let chosen = Array(words.prefix(8))
+        do {
+            let (result, quota) = try await aiGateway.generateEcho(
+                chosen.map(\.word),
+                language,
+                locale,
+                settings.proficiencyLevel,
+                settings.echoSentenceLimit
+            )
+            if let quota { aiQuota = quota }
+            return saveEcho(story: result.story, translation: result.translation, language: language, selectedWords: chosen)
+        } catch {
+            recordQuota(from: error)
+            throw error
+        }
     }
 
     func closeWalkthrough(goToAdd: Bool) {
@@ -469,45 +500,17 @@ final class AppController {
 
     @discardableResult
     func refreshWordBook() async throws -> Int {
-        refreshDailyAIQuotaIfNeeded()
-        guard !settings.aiQuotaExceeded else {
-            throw AIServiceError(
-                code: .quotaExceeded,
-                message: I18n.t(locale, "detail_refresh_failed_quota")
-            )
-        }
-
-        let ids = vocab.map(\.id)
         var refreshedCount = 0
-
-        for id in ids {
+        for id in vocab.map(\.id) {
             try Task.checkCancellation()
-
-            guard remainingDailyAutoFills > 0 else {
-                if refreshedCount == 0 {
-                    throw AIServiceError(
-                        code: .quotaExceeded,
-                        message: I18n.t(
-                            locale,
-                            "detail_refresh_failed_daily_limit",
-                            ["limit": dailyAutoFillLimit]
-                        )
-                    )
-                }
-                break
-            }
-
             do {
                 _ = try await refreshWordDetails(id)
                 refreshedCount += 1
             } catch {
-                if refreshedCount == 0 {
-                    throw error
-                }
+                if refreshedCount == 0 { throw error }
                 break
             }
         }
-
         return refreshedCount
     }
 
@@ -540,34 +543,14 @@ final class AppController {
         persist()
     }
 
+    /// Refills a knot's AI fields. The user's own meaning and example are replaced only
+    /// where the server returned something; their anchor and tags never change.
     func refreshWordDetails(_ id: String) async throws -> WordEntry {
-        refreshDailyAIQuotaIfNeeded()
-        guard !settings.aiQuotaExceeded else {
-            throw AIServiceError(
-                code: .quotaExceeded,
-                message: I18n.t(locale, "detail_refresh_failed_quota")
-            )
+        guard let existing = vocab.first(where: { $0.id == id }) else {
+            throw AIRequestError.invalidInput(I18n.t(locale, "detail_refresh_failed_missing"))
         }
 
-        guard remainingDailyAutoFills > 0 else {
-            throw AIServiceError(
-                code: .quotaExceeded,
-                message: I18n.t(
-                    locale,
-                    "detail_refresh_failed_daily_limit",
-                    ["limit": dailyAutoFillLimit]
-                )
-            )
-        }
-
-        guard let idx = vocab.firstIndex(where: { $0.id == id }) else {
-            throw AIServiceError(
-                code: .upstream,
-                message: I18n.t(locale, "detail_refresh_failed_missing")
-            )
-        }
-
-        let existing = vocab[idx]
+        let result = try await enrich(word: existing.word, language: existing.language)
 
         func trimmed(_ value: String?) -> String? {
             guard let value else { return nil }
@@ -575,76 +558,44 @@ final class AppController {
             return cleaned.isEmpty ? nil : cleaned
         }
 
-        do {
-            let refreshedResult = try await aiClient.refreshWordDetails(
-                existing.word,
-                existing.language,
-                locale,
-                settings.proficiencyLevel
-            )
+        let grammar = result.grammar?.normalized(for: existing.language)
+            ?? existing.grammar?.normalized(for: existing.language)
+        var expansion = result.expansion
+        expansion.grammar = grammar
+        if expansion.exampleClauses.isEmpty { expansion.exampleClauses = existing.aiExpansion?.exampleClauses ?? [] }
+        if expansion.synonyms.isEmpty { expansion.synonyms = existing.aiExpansion?.synonyms ?? [] }
+        if expansion.etymology == nil { expansion.etymology = existing.aiExpansion?.etymology }
 
-            let refreshedGrammar =
-                refreshedResult.grammar?.normalized(for: existing.language)
-                ?? existing.grammar?.normalized(for: existing.language)
+        let updated = WordEntry(
+            id: existing.id,
+            word: existing.word,
+            translation: trimmed(result.translation) ?? existing.translation,
+            sampleUsage: trimmed(result.sampleUsage) ?? existing.sampleUsage,
+            sampleUsageTranslation: trimmed(result.sampleUsageTranslation) ?? existing.sampleUsageTranslation,
+            context: existing.context,
+            language: existing.language,
+            createdAt: existing.createdAt,
+            tags: existing.tags,
+            grammar: grammar,
+            aiExpansion: expansion
+        )
 
-            let refreshedExampleSentence =
-                trimmed(refreshedResult.exampleSentence)
-                ?? trimmed(refreshedResult.sampleUsage)
-                ?? existing.aiExpansion?.exampleSentence
-                ?? ""
-
-            let refreshedExampleClauses = refreshedResult.exampleClauses
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-
-            let refreshedExpansion = WordEntry.AIExpansion(
-                exampleSentence: refreshedExampleSentence,
-                etymology: trimmed(refreshedResult.etymology) ?? existing.aiExpansion?.etymology,
-                synonyms: refreshedResult.synonyms.isEmpty ? (existing.aiExpansion?.synonyms ?? []) : refreshedResult.synonyms,
-                grammar: refreshedGrammar,
-                exampleClauses: refreshedExampleClauses.isEmpty ? (existing.aiExpansion?.exampleClauses ?? []) : refreshedExampleClauses
-            )
-
-            let updated = WordEntry(
-                id: existing.id,
-                word: existing.word,
-                translation: trimmed(refreshedResult.translation) ?? existing.translation,
-                sampleUsage: trimmed(refreshedResult.sampleUsage) ?? existing.sampleUsage,
-                sampleUsageTranslation: trimmed(refreshedResult.sampleUsageTranslation) ?? existing.sampleUsageTranslation,
-                context: existing.context,
-                language: existing.language,
-                createdAt: existing.createdAt,
-                tags: existing.tags,
-                grammar: refreshedGrammar,
-                aiExpansion: refreshedExpansion
-            )
-
-            markStateMutation()
-            vocab[idx] = updated
-            persist()
-            consumeAutoFillCredit()
-            return updated
-        } catch {
-            if aiClient.isQuotaExceededError(error) {
-                markAIQuotaExceeded()
-                throw AIServiceError(
-                    code: .quotaExceeded,
-                    message: I18n.t(locale, "detail_refresh_failed_quota")
-                )
-            }
-            throw error
-        }
+        // The word may have been deleted or edited while the request ran.
+        guard let index = vocab.firstIndex(where: { $0.id == id }) else { return updated }
+        markStateMutation()
+        vocab[index] = updated
+        persist()
+        return updated
     }
 
     @discardableResult
-    func saveGeneratedEcho(story: String, language: String, selectedWords: [WordEntry]) -> EchoStory {
+    func saveEcho(story: String, translation: String, language: String, selectedWords: [WordEntry]) -> EchoStory {
         markStateMutation()
-        let parsed = UIHelpers.splitEchoStory(story)
         let echo = EchoStory(
             id: UUID().uuidString,
             language: language,
-            sourceStory: parsed.source,
-            englishStory: parsed.english,
+            sourceStory: story.trimmingCharacters(in: .whitespacesAndNewlines),
+            englishStory: translation.trimmingCharacters(in: .whitespacesAndNewlines),
             selectedWordIDs: selectedWords.map(\.id),
             selectedWords: selectedWords.map(\.word),
             createdAt: Int64(Date().timeIntervalSince1970 * 1000)
@@ -986,11 +937,6 @@ final class AppController {
         }
         hasHydrated = true
         initialized = true
-        // Roll over the daily counter if the device date has changed since last launch.
-        refreshDailyAIQuotaIfNeeded()
-        if premiumAccessState.hasPremiumAccess {
-            clearAIQuotaPauseIfNeeded()
-        }
         if accountSession.isSignedIn {
             syncNow()
         }
@@ -1052,10 +998,14 @@ final class AppController {
     }
 
     private func handlePremiumAccessStateChange(_ state: PremiumAccessState) {
+        let tierChanged = state.hasPremiumAccess != premiumAccessState.hasPremiumAccess
         premiumAccessState = state
+        // Limits depend on the tier. Only re-ask once the server has answered before.
+        if tierChanged, aiQuota != nil {
+            refreshAIQuota()
+        }
 
         if state.hasPremiumAccess {
-            clearAIQuotaPauseIfNeeded()
             if initialized, accountSession.isSignedIn {
                 cloudSyncState = .syncing
                 syncNow()

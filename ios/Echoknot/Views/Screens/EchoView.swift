@@ -12,7 +12,6 @@ struct EchoView: View {
     }
 
     let vocab: [WordEntry]
-    let aiQuotaExceeded: Bool
     let echoCallsRemaining: Int
     let echoDailyLimit: Int
     let targetLanguage: String
@@ -21,9 +20,8 @@ struct EchoView: View {
     let recentEchos: [EchoStory]
     let favoriteEchos: [EchoStory]
     let locale: AppLocale
-    let onQuotaExceeded: () -> Void
-    let onConsumeEchoCredit: () -> Void
-    let onSaveGeneratedEcho: (String, String, [WordEntry]) -> EchoStory
+    /// Writes and saves a story from the chosen knots in the given language.
+    let onGenerateEcho: ([WordEntry], String) async throws -> EchoStory
     let onToggleFavoriteEcho: (String) -> Bool
     let onDeleteEcho: (String) -> Void
     let onDeleteAllEchos: () -> Void
@@ -50,7 +48,6 @@ struct EchoView: View {
 
     init(
         vocab: [WordEntry],
-        aiQuotaExceeded: Bool,
         echoCallsRemaining: Int = AppSettings.freeDailyEchoLimit,
         echoDailyLimit: Int = AppSettings.freeDailyEchoLimit,
         targetLanguage: String,
@@ -59,18 +56,8 @@ struct EchoView: View {
         recentEchos: [EchoStory] = [],
         favoriteEchos: [EchoStory] = [],
         locale: AppLocale,
-        onQuotaExceeded: @escaping () -> Void,
-        onConsumeEchoCredit: @escaping () -> Void = {},
-        onSaveGeneratedEcho: @escaping (String, String, [WordEntry]) -> EchoStory = { story, language, selectedWords in
-            let parsed = UIHelpers.splitEchoStory(story)
-            return EchoView.makePreviewEcho(
-                id: UUID().uuidString,
-                language: language,
-                sourceStory: parsed.source,
-                englishStory: parsed.english,
-                selectedWordIDs: selectedWords.map(\.id),
-                selectedWords: selectedWords.map(\.word)
-            )
+        onGenerateEcho: @escaping ([WordEntry], String) async throws -> EchoStory = { _, _ in
+            throw AIRequestError.unavailable
         },
         onToggleFavoriteEcho: @escaping (String) -> Bool = { _ in false },
         onDeleteEcho: @escaping (String) -> Void = { _ in },
@@ -80,7 +67,6 @@ struct EchoView: View {
         initialSelected: Set<String> = []
     ) {
         self.vocab = vocab
-        self.aiQuotaExceeded = aiQuotaExceeded
         self.echoCallsRemaining = echoCallsRemaining
         self.echoDailyLimit = echoDailyLimit
         self.targetLanguage = targetLanguage
@@ -89,9 +75,7 @@ struct EchoView: View {
         self.recentEchos = recentEchos
         self.favoriteEchos = favoriteEchos
         self.locale = locale
-        self.onQuotaExceeded = onQuotaExceeded
-        self.onConsumeEchoCredit = onConsumeEchoCredit
-        self.onSaveGeneratedEcho = onSaveGeneratedEcho
+        self.onGenerateEcho = onGenerateEcho
         self.onToggleFavoriteEcho = onToggleFavoriteEcho
         self.onDeleteEcho = onDeleteEcho
         self.onDeleteAllEchos = onDeleteAllEchos
@@ -165,7 +149,7 @@ struct EchoView: View {
     }
 
     private var canGenerate: Bool {
-        !(aiQuotaExceeded || loading || selectedWords.count < 3 || hasMixedLanguageSelection || echoCallsRemaining <= 0)
+        !(loading || selectedWords.count < 3 || hasMixedLanguageSelection || echoCallsRemaining <= 0)
     }
 
     private var isDailyQuotaExceeded: Bool { echoCallsRemaining <= 0 }
@@ -546,7 +530,7 @@ struct EchoView: View {
                             isPresented: $showCostPopover,
                             title: I18n.t(locale, "settings_cost_title"),
                             text: I18n.t(locale, "settings_cost_body"),
-                            emphasis: aiQuotaExceeded ? I18n.t(locale, "settings_cost_quota") : nil
+                            emphasis: isDailyQuotaExceeded ? I18n.t(locale, "settings_cost_quota") : nil
                         )
                     }
 
@@ -1079,7 +1063,7 @@ struct EchoView: View {
         let currentSelectedWords = EchoSelectionEngine.selectedWords(from: selected, orderedEntries: orderedEntries)
         let currentHasMixedLanguageSelection = EchoSelectionEngine.hasMixedLanguageSelection(from: currentSelectedWords)
         let currentActiveSelectionLanguage = EchoSelectionEngine.activeSelectionLanguage(from: currentSelectedWords)
-        guard !loading, !aiQuotaExceeded, currentSelectedWords.count >= 3, !currentHasMixedLanguageSelection else { return }
+        guard !loading, currentSelectedWords.count >= 3, !currentHasMixedLanguageSelection else { return }
         guard !isDailyQuotaExceeded else {
             showDailyQuotaAlert = true
             return
@@ -1088,36 +1072,20 @@ struct EchoView: View {
         defer { loading = false }
 
         do {
-            let words = Array(currentSelectedWords.prefix(8))
             let language = currentActiveSelectionLanguage ?? targetLanguage
-            let generatedStory = try await AIService.generateEchoStory(
-                words: words,
-                targetLanguage: language,
-                learnerLocale: locale,
-                proficiencyLevel: proficiencyLevel,
-                sentenceLimit: echoSentenceLimit
-            )
-            activeEcho = onSaveGeneratedEcho(generatedStory, language, words)
+            activeEcho = try await onGenerateEcho(currentSelectedWords, language)
             favoriteStatusText = nil
-            onConsumeEchoCredit()
         } catch {
-            let language = currentActiveSelectionLanguage ?? targetLanguage
-            if AIService.isQuotaExceededError(error) {
-                onQuotaExceeded()
-                activeEcho = Self.makePreviewEcho(
-                    id: "status-\(UUID().uuidString)",
-                    language: language,
-                    sourceStory: I18n.t(locale, "echo_story_paused"),
-                    englishStory: ""
-                )
-            } else {
-                activeEcho = Self.makePreviewEcho(
-                    id: "status-\(UUID().uuidString)",
-                    language: language,
-                    sourceStory: I18n.t(locale, "echo_story_failed"),
-                    englishStory: ""
-                )
+            if case .quotaExceeded = error as? AIRequestError {
+                showDailyQuotaAlert = true
+                return
             }
+            activeEcho = Self.makePreviewEcho(
+                id: "status-\(UUID().uuidString)",
+                language: currentActiveSelectionLanguage ?? targetLanguage,
+                sourceStory: UIHelpers.aiErrorMessage(error, locale: locale),
+                englishStory: ""
+            )
         }
     }
 

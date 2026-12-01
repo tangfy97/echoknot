@@ -27,7 +27,6 @@ struct RootContainerView: View {
             // Add screen: full-screen overlay, created fresh each time.
             if controller.currentScreen == .add {
                 AddWordView(
-                    aiQuotaExceeded: controller.settings.aiQuotaExceeded,
                     autoFillCallsRemaining: controller.remainingDailyAutoFills,
                     autoFillDailyLimit: controller.dailyAutoFillLimit,
                     targetLanguage: controller.settings.targetLanguage,
@@ -37,8 +36,9 @@ struct RootContainerView: View {
                         controller.addWord(draft)
                         controller.setScreen(resolveAddDismissScreen())
                     },
-                    onQuotaExceeded: controller.markAIQuotaExceeded,
-                    onConsumeAutoFillCredit: controller.consumeAutoFillCredit,
+                    onAutoFill: { word in
+                        try await controller.enrich(word: word, language: controller.settings.targetLanguage)
+                    },
                     onBack: {
                         controller.setScreen(resolveAddDismissScreen())
                     }
@@ -79,12 +79,13 @@ struct RootContainerView: View {
         }
         .task {
             controller.start()
+            controller.refreshAIQuota()
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
-            controller.refreshDailyAIQuotaIfNeeded()
+            controller.refreshAIQuota()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-            controller.refreshDailyAIQuotaIfNeeded()
+            controller.refreshAIQuota()
         }
     }
 
@@ -119,7 +120,6 @@ struct RootContainerView: View {
 
             EchoView(
                 vocab: controller.vocab,
-                aiQuotaExceeded: controller.settings.aiQuotaExceeded,
                 echoCallsRemaining: controller.remainingDailyEchos,
                 echoDailyLimit: controller.dailyEchoLimit,
                 targetLanguage: controller.settings.targetLanguage,
@@ -128,9 +128,9 @@ struct RootContainerView: View {
                 recentEchos: controller.recentEchos,
                 favoriteEchos: controller.favoriteEchos,
                 locale: controller.locale,
-                onQuotaExceeded: controller.markAIQuotaExceeded,
-                onConsumeEchoCredit: controller.consumeEchoCredit,
-                onSaveGeneratedEcho: controller.saveGeneratedEcho,
+                onGenerateEcho: { words, language in
+                    try await controller.generateEcho(words: words, language: language)
+                },
                 onToggleFavoriteEcho: controller.toggleFavoriteEcho,
                 onDeleteEcho: controller.deleteEcho,
                 onDeleteAllEchos: controller.deleteAllEchos,
@@ -148,9 +148,9 @@ struct RootContainerView: View {
                 locale: controller.locale,
                 knotCount: controller.vocab.count,
                 favoriteEchoCount: controller.favoriteEchos.count,
-                dailyAutoFillsUsed: controller.settings.dailyAutoFillCount,
+                dailyAutoFillsUsed: controller.dailyAutoFillLimit - controller.remainingDailyAutoFills,
                 dailyAutoFillLimit: controller.dailyAutoFillLimit,
-                dailyEchosUsed: controller.settings.dailyEchoCount,
+                dailyEchosUsed: controller.dailyEchoLimit - controller.remainingDailyEchos,
                 dailyEchoLimit: controller.dailyEchoLimit,
                 onSaveLanguage: { lang in controller.updateSettings { $0.targetLanguage = lang } },
                 onToggleRecentPreview: { next in controller.updateSettings { $0.showRecentPreview = next } },
@@ -166,6 +166,7 @@ struct RootContainerView: View {
                 onResetAllData: controller.resetAllData,
                 onSignInWithApple: controller.signInWithApple,
                 onSignOut: controller.signOut,
+                onDeleteAccount: controller.deleteAccount,
                 onSyncNow: controller.syncNow,
                 onPurchasePremium: controller.purchasePremium,
                 onRestorePremiumPurchases: controller.restorePremiumPurchases,

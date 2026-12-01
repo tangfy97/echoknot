@@ -31,6 +31,7 @@ struct SettingsView: View {
     let onResetAllData: () -> Void
     let onSignInWithApple: () -> Void
     let onSignOut: () -> Void
+    let onDeleteAccount: () -> Void
     let onSyncNow: () -> Void
     let onPurchasePremium: () -> Void
     let onRestorePremiumPurchases: () -> Void
@@ -44,6 +45,7 @@ struct SettingsView: View {
     @State private var exportShareItem: ExportShareItem?
     @State private var showExportError = false
     @State private var showResetDialog = false
+    @State private var showDeleteAccountDialog = false
     @State private var showInviteCodeAlert = false
     @State private var inviteCodeInput = ""
     @State private var showInviteCodeError = false
@@ -100,6 +102,18 @@ struct SettingsView: View {
         }
         .sheet(item: $exportShareItem) { item in
             ShareSheet(activityItems: [item.url])
+        }
+        .confirmationDialog(
+            I18n.t(locale, "settings_delete_account_title"),
+            isPresented: $showDeleteAccountDialog,
+            titleVisibility: .visible
+        ) {
+            Button(I18n.t(locale, "settings_delete_account"), role: .destructive) {
+                onDeleteAccount()
+            }
+            Button(I18n.t(locale, "modal_close"), role: .cancel) {}
+        } message: {
+            Text(I18n.t(locale, "settings_delete_account_body"))
         }
         .confirmationDialog(
             I18n.t(locale, "settings_reset_confirm_title"),
@@ -723,6 +737,15 @@ struct SettingsView: View {
                 .disabled(isAccountActionInFlight)
             }
             .padding(.top, 12)
+
+            Button(I18n.t(locale, "settings_delete_account"), role: .destructive) {
+                showDeleteAccountDialog = true
+            }
+            .font(.subheadline)
+            .foregroundStyle(AppTheme.destructive)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .disabled(isAccountActionInFlight)
+            .padding(.top, 4)
         }
         .flatCard()
     }

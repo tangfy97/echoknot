@@ -58,7 +58,6 @@ targets:
         LSApplicationCategoryType: public.app-category.education
         UILaunchScreen:
           UIColorName: LaunchBackground
-        AI_PROXY_URL: "$(AI_PROXY_URL)"
         PREMIUM_SUBSCRIPTION_PRODUCT_ID: "$(PREMIUM_SUBSCRIPTION_PRODUCT_ID)"
         UIAppFonts:
           - PlusJakartaSans-Light.ttf

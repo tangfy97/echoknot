@@ -93,24 +93,15 @@ Recent performance updates:
   - Dark-mode-aware knot connector symbol styling.
   - Consistent Scandinavian-style page headers across key screens.
 
-### AI usage limits (current behavior)
+### AI usage limits
 
-- Daily limits are enforced in `Models/AppSettings.swift`:
-  - `freeDailyAutoFillLimit = 30`
-  - `premiumDailyAutoFillLimit = 200`
-  - `freeDailyEchoLimit = 10`
-  - `premiumDailyEchoLimit = 30`
-- Daily counters are persisted in settings state:
-  - `dailyAutoFillCount`
-  - `dailyEchoCount`
-  - `dailyAICallDate` (`yyyy-MM-dd`, local timezone)
-- Counter rollover logic runs in `AppController.refreshDailyAIQuotaIfNeeded()` and resets usage at local midnight.
-- Credits are consumed only after successful actions:
-  - Auto-fill success in `Views/Screens/AddWordView.swift` triggers `consumeAutoFillCredit()`
-  - Echo generation success in `Views/Screens/EchoView.swift` triggers `consumeEchoCredit()`
-- Echo generation input limits remain:
-  - At least 3 selected knots
-  - At most 8 selected knots per generation (`prefix(8)`)
+- The server enforces daily limits per user and per local day (tang-spark.no
+  `netlify/echoknot/quota.mjs`): free 30 auto-fills and 10 Echo stories, Premium 200 and 30.
+- A credit is spent only when the AI call succeeds; failed calls are refunded.
+- The app shows the server's numbers (`AppController.aiQuota`) and refreshes them on launch,
+  on returning to the foreground and at midnight. The constants in `Models/AppSettings.swift`
+  are only for the Premium card and must match the server.
+- Echo uses 3 to 8 knots per story.
 
 ## Build
 
@@ -154,24 +145,19 @@ Latest local XCTest smoke run (May 8, 2026): `ViewSmokeTests` passed on `iPhone 
 
 ## AI setup
 
-1. Copy `Config/LocalSecrets.example.xcconfig` to `Config/LocalSecrets.xcconfig`.
-2. Set the production AI backend URL in `LocalSecrets.xcconfig`.
+The app never builds prompts or holds provider keys. It calls the Echoknot API v1
+(`https://tang-spark.no/echoknot/api/v1`, source in the tang-spark.no repo under
+`netlify/echoknot/`):
 
-Production builds must use a backend proxy. Provider API keys are intentionally not mapped into the iOS app `Info.plist`.
+- `POST /enrich` `{ word, language, learnerLocale, level }`
+- `POST /echo` `{ words[3-8], language, learnerLocale, level, sentences }`
+- `GET /quota`
 
-```xcconfig
-AI_PROXY_URL = https:/$()/tang-spark.no/echoknot/api/ai/chat
-```
-
-The `https:/$()/...` spelling is intentional in `.xcconfig` files so Xcode does not parse `//` as a comment. The runtime URL resolves to `https://tang-spark.no/echoknot/api/ai/chat`.
-
-The backend endpoint accepts:
-
-```json
-{"prompt":"...","jsonMode":true,"temperature":0.4}
-```
-
-and returns an OpenAI-compatible chat completion response. The Netlify backend keeps the Qwen/DashScope key in server environment variables, targets the configured Qwen compatible-mode endpoint, and should enforce abuse controls such as App Check, rate limits, request size limits, and provider quota alarms.
+Each request carries a Firebase ID token (every device signs in anonymously; Sign in with
+Apple links onto that user), an App Check token when available, the StoreKit 2 signed
+transaction for Premium, and the device time zone. The server owns prompts, daily limits
+and Premium checks. `Services/EchoknotAPI.swift` is the client. Set `ECHOKNOT_API_BASE_URL`
+in the scheme environment to point a debug build at another server.
 
 Premium sync setup:
 
@@ -180,22 +166,3 @@ PREMIUM_SUBSCRIPTION_PRODUCT_ID = com.tangspark.echoknot.premium.monthly
 ```
 
 If this key is blank, the app hides purchasing behind an "unconfigured" message and keeps the feature local-only.
-
-Direct Qwen credentials are supported only through process environment for local XCTest/development. Do not ship app builds with provider keys in the bundle.
-
-Alibaba Cloud Qwen local test example:
-
-```xcconfig
-AI_PROVIDER = qwen
-QWEN_API_KEY = <your-dashscope-key>
-QWEN_MODEL = qwen3.5-plus
-QWEN_CHAT_COMPLETIONS_URL = https://ws-55tuc4alo2zjtslm.eu-central-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions
-```
-
-For mainland-only deployment, use:
-
-```xcconfig
-QWEN_BASE_URL = https://dashscope.aliyuncs.com/compatible-mode/v1
-```
-
-Optional: set `QWEN_CHAT_COMPLETIONS_URL` to override the full endpoint directly.

@@ -24,6 +24,10 @@ enum FirebaseBootstrap {
     }
 }
 
+/// Unit tests run inside the app. The host then shows nothing and touches no live services,
+/// so a test run never signs in to Firebase or spends AI quota.
+private let isRunningUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+
 @main
 struct EchoknotIOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
@@ -37,19 +41,27 @@ struct EchoknotIOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootContainerView(controller: controller)
-                .onChange(of: scenePhase) { _, nextPhase in
-                    switch nextPhase {
-                    case .active:
-                        controller.refreshDailyAIQuotaIfNeeded()
-                    case .inactive, .background:
-                        Task {
-                            await controller.flushPersistence()
-                        }
-                    @unknown default:
-                        break
-                    }
-                }
+            if isRunningUnitTests {
+                Color.clear
+            } else {
+                appRoot
+            }
         }
+    }
+
+    private var appRoot: some View {
+        RootContainerView(controller: controller)
+            .onChange(of: scenePhase) { _, nextPhase in
+                switch nextPhase {
+                case .active:
+                    controller.refreshAIQuota()
+                case .inactive, .background:
+                    Task {
+                        await controller.flushPersistence()
+                    }
+                @unknown default:
+                    break
+                }
+            }
     }
 }

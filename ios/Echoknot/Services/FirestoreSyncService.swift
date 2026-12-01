@@ -8,6 +8,8 @@ private func firestoreSyncCurrentTimeMs() -> Int64 {
 protocol AppCloudSyncing: Sendable {
     func synchronize(profile: AppAccountProfile, localState: PersistedState) async throws -> PersistedState
     func upload(profile: AppAccountProfile, state: PersistedState) async throws -> PersistedState
+    /// Removes the user's backup and profile documents.
+    func deleteCloudData(userID: String) async throws
 }
 
 enum FirestoreSyncServiceError: LocalizedError {
@@ -91,6 +93,11 @@ actor FirestoreSyncService: AppCloudSyncing {
         try await upsertProfile(profile)
         try await stateDocument(for: profile.userID).setData(payload, merge: true)
         return syncedState
+    }
+
+    func deleteCloudData(userID: String) async throws {
+        try await stateDocument(for: userID).delete()
+        try await userDocument(for: userID).delete()
     }
 
     private func upsertProfile(_ profile: AppAccountProfile) async throws {

@@ -69,21 +69,14 @@ enum AppThemeMode: String, Codable, CaseIterable, Sendable {
 }
 
 struct AppSettings: Codable, Equatable, Sendable {
-    /// Free daily AI auto-fill actions (bolt button in Add Knot).
+    // Daily AI limits for the Premium card. The server enforces them (tang-spark.no
+    // netlify/echoknot/quota.mjs); keep the two in step.
     static let freeDailyAutoFillLimit: Int = 30
-    /// Premium daily AI auto-fill actions.
     static let premiumDailyAutoFillLimit: Int = 200
-    /// Free daily Echo generate actions.
     static let freeDailyEchoLimit: Int = 10
-    /// Premium daily Echo generate actions.
     static let premiumDailyEchoLimit: Int = 30
-    /// Backward-compatible default limit for free-tier contexts and previews.
-    static let dailyAutoFillLimit: Int = freeDailyAutoFillLimit
-    /// Backward-compatible default limit for free-tier contexts and previews.
-    static let dailyEchoLimit: Int = freeDailyEchoLimit
 
     var targetLanguage: String
-    var aiQuotaExceeded: Bool
     var showRecentPreview: Bool
     var onboardingSeen: Bool
     var showStoryCard: Bool
@@ -96,12 +89,6 @@ struct AppSettings: Codable, Equatable, Sendable {
     var recentKnotsVisibleCount: Int
     var allKnotsCollapsedCount: Int
     var echoSentenceLimit: Int
-    /// Number of AI auto-fill calls made today.
-    var dailyAutoFillCount: Int
-    /// Number of Echo generate calls made today.
-    var dailyEchoCount: Int
-    /// Local date string (yyyy-MM-dd) for the day the counters were last reset.
-    var dailyAICallDate: String
     /// Consecutive days the user captured at least one knot.
     var streakCount: Int
     /// Local date string (yyyy-MM-dd) for the last day a knot was captured.
@@ -113,7 +100,6 @@ struct AppSettings: Codable, Equatable, Sendable {
 
     init(
         targetLanguage: String,
-        aiQuotaExceeded: Bool,
         showRecentPreview: Bool,
         onboardingSeen: Bool,
         showStoryCard: Bool,
@@ -126,16 +112,12 @@ struct AppSettings: Codable, Equatable, Sendable {
         recentKnotsVisibleCount: Int,
         allKnotsCollapsedCount: Int,
         echoSentenceLimit: Int,
-        dailyAutoFillCount: Int = 0,
-        dailyEchoCount: Int = 0,
-        dailyAICallDate: String = "",
         streakCount: Int = 0,
         lastKnotDateString: String = "",
         lastMutationAtMs: Int64 = 0,
         lastCloudSyncAtMs: Int64 = 0
     ) {
         self.targetLanguage = targetLanguage
-        self.aiQuotaExceeded = aiQuotaExceeded
         self.showRecentPreview = showRecentPreview
         self.onboardingSeen = onboardingSeen
         self.showStoryCard = showStoryCard
@@ -148,9 +130,6 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.recentKnotsVisibleCount = recentKnotsVisibleCount
         self.allKnotsCollapsedCount = allKnotsCollapsedCount
         self.echoSentenceLimit = echoSentenceLimit
-        self.dailyAutoFillCount = dailyAutoFillCount
-        self.dailyEchoCount = dailyEchoCount
-        self.dailyAICallDate = dailyAICallDate
         self.streakCount = streakCount
         self.lastKnotDateString = lastKnotDateString
         self.lastMutationAtMs = lastMutationAtMs
@@ -159,7 +138,6 @@ struct AppSettings: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case targetLanguage
-        case aiQuotaExceeded
         case showRecentPreview
         case onboardingSeen
         case showStoryCard
@@ -172,9 +150,6 @@ struct AppSettings: Codable, Equatable, Sendable {
         case recentKnotsVisibleCount
         case allKnotsCollapsedCount
         case echoSentenceLimit
-        case dailyAutoFillCount
-        case dailyEchoCount
-        case dailyAICallDate
         case streakCount
         case lastKnotDateString
         case lastMutationAtMs
@@ -186,7 +161,6 @@ struct AppSettings: Codable, Equatable, Sendable {
         let defaults = AppSettings.default
 
         targetLanguage = try container.decodeIfPresent(String.self, forKey: .targetLanguage) ?? defaults.targetLanguage
-        aiQuotaExceeded = try container.decodeIfPresent(Bool.self, forKey: .aiQuotaExceeded) ?? defaults.aiQuotaExceeded
         showRecentPreview = try container.decodeIfPresent(Bool.self, forKey: .showRecentPreview) ?? defaults.showRecentPreview
         onboardingSeen = try container.decodeIfPresent(Bool.self, forKey: .onboardingSeen) ?? defaults.onboardingSeen
         showStoryCard = try container.decodeIfPresent(Bool.self, forKey: .showStoryCard) ?? defaults.showStoryCard
@@ -199,9 +173,6 @@ struct AppSettings: Codable, Equatable, Sendable {
         recentKnotsVisibleCount = try container.decodeIfPresent(Int.self, forKey: .recentKnotsVisibleCount) ?? defaults.recentKnotsVisibleCount
         allKnotsCollapsedCount = try container.decodeIfPresent(Int.self, forKey: .allKnotsCollapsedCount) ?? defaults.allKnotsCollapsedCount
         echoSentenceLimit = try container.decodeIfPresent(Int.self, forKey: .echoSentenceLimit) ?? defaults.echoSentenceLimit
-        dailyAutoFillCount = try container.decodeIfPresent(Int.self, forKey: .dailyAutoFillCount) ?? defaults.dailyAutoFillCount
-        dailyEchoCount = try container.decodeIfPresent(Int.self, forKey: .dailyEchoCount) ?? defaults.dailyEchoCount
-        dailyAICallDate = try container.decodeIfPresent(String.self, forKey: .dailyAICallDate) ?? defaults.dailyAICallDate
         streakCount = try container.decodeIfPresent(Int.self, forKey: .streakCount) ?? defaults.streakCount
         lastKnotDateString = try container.decodeIfPresent(String.self, forKey: .lastKnotDateString) ?? defaults.lastKnotDateString
         lastMutationAtMs = try container.decodeIfPresent(Int64.self, forKey: .lastMutationAtMs) ?? defaults.lastMutationAtMs
@@ -210,7 +181,6 @@ struct AppSettings: Codable, Equatable, Sendable {
 
     static let `default` = AppSettings(
         targetLanguage: "Dutch",
-        aiQuotaExceeded: false,
         showRecentPreview: true,
         onboardingSeen: false,
         showStoryCard: true,
@@ -222,9 +192,6 @@ struct AppSettings: Codable, Equatable, Sendable {
         recentKnotsVisibleCount: 1,
         allKnotsCollapsedCount: 5,
         echoSentenceLimit: 5,
-        dailyAutoFillCount: 0,
-        dailyEchoCount: 0,
-        dailyAICallDate: "",
         streakCount: 0,
         lastKnotDateString: "",
         lastMutationAtMs: 0,

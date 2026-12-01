@@ -11,6 +11,9 @@ protocol PremiumEntitlementServing: AnyObject {
     func restorePurchases() async throws -> PremiumAccessState
     func presentOfferCodeRedemptionSheet()
     @discardableResult func redeemInviteCode(_ code: String) -> Bool
+    /// The signed transaction behind an active Premium subscription, sent to the AI server
+    /// so it can apply Premium limits. Nil when there is none.
+    func currentEntitlementJWS() async -> String?
 }
 
 enum PremiumEntitlementError: LocalizedError {
@@ -119,6 +122,17 @@ final class PremiumEntitlementService: PremiumEntitlementServing {
     @discardableResult
     func redeemInviteCode(_ code: String) -> Bool {
         false
+    }
+
+    func currentEntitlementJWS() async -> String? {
+        guard let productID else { return nil }
+        for await entitlement in Transaction.currentEntitlements {
+            guard case let .verified(transaction) = entitlement,
+                  transaction.productID == productID,
+                  transaction.revocationDate == nil else { continue }
+            return entitlement.jwsRepresentation
+        }
+        return nil
     }
 
     // MARK: – Private

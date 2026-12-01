@@ -83,10 +83,8 @@ final class ViewSmokeTests: XCTestCase {
     func testEchoViewRenders() {
         let view = EchoView(
             vocab: sampleEntries,
-            aiQuotaExceeded: false,
             targetLanguage: "Dutch",
-            locale: .en,
-            onQuotaExceeded: {}
+            locale: .en
         )
         render(view)
     }
@@ -102,10 +100,8 @@ final class ViewSmokeTests: XCTestCase {
         """
         let view = EchoView(
             vocab: sampleEntries,
-            aiQuotaExceeded: true,
             targetLanguage: "Dutch",
             locale: .en,
-            onQuotaExceeded: {},
             initialStory: story,
             initialSelected: ["1"]
         )
@@ -148,15 +144,13 @@ final class ViewSmokeTests: XCTestCase {
     @MainActor
     func testAddWordViewRenders() {
         let view = AddWordView(
-            aiQuotaExceeded: false,
             autoFillCallsRemaining: 10,
             autoFillDailyLimit: AppSettings.freeDailyAutoFillLimit,
             targetLanguage: "Dutch",
             proficiencyLevel: .beginnerA2,
             locale: .en,
             onAdd: { _ in },
-            onQuotaExceeded: {},
-            onConsumeAutoFillCredit: {},
+            onAutoFill: { _ in EnrichResult(translation: "bicycle") },
             onBack: {}
         )
         render(view)
@@ -165,15 +159,13 @@ final class ViewSmokeTests: XCTestCase {
     @MainActor
     func testAddWordViewRendersAtLargestFontScale() {
         let view = AddWordView(
-            aiQuotaExceeded: false,
             autoFillCallsRemaining: 10,
             autoFillDailyLimit: AppSettings.freeDailyAutoFillLimit,
             targetLanguage: "Dutch",
             proficiencyLevel: .beginnerA2,
             locale: .en,
             onAdd: { _ in },
-            onQuotaExceeded: {},
-            onConsumeAutoFillCredit: {},
+            onAutoFill: { _ in EnrichResult(translation: "bicycle") },
             onBack: {}
         )
         .dynamicTypeSize(AppFontScale.largest.dynamicTypeSize)
@@ -211,6 +203,7 @@ final class ViewSmokeTests: XCTestCase {
             onResetAllData: {},
             onSignInWithApple: {},
             onSignOut: {},
+            onDeleteAccount: {},
             onSyncNow: {},
             onPurchasePremium: {},
             onRestorePremiumPurchases: {},
@@ -226,6 +219,7 @@ final class ViewSmokeTests: XCTestCase {
     func testRootContainerViewRenders() {
         let controller = AppController(
             stateStore: AppStorage(userDefaults: isolatedUserDefaults(), baseDirectoryURL: FileManager.default.temporaryDirectory),
+            aiGateway: .offlineStub,
             initialState: TestFixtures.state(vocab: sampleEntries)
         )
         let view = RootContainerView(controller: controller)
@@ -236,6 +230,7 @@ final class ViewSmokeTests: XCTestCase {
     func testRootContainerViewRendersAllScreensAndWalkthrough() {
         let controller = AppController(
             stateStore: AppStorage(userDefaults: isolatedUserDefaults(), baseDirectoryURL: FileManager.default.temporaryDirectory),
+            aiGateway: .offlineStub,
             initialState: TestFixtures.state(vocab: sampleEntries)
         )
 

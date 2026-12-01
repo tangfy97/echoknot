@@ -301,3 +301,23 @@ VoiceOver 和最大字号走查、深色模式、iPad；CI（xcodebuild test）�
 5. 按实际用量调整 `ECHOKNOT_AI_DAILY_LIMIT`。
 
 仍未处理（属于后续阶段）：删除账户、订阅说明、AI 同意屏、同步期间本地修改被覆盖、按记录同步。
+
+---
+
+## 阶段 1 进度（2026-12-01，已上线后端）
+
+后端仍放在 Netlify（Firebase 是 Spark 免费方案，Cloud Functions 需要 Blaze），与原计划不同。
+
+| 项 | 改动 | 位置 |
+|---|---|---|
+| API v1 | `POST /echoknot/api/v1/enrich`、`POST …/echo`、`GET …/quota`；App 只发结构化输入，prompt、语言/等级白名单和输出清洗都在服务端 | `tang-spark.no/netlify/echoknot/api-v1.mjs`、`prompts.mjs` |
+| 身份 | 每台设备静默匿名登录 Firebase；服务端用 Google 公钥验证 ID token；Sign in with Apple 链接到匿名用户上 | `identity.mjs`、`FirebaseAuthService.swift` |
+| 额度 | 按用户、按本地日在 Netlify Blobs 计数（免费 30/10，Premium 200/30），AI 失败自动退还；App 只显示服务端数字 | `quota.mjs`、`AppController.aiQuota` |
+| Premium | App 发送 StoreKit 2 签名交易，服务端用 Apple Root CA G3 离线验证 | `entitlement.mjs`、`PremiumEntitlementService.currentEntitlementJWS()` |
+| 删除账户 | 设置里新增“删除账户”：Apple 重新确认 → 删除云端备份 → 撤销 Apple token → 删除 Firebase 用户；本机词结保留 | `FirebaseAuthService.deleteAccount`、`SettingsView` |
+| 客户端清理 | 删除 `AIService` / `AIClient`（约 700 行客户端 prompt）、本地额度计数和 AI 暂停标记；Echo 故事改为结构化 `{story, translation}` | `EchoknotAPI.swift` |
+| 旧接口 | `/echoknot/api/ai/chat` 保留给 1.3 及更早版本，与 v1 共用 App Check、全站上限和 Qwen 调用 | `proxy-core.mjs`、`shared.mjs` |
+
+已知缺口：
+- 订阅到期后 App 会自动退出 Apple 账户，此时用户无法在 App 内删除账户（入口只在已登录状态显示）。第 3 阶段重做设置页时把删除入口改为不依赖 Premium。
+- Netlify 免费方案每个项目最多 2 条代码级限流规则，现已用满（旧接口 1 条、v1 1 条）。

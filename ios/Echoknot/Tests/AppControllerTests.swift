@@ -63,6 +63,8 @@ final class AppControllerTests: XCTestCase {
 
         @discardableResult
         func redeemInviteCode(_ code: String) -> Bool { false }
+
+        func currentEntitlementJWS() async -> String? { nil }
     }
 
     private func waitUntil(
@@ -78,38 +80,25 @@ final class AppControllerTests: XCTestCase {
         XCTFail("Condition was not met within \(timeout)s")
     }
 
-    private func makeAIClient(
-        autoFillWord: @escaping @Sendable (_ word: String, _ language: String, _ locale: AppLocale, _ proficiencyLevel: AppProficiencyLevel) async throws -> AutoFillResult = { _, _, _, _ in
-            AutoFillResult(
-                translation: "cozy",
-                sampleUsage: "Example usage",
-                sampleUsageTranslation: "Example usage translation",
-                etymology: "Unknown",
-                synonyms: ["alt"],
-                grammar: nil
-            )
-        },
-        refreshWordDetails: @escaping @Sendable (_ word: String, _ language: String, _ locale: AppLocale, _ proficiencyLevel: AppProficiencyLevel) async throws -> WordRefreshResult = { _, _, _, _ in
-            WordRefreshResult(
-                translation: "cozy",
-                sampleUsage: "Example usage",
-                sampleUsageTranslation: "Example usage translation",
-                etymology: "Unknown",
-                synonyms: ["alt"],
-                grammar: nil,
-                exampleSentence: "Example sentence",
-                exampleClauses: ["Example clause"]
-            )
-        },
-        isQuotaExceededError: @escaping @Sendable (_ error: Error) -> Bool = { error in
-            (error as? AIServiceError)?.code == .quotaExceeded
-        }
-    ) -> AIClient {
-        AIClient(
-            autoFillWord: autoFillWord,
-            refreshWordDetails: refreshWordDetails,
-            isQuotaExceededError: isQuotaExceededError
+    private static func quota(enrichUsed: Int = 0, echoUsed: Int = 0, tier: String = "free") -> AIQuotaStatus {
+        let limits = tier == "premium" ? (200, 30) : (30, 10)
+        return AIQuotaStatus(
+            tier: tier,
+            enrich: .init(used: enrichUsed, limit: limits.0, remaining: limits.0 - enrichUsed),
+            echo: .init(used: echoUsed, limit: limits.1, remaining: limits.1 - echoUsed)
         )
+    }
+
+    private func makeGateway(
+        enrich: @escaping @Sendable (_ word: String, _ language: String, _ locale: AppLocale, _ level: AppProficiencyLevel) async throws -> (EnrichResult, AIQuotaStatus?) = { _, _, _, _ in
+            (EnrichResult(translation: "cozy", sampleUsage: "Example usage", sampleUsageTranslation: "Example usage translation"), nil)
+        },
+        generateEcho: @escaping @Sendable (_ words: [String], _ language: String, _ locale: AppLocale, _ level: AppProficiencyLevel, _ sentences: Int) async throws -> (EchoResult, AIQuotaStatus?) = { _, _, _, _, _ in
+            (EchoResult(story: "Story", translation: "Translation"), nil)
+        },
+        fetchQuota: @escaping @Sendable () async throws -> AIQuotaStatus = { AppControllerTests.quota() }
+    ) -> AIGateway {
+        AIGateway(enrich: enrich, generateEcho: generateEcho, fetchQuota: fetchQuota)
     }
 
     @MainActor
@@ -146,61 +135,60 @@ final class AppControllerTests: XCTestCase {
     }
 
     @MainActor
-    func testRefreshDailyAIQuotaIfNeededResetsStaleCounters() async {
-        let store = MockStateStore(loadStateResult: .default)
-        var settings = AppSettings.default
-        settings.dailyAutoFillCount = 7
-        settings.dailyEchoCount = 3
-        settings.dailyAICallDate = "2000-01-01"
-        settings.aiQuotaExceeded = true
+    func testQuotaComesFromTheServer() async {
         let controller = AppController(
-            stateStore: store,
-            aiClient: makeAIClient(),
-            initialState: TestFixtures.state(vocab: [], settings: settings)
+            stateStore: MockStateStore(loadStateResult: .default),
+            aiGateway: makeGateway(fetchQuota: { AppControllerTests.quota(enrichUsed: 29, echoUsed: 9) }),
+            premiumService: MockPremiumService(currentState: .freeTier(nil)),
+            initialState: .default
         )
 
-        controller.refreshDailyAIQuotaIfNeeded()
+        controller.refreshAIQuota()
+        await waitUntil { controller.aiQuota != nil }
 
-        await waitUntil {
-            await store.recordedSaves().count == 1
-        }
-
-        XCTAssertEqual(controller.settings.dailyAutoFillCount, 0)
-        XCTAssertEqual(controller.settings.dailyEchoCount, 0)
-        XCTAssertNotEqual(controller.settings.dailyAICallDate, "2000-01-01")
-        XCTAssertFalse(controller.settings.dailyAICallDate.isEmpty)
-        XCTAssertFalse(controller.settings.aiQuotaExceeded)
+        XCTAssertEqual(controller.dailyAutoFillLimit, 30)
+        XCTAssertEqual(controller.remainingDailyAutoFills, 1)
+        XCTAssertEqual(controller.remainingDailyEchos, 1)
     }
 
     @MainActor
-    func testDailyAILimitsFollowPremiumEntitlement() {
-        let store = MockStateStore(loadStateResult: .default)
-        var settings = AppSettings.default
-        settings.dailyAutoFillCount = 29
-        settings.dailyEchoCount = 9
-        let initialState = TestFixtures.state(vocab: [], settings: settings)
-
-        let freeController = AppController(
-            stateStore: store,
-            aiClient: makeAIClient(),
+    func testLimitsFollowTheTierUntilTheServerAnswers() {
+        let free = AppController(
+            stateStore: MockStateStore(loadStateResult: .default),
+            aiGateway: makeGateway(),
             premiumService: MockPremiumService(currentState: .freeTier(nil)),
-            initialState: initialState
+            initialState: .default
         )
-        XCTAssertEqual(freeController.dailyAutoFillLimit, AppSettings.freeDailyAutoFillLimit)
-        XCTAssertEqual(freeController.dailyEchoLimit, AppSettings.freeDailyEchoLimit)
-        XCTAssertEqual(freeController.remainingDailyAutoFills, 1)
-        XCTAssertEqual(freeController.remainingDailyEchos, 1)
+        XCTAssertEqual(free.remainingDailyAutoFills, AppSettings.freeDailyAutoFillLimit)
+        XCTAssertEqual(free.remainingDailyEchos, AppSettings.freeDailyEchoLimit)
 
-        let premiumController = AppController(
-            stateStore: store,
-            aiClient: makeAIClient(),
+        let premium = AppController(
+            stateStore: MockStateStore(loadStateResult: .default),
+            aiGateway: makeGateway(),
             premiumService: MockPremiumService(currentState: .premium(nil)),
-            initialState: initialState
+            initialState: .default
         )
-        XCTAssertEqual(premiumController.dailyAutoFillLimit, AppSettings.premiumDailyAutoFillLimit)
-        XCTAssertEqual(premiumController.dailyEchoLimit, AppSettings.premiumDailyEchoLimit)
-        XCTAssertEqual(premiumController.remainingDailyAutoFills, 171)
-        XCTAssertEqual(premiumController.remainingDailyEchos, 21)
+        XCTAssertEqual(premium.dailyAutoFillLimit, AppSettings.premiumDailyAutoFillLimit)
+        XCTAssertEqual(premium.dailyEchoLimit, AppSettings.premiumDailyEchoLimit)
+    }
+
+    @MainActor
+    func testQuotaExceededKeepsTheServersNumbers() async {
+        let controller = AppController(
+            stateStore: MockStateStore(loadStateResult: .default),
+            aiGateway: makeGateway(enrich: { _, _, _, _ in
+                throw AIRequestError.quotaExceeded(AppControllerTests.quota(enrichUsed: 30))
+            }),
+            initialState: .default
+        )
+
+        do {
+            _ = try await controller.enrich(word: "fiets", language: "Dutch")
+            XCTFail("Expected quotaExceeded")
+        } catch {
+            XCTAssertEqual(error as? AIRequestError, .quotaExceeded(AppControllerTests.quota(enrichUsed: 30)))
+        }
+        XCTAssertEqual(controller.remainingDailyAutoFills, 0)
     }
 
     @MainActor
@@ -253,24 +241,22 @@ final class AppControllerTests: XCTestCase {
     }
 
     @MainActor
-    func testStartRefreshesDailyQuotaAfterHydration() async {
-        var loadedSettings = AppSettings.default
-        loadedSettings.dailyAutoFillCount = 4
-        loadedSettings.dailyEchoCount = 2
-        loadedSettings.dailyAICallDate = "2000-01-01"
-        let loadedState = TestFixtures.state(vocab: [], settings: loadedSettings)
-        let store = MockStateStore(loadStateResult: loadedState)
-        let controller = AppController(stateStore: store, aiClient: makeAIClient())
+    func testStartDoesNotCallTheAIServer() async {
+        let calls = AICallCounter()
+        let controller = AppController(
+            stateStore: MockStateStore(loadStateResult: .default),
+            aiGateway: makeGateway(fetchQuota: {
+                await calls.increment()
+                return AppControllerTests.quota()
+            })
+        )
 
         controller.start()
+        try? await Task.sleep(nanoseconds: 200_000_000)
 
-        await waitUntil {
-            controller.settings.dailyAutoFillCount == 0 &&
-            controller.settings.dailyEchoCount == 0 &&
-            controller.settings.dailyAICallDate != "2000-01-01"
-        }
-
-        XCTAssertFalse(controller.settings.dailyAICallDate.isEmpty)
+        let count = await calls.value
+        XCTAssertEqual(count, 0)
+        XCTAssertNil(controller.aiQuota)
     }
 
     @MainActor
@@ -297,14 +283,14 @@ final class AppControllerTests: XCTestCase {
         let aiCalls = AICallCounter()
         let controller = AppController(
             stateStore: store,
-            aiClient: makeAIClient(
-                autoFillWord: { _, _, _, _ in
+            aiGateway: makeGateway(
+                enrich: { _, _, _, _ in
                     await aiCalls.increment()
-                    throw AIServiceError(code: .upstream, message: "unexpected")
+                    throw AIRequestError.unavailable
                 },
-                refreshWordDetails: { _, _, _, _ in
+                generateEcho: { _, _, _, _, _ in
                     await aiCalls.increment()
-                    throw AIServiceError(code: .upstream, message: "unexpected")
+                    throw AIRequestError.unavailable
                 }
             ),
             initialState: .default
@@ -332,7 +318,6 @@ final class AppControllerTests: XCTestCase {
         XCTAssertEqual(controller.vocab.first?.aiExpansion?.etymology, "Old Norse")
         let callCount = await aiCalls.value
         XCTAssertEqual(callCount, 0)
-        XCTAssertFalse(controller.settings.aiQuotaExceeded)
     }
 
     @MainActor
@@ -350,26 +335,28 @@ final class AppControllerTests: XCTestCase {
         )
         let controller = AppController(
             stateStore: store,
-            aiClient: makeAIClient(
-                refreshWordDetails: { _, _, _, _ in
-                    WordRefreshResult(
-                        translation: "table",
-                        sampleUsage: "De tafel staat bij het raam.",
-                        sampleUsageTranslation: "The table is by the window.",
-                        etymology: "Middle Dutch",
-                        synonyms: ["bureau"],
-                        grammar: WordGrammarInfo(
-                            partOfSpeech: .noun,
-                            article: "de",
-                            pluralForm: "tafels",
-                            diminutiveForm: "tafeltje",
-                            paradigm: [
-                                WordInfoField(label: "singular", value: "tafel"),
-                                WordInfoField(label: "plural", value: "tafels")
-                            ]
+            aiGateway: makeGateway(
+                enrich: { _, _, _, _ in
+                    (
+                        EnrichResult(
+                            translation: "table",
+                            sampleUsage: "De tafel staat bij het raam.",
+                            sampleUsageTranslation: "The table is by the window.",
+                            exampleClauses: ["aan tafel", "onder de tafel"],
+                            etymology: "Middle Dutch",
+                            synonyms: ["bureau"],
+                            grammar: WordGrammarInfo(
+                                partOfSpeech: .noun,
+                                article: "de",
+                                pluralForm: "tafels",
+                                diminutiveForm: "tafeltje",
+                                paradigm: [
+                                    WordInfoField(label: "singular", value: "tafel"),
+                                    WordInfoField(label: "plural", value: "tafels")
+                                ]
+                            )
                         ),
-                        exampleSentence: "De tafel staat klaar.",
-                        exampleClauses: ["aan tafel", "onder de tafel"]
+                        AppControllerTests.quota(enrichUsed: 1)
                     )
                 }
             ),
@@ -383,8 +370,9 @@ final class AppControllerTests: XCTestCase {
         XCTAssertEqual(refreshed.effectiveGrammar?.article, "de")
         XCTAssertEqual(refreshed.effectiveGrammar?.diminutiveForm, "tafeltje")
         XCTAssertEqual(refreshed.aiExpansion?.exampleClauses, ["aan tafel", "onder de tafel"])
+        XCTAssertEqual(refreshed.context, "Cafe")
         XCTAssertEqual(controller.vocab.first?.translation, "table")
-        XCTAssertEqual(controller.settings.dailyAutoFillCount, 1)
+        XCTAssertEqual(controller.aiQuota?.enrich.used, 1)
     }
 
     @MainActor
@@ -395,19 +383,18 @@ final class AppControllerTests: XCTestCase {
 
         let controller = AppController(
             stateStore: store,
-            aiClient: makeAIClient(
-                refreshWordDetails: { word, _, _, _ in
-                    WordRefreshResult(
-                        translation: word == "tafel" ? "table" : "walk",
-                        sampleUsage: "\(word) usage",
-                        sampleUsageTranslation: "\(word) usage translation",
-                        etymology: "Unknown",
-                        synonyms: [],
-                        grammar: word == "tafel"
-                            ? WordGrammarInfo(partOfSpeech: .noun, article: "de", pluralForm: "tafels")
-                            : WordGrammarInfo(partOfSpeech: .verb, presentForm: "loopt", pastForm: "liep", pastParticiple: "gelopen"),
-                        exampleSentence: "\(word) sentence",
-                        exampleClauses: []
+            aiGateway: makeGateway(
+                enrich: { word, _, _, _ in
+                    (
+                        EnrichResult(
+                            translation: word == "tafel" ? "table" : "walk",
+                            sampleUsage: "\(word) usage",
+                            sampleUsageTranslation: "\(word) usage translation",
+                            grammar: word == "tafel"
+                                ? WordGrammarInfo(partOfSpeech: .noun, article: "de", pluralForm: "tafels")
+                                : WordGrammarInfo(partOfSpeech: .verb, presentForm: "loopt", pastForm: "liep", pastParticiple: "gelopen")
+                        ),
+                        nil
                     )
                 }
             ),
@@ -419,13 +406,12 @@ final class AppControllerTests: XCTestCase {
         XCTAssertEqual(refreshedCount, 2)
         XCTAssertEqual(controller.vocab.first(where: { $0.id == "w1" })?.translation, "table")
         XCTAssertEqual(controller.vocab.first(where: { $0.id == "w2" })?.translation, "walk")
-        XCTAssertEqual(controller.settings.dailyAutoFillCount, 2)
     }
 
     @MainActor
     func testWalkthroughActionsUpdateStateAndPersist() async {
         let store = MockStateStore(loadStateResult: .default)
-        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: .default)
+        let controller = AppController(stateStore: store, aiGateway: makeGateway(), initialState: .default)
 
         controller.replayWalkthrough()
         XCTAssertTrue(controller.showWalkthrough)
@@ -463,7 +449,7 @@ final class AppControllerTests: XCTestCase {
             ],
             favoriteEchos: []
         )
-        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: state)
+        let controller = AppController(stateStore: store, aiGateway: makeGateway(), initialState: state)
 
         controller.resetAllData()
 
@@ -477,19 +463,6 @@ final class AppControllerTests: XCTestCase {
         XCTAssertEqual(controller.settings, .default)
         XCTAssertTrue(controller.showWalkthrough)
         XCTAssertEqual(controller.currentScreen, .dashboard)
-    }
-
-    @MainActor
-    func testMarkAIQuotaExceededPersists() async {
-        let store = MockStateStore(loadStateResult: .default)
-        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: .default)
-
-        controller.markAIQuotaExceeded()
-
-        await waitUntil {
-            await store.recordedSaves().count == 1
-        }
-        XCTAssertTrue(controller.settings.aiQuotaExceeded)
     }
 
     @MainActor
@@ -513,7 +486,7 @@ final class AppControllerTests: XCTestCase {
             favoriteEchos: [favoriteEcho]
         )
 
-        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: state)
+        let controller = AppController(stateStore: store, aiGateway: makeGateway(), initialState: state)
         guard let url = controller.exportAllKnots() else {
             XCTFail("Expected export URL")
             return
@@ -546,7 +519,7 @@ final class AppControllerTests: XCTestCase {
             ],
             settings: .default
         )
-        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: state)
+        let controller = AppController(stateStore: store, aiGateway: makeGateway(), initialState: state)
         guard let url = controller.exportAllKnotsPDF() else {
             XCTFail("Expected PDF export URL")
             return
@@ -566,7 +539,7 @@ final class AppControllerTests: XCTestCase {
         let store = MockStateStore(loadStateResult: .default)
         let controller = AppController(
             stateStore: store,
-            aiClient: makeAIClient(),
+            aiGateway: makeGateway(),
             initialState: TestFixtures.state(vocab: [entry])
         )
 
@@ -577,17 +550,14 @@ final class AppControllerTests: XCTestCase {
     }
 
     @MainActor
-    func testSaveGeneratedEchoKeepsOnlyRecentFiveAndPersists() async {
+    func testSaveEchoKeepsOnlyRecentFiveAndPersists() async {
         let store = MockStateStore(loadStateResult: .default)
-        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: .default)
+        let controller = AppController(stateStore: store, aiGateway: makeGateway(), initialState: .default)
         let word = TestFixtures.word(id: "w1", word: "koselig", language: "Norwegian", createdAt: 1)
 
-        controller.saveGeneratedEcho(story: "Story A\n\nEnglish:\nA", language: "Norwegian", selectedWords: [word])
-        controller.saveGeneratedEcho(story: "Story B\n\nEnglish:\nB", language: "Norwegian", selectedWords: [word])
-        controller.saveGeneratedEcho(story: "Story C\n\nEnglish:\nC", language: "Norwegian", selectedWords: [word])
-        controller.saveGeneratedEcho(story: "Story D\n\nEnglish:\nD", language: "Norwegian", selectedWords: [word])
-        controller.saveGeneratedEcho(story: "Story E\n\nEnglish:\nE", language: "Norwegian", selectedWords: [word])
-        controller.saveGeneratedEcho(story: "Story F\n\nEnglish:\nF", language: "Norwegian", selectedWords: [word])
+        for letter in ["A", "B", "C", "D", "E", "F"] {
+            controller.saveEcho(story: "Story \(letter)", translation: letter, language: "Norwegian", selectedWords: [word])
+        }
 
         await waitUntil {
             await store.recordedSaves().count >= 6
@@ -595,18 +565,45 @@ final class AppControllerTests: XCTestCase {
 
         XCTAssertEqual(controller.recentEchos.count, 5)
         XCTAssertEqual(controller.recentEchos.map(\.sourceStory), ["Story F", "Story E", "Story D", "Story C", "Story B"])
+        XCTAssertEqual(controller.recentEchos.first?.englishStory, "F")
+    }
+
+    @MainActor
+    func testGenerateEchoSendsAtMostEightWordsAndSavesTheStory() async throws {
+        let sentWords = WordsRecorder()
+        let controller = AppController(
+            stateStore: MockStateStore(loadStateResult: .default),
+            aiGateway: makeGateway(generateEcho: { words, _, _, _, sentences in
+                await sentWords.record(words, sentences)
+                return (EchoResult(story: "Het regent.", translation: "It rains."), AppControllerTests.quota(echoUsed: 1))
+            }),
+            initialState: .default
+        )
+        let words = (1...10).map { TestFixtures.word(id: "w\($0)", word: "woord\($0)", createdAt: Int64($0)) }
+
+        let echo = try await controller.generateEcho(words: words, language: "Dutch")
+
+        let recorded = await sentWords.value
+        XCTAssertEqual(recorded?.words.count, 8)
+        XCTAssertEqual(recorded?.sentences, AppSettings.default.echoSentenceLimit)
+        XCTAssertEqual(echo.sourceStory, "Het regent.")
+        XCTAssertEqual(echo.englishStory, "It rains.")
+        XCTAssertEqual(echo.selectedWordIDs.count, 8)
+        XCTAssertEqual(controller.recentEchos.first?.id, echo.id)
+        XCTAssertEqual(controller.aiQuota?.echo.used, 1)
     }
 
     @MainActor
     func testToggleFavoriteEchoAllowsMaxFive() async {
         let store = MockStateStore(loadStateResult: .default)
-        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: .default)
+        let controller = AppController(stateStore: store, aiGateway: makeGateway(), initialState: .default)
         let word = TestFixtures.word(id: "w1", word: "koselig", language: "Norwegian", createdAt: 1)
 
         var echoes: [EchoStory] = []
         for index in 0..<6 {
-            let echo = controller.saveGeneratedEcho(
-                story: "Story \(index)\n\nEnglish:\n\(index)",
+            let echo = controller.saveEcho(
+                story: "Story \(index)",
+                translation: "\(index)",
                 language: "Norwegian",
                 selectedWords: [word]
             )
@@ -643,7 +640,7 @@ final class AppControllerTests: XCTestCase {
         )
         let initial = TestFixtures.state(vocab: [], settings: .default, recentEchos: [other, echo], favoriteEchos: [echo])
         let store = MockStateStore(loadStateResult: .default)
-        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: initial)
+        let controller = AppController(stateStore: store, aiGateway: makeGateway(), initialState: initial)
 
         controller.deleteEcho(id: "e1")
 
@@ -668,7 +665,7 @@ final class AppControllerTests: XCTestCase {
         )
         let initial = TestFixtures.state(vocab: [], settings: .default, recentEchos: [echo], favoriteEchos: [echo])
         let store = MockStateStore(loadStateResult: .default)
-        let controller = AppController(stateStore: store, aiClient: makeAIClient(), initialState: initial)
+        let controller = AppController(stateStore: store, aiGateway: makeGateway(), initialState: initial)
 
         controller.deleteAllEchos()
 
@@ -685,4 +682,9 @@ final class AppControllerTests: XCTestCase {
 private actor AICallCounter {
     private(set) var value = 0
     func increment() { value += 1 }
+}
+
+private actor WordsRecorder {
+    private(set) var value: (words: [String], sentences: Int)?
+    func record(_ words: [String], _ sentences: Int) { value = (words, sentences) }
 }

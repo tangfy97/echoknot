@@ -9,15 +9,14 @@ struct AddWordView: View {
         case context
     }
 
-    let aiQuotaExceeded: Bool
     let autoFillCallsRemaining: Int
     let autoFillDailyLimit: Int
     let targetLanguage: String
     let proficiencyLevel: AppProficiencyLevel
     let locale: AppLocale
     let onAdd: (WordDraft) -> Void
-    let onQuotaExceeded: () -> Void
-    let onConsumeAutoFillCredit: () -> Void
+    /// Server-side auto-fill for the word in the target language.
+    let onAutoFill: (String) async throws -> EnrichResult
     let onBack: () -> Void
 
     @State private var word = ""
@@ -98,7 +97,7 @@ struct AddWordView: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .padding(11)
                                     .background(
-                                        (isAutoFilling || aiQuotaExceeded || isDailyQuotaExceeded) ? AppTheme.cardBorder : AppTheme.orangeStrong,
+                                        (isAutoFilling || isDailyQuotaExceeded) ? AppTheme.cardBorder : AppTheme.orangeStrong,
                                         in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                                     )
                                     .overlay(
@@ -107,7 +106,7 @@ struct AddWordView: View {
                                     )
                             }
                             .buttonStyle(.plain)
-                            .disabled(isAutoFilling || aiQuotaExceeded || isDailyQuotaExceeded)
+                            .disabled(isAutoFilling || isDailyQuotaExceeded)
                             .accessibilityLabel(I18n.t(locale, "add_autofill"))
                         }
 
@@ -121,20 +120,17 @@ struct AddWordView: View {
                                 .liquidPill(cornerRadius: 12)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(I18n.t(locale, "settings_cost_title"))
                         .echoknotInfoPopover(
                             isPresented: $showAICostPopover,
                             title: I18n.t(locale, "settings_cost_title"),
                             text: I18n.t(locale, "settings_cost_body"),
-                            emphasis: aiQuotaExceeded ? I18n.t(locale, "settings_cost_quota") : nil
+                            emphasis: isDailyQuotaExceeded ? I18n.t(locale, "settings_cost_quota") : nil
                         )
                     }
 
                     if isDailyQuotaExceeded {
                         Text(I18n.t(locale, "ai_daily_limit_title"))
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(AppTheme.orangeStrong)
-                    } else if aiQuotaExceeded {
-                        Text(I18n.t(locale, "add_quota_paused"))
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(AppTheme.orangeStrong)
                     } else if autoFillCallsRemaining <= 5 {
@@ -391,7 +387,7 @@ struct AddWordView: View {
 
     @MainActor
     private func handleAutoFill() async {
-        guard !word.isEmpty, !aiQuotaExceeded else { return }
+        guard !word.isEmpty else { return }
         guard !isDailyQuotaExceeded else {
             showDailyQuotaAlert = true
             return
@@ -401,37 +397,26 @@ struct AddWordView: View {
         defer { isAutoFilling = false }
 
         do {
-            let result = try await AIService.autoFillWord(
-                word: word,
-                targetLanguage: targetLanguage,
-                learnerLocale: locale,
-                proficiencyLevel: proficiencyLevel
-            )
+            let result = try await onAutoFill(word)
             translation = result.translation
             sampleUsage = result.sampleUsage
             sampleUsageTranslation = result.sampleUsageTranslation
             if let aiGrammar = result.grammar?.normalized(for: targetLanguage) {
                 grammar = aiGrammar
             }
-            let etymology = result.etymology.trimmingCharacters(in: .whitespacesAndNewlines)
-            autoFillExpansion = WordEntry.AIExpansion(
-                exampleSentence: result.sampleUsage,
-                etymology: etymology.isEmpty ? nil : etymology,
-                synonyms: result.synonyms,
-                grammar: result.grammar
-            )
+            autoFillExpansion = result.expansion
             autoFilledWord = word
-            onConsumeAutoFillCredit()
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
                 showEnrichment = true
             }
         } catch {
             UINotificationFeedbackGenerator().notificationOccurred(.error)
-            if AIService.isQuotaExceededError(error) {
-                onQuotaExceeded()
+            if case .quotaExceeded = error as? AIRequestError {
+                showDailyQuotaAlert = true
+            } else {
+                errorMessage = UIHelpers.aiErrorMessage(error, locale: locale)
             }
-            errorMessage = I18n.t(locale, "add_autofill_failed", ["message": error.localizedDescription])
         }
     }
 
