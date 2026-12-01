@@ -98,8 +98,6 @@ struct RootContainerView: View {
                 locale: controller.locale,
                 streakCount: controller.settings.streakCount,
                 hasStreakToday: controller.hasStreakToday,
-                dailyQuote: controller.dailyQuote,
-                isDailyQuoteLoading: controller.isDailyQuoteLoading,
                 onDelete: controller.deleteWord,
                 onEdit: { id, draft in controller.editWord(id, updatedDraft: draft) },
                 onRefreshDetails: controller.refreshWordDetails

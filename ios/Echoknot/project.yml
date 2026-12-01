@@ -31,6 +31,8 @@ targets:
         buildPhase: resources
       - path: GoogleService-Info.plist
         buildPhase: resources
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: Firebase
         product: FirebaseCore
@@ -38,6 +40,8 @@ targets:
         product: FirebaseAuth
       - package: Firebase
         product: FirebaseFirestore
+      - package: Firebase
+        product: FirebaseAppCheck
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: Echoknot.entitlements

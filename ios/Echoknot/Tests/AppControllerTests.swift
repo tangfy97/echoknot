@@ -79,9 +79,6 @@ final class AppControllerTests: XCTestCase {
     }
 
     private func makeAIClient(
-        expandWord: @escaping @Sendable (_ word: String, _ language: String) async throws -> WordEntry.AIExpansion = { _, _ in
-            WordEntry.AIExpansion(exampleSentence: "Example", etymology: "Root", synonyms: ["alt"])
-        },
         autoFillWord: @escaping @Sendable (_ word: String, _ language: String, _ locale: AppLocale, _ proficiencyLevel: AppProficiencyLevel) async throws -> AutoFillResult = { _, _, _, _ in
             AutoFillResult(
                 translation: "cozy",
@@ -109,7 +106,6 @@ final class AppControllerTests: XCTestCase {
         }
     ) -> AIClient {
         AIClient(
-            expandWord: expandWord,
             autoFillWord: autoFillWord,
             refreshWordDetails: refreshWordDetails,
             isQuotaExceededError: isQuotaExceededError
@@ -156,6 +152,7 @@ final class AppControllerTests: XCTestCase {
         settings.dailyAutoFillCount = 7
         settings.dailyEchoCount = 3
         settings.dailyAICallDate = "2000-01-01"
+        settings.aiQuotaExceeded = true
         let controller = AppController(
             stateStore: store,
             aiClient: makeAIClient(),
@@ -172,6 +169,7 @@ final class AppControllerTests: XCTestCase {
         XCTAssertEqual(controller.settings.dailyEchoCount, 0)
         XCTAssertNotEqual(controller.settings.dailyAICallDate, "2000-01-01")
         XCTAssertFalse(controller.settings.dailyAICallDate.isEmpty)
+        XCTAssertFalse(controller.settings.aiQuotaExceeded)
     }
 
     @MainActor
@@ -294,11 +292,21 @@ final class AppControllerTests: XCTestCase {
     }
 
     @MainActor
-    func testAddWordAddsEntryThenPersistsAIExpansion() async {
+    func testAddWordKeepsAutoFillDetailsWithoutAnotherAICall() async {
         let store = MockStateStore(loadStateResult: .default)
+        let aiCalls = AICallCounter()
         let controller = AppController(
             stateStore: store,
-            aiClient: makeAIClient(),
+            aiClient: makeAIClient(
+                autoFillWord: { _, _, _, _ in
+                    await aiCalls.increment()
+                    throw AIServiceError(code: .upstream, message: "unexpected")
+                },
+                refreshWordDetails: { _, _, _, _ in
+                    await aiCalls.increment()
+                    throw AIServiceError(code: .upstream, message: "unexpected")
+                }
+            ),
             initialState: .default
         )
 
@@ -309,47 +317,22 @@ final class AppControllerTests: XCTestCase {
             sampleUsageTranslation: "It is cozy here.",
             context: "Home",
             language: "Norwegian",
-            tags: []
+            tags: [],
+            aiExpansion: WordEntry.AIExpansion(exampleSentence: "Det er koselig her.", etymology: "Old Norse", synonyms: ["hyggelig"])
         )
         controller.addWord(draft)
 
         await waitUntil(timeout: 2) {
-            await store.recordedSaves().count >= 2
+            await store.recordedSaves().count >= 1
         }
+        try? await Task.sleep(nanoseconds: 200_000_000)
 
         XCTAssertEqual(controller.vocab.first?.word, "koselig")
-        XCTAssertEqual(controller.vocab.first?.aiExpansion?.synonyms, ["alt"])
-    }
-
-    @MainActor
-    func testAddWordQuotaErrorMarksQuotaExceeded() async {
-        struct QuotaFailure: Error {}
-        let store = MockStateStore(loadStateResult: .default)
-        let controller = AppController(
-            stateStore: store,
-            aiClient: makeAIClient(
-                expandWord: { _, _ in throw QuotaFailure() },
-                isQuotaExceededError: { _ in true }
-            ),
-            initialState: .default
-        )
-
-        let draft = WordDraft(
-            word: "gezellig",
-            translation: "cozy",
-            sampleUsage: "",
-            sampleUsageTranslation: "",
-            context: "",
-            language: "Dutch",
-            tags: []
-        )
-        controller.addWord(draft)
-
-        await waitUntil(timeout: 2) {
-            controller.settings.aiQuotaExceeded
-        }
-
-        XCTAssertTrue(controller.settings.aiQuotaExceeded)
+        XCTAssertEqual(controller.vocab.first?.aiExpansion?.synonyms, ["hyggelig"])
+        XCTAssertEqual(controller.vocab.first?.aiExpansion?.etymology, "Old Norse")
+        let callCount = await aiCalls.value
+        XCTAssertEqual(callCount, 0)
+        XCTAssertFalse(controller.settings.aiQuotaExceeded)
     }
 
     @MainActor
@@ -697,4 +680,9 @@ final class AppControllerTests: XCTestCase {
         XCTAssertTrue(controller.favoriteEchos.isEmpty)
     }
 
+}
+
+private actor AICallCounter {
+    private(set) var value = 0
+    func increment() { value += 1 }
 }

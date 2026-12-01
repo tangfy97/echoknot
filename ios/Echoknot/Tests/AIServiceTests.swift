@@ -14,6 +14,7 @@ final class AIServiceTests: XCTestCase {
         unsetenv("DASHSCOPE_API_KEY")
         MockURLProtocol.requestHandler = nil
         MockURLProtocol.requestObserver = nil
+        AIService.appCheckToken = { nil }
     }
 
     override func tearDown() {
@@ -95,23 +96,6 @@ final class AIServiceTests: XCTestCase {
         XCTAssertEqual(result.translation, "cozy")
         XCTAssertEqual(result.sampleUsage, "Det er koselig her.")
         XCTAssertEqual(result.synonyms, ["hyggelig", "trivelig"])
-    }
-
-    func testExpandWordParsesJSONResult() async throws {
-        MockURLProtocol.requestHandler = { [self] _ in
-            makeResponse(
-                status: 200,
-                json: """
-                {"choices":[{"message":{"content":"{\\"exampleSentence\\":\\"Det er koselig i stua.\\",\\"etymology\\":\\"Old Norse\\",\\"synonyms\\":[\\"hyggelig\\"]}"}}]}
-                """
-            )
-        }
-
-        let expansion = try await AIService.expandWord(word: "koselig", language: "Norwegian")
-
-        XCTAssertEqual(expansion.exampleSentence, "Det er koselig i stua.")
-        XCTAssertEqual(expansion.etymology, "Old Norse")
-        XCTAssertEqual(expansion.synonyms, ["hyggelig"])
     }
 
     func testRefreshWordDetailsParsesLanguageAwarePayload() async throws {
@@ -331,7 +315,7 @@ final class AIServiceTests: XCTestCase {
         }
 
         do {
-            _ = try await AIService.expandWord(word: "koselig", language: "Norwegian")
+            _ = try await AIService.autoFillWord(word: "koselig", targetLanguage: "Norwegian", learnerLocale: .en, proficiencyLevel: .beginnerA2)
             XCTFail("Expected failure")
         } catch {
             XCTAssertTrue(AIService.isQuotaExceededError(error))
@@ -379,20 +363,23 @@ final class AIServiceTests: XCTestCase {
             )
         }
 
-        _ = try await AIService.expandWord(word: "x", language: "Dutch")
+        _ = try await AIService.autoFillWord(word: "x", targetLanguage: "Dutch", learnerLocale: .en, proficiencyLevel: .beginnerA2)
         XCTAssertTrue((authorizationHeader ?? "").hasPrefix("Bearer "))
         XCTAssertEqual(requestModel, "qwen-test-model")
     }
 
     func testProxyURLUsesBackendContractWithoutProviderAuthorization() async throws {
         setenv("AI_PROXY_URL", "https://api.echoknot.test/api/ai/chat", 1)
+        AIService.appCheckToken = { "app-check-test-token" }
 
         var requestedURL: URL?
         var authorizationHeader: String?
+        var appCheckHeader: String?
         var requestBody: [String: Any]?
         MockURLProtocol.requestHandler = { [self] request in
             requestedURL = request.url
             authorizationHeader = request.value(forHTTPHeaderField: "Authorization")
+            appCheckHeader = request.value(forHTTPHeaderField: "X-Firebase-AppCheck")
             requestBody = requestJSONBody(request)
             return makeResponse(
                 status: 200,
@@ -403,13 +390,31 @@ final class AIServiceTests: XCTestCase {
             )
         }
 
-        _ = try await AIService.expandWord(word: "x", language: "Dutch")
+        _ = try await AIService.autoFillWord(word: "x", targetLanguage: "Dutch", learnerLocale: .en, proficiencyLevel: .beginnerA2)
 
         XCTAssertEqual(requestedURL?.absoluteString, "https://api.echoknot.test/api/ai/chat")
         XCTAssertNil(authorizationHeader)
+        XCTAssertEqual(appCheckHeader, "app-check-test-token")
         XCTAssertEqual(requestBody?["jsonMode"] as? Bool, true)
         XCTAssertEqual(requestBody?["temperature"] as? Double, 0.4)
         XCTAssertTrue((requestBody?["prompt"] as? String)?.contains("Dutch") == true)
+    }
+
+    func testProxyRequestOmitsAppCheckHeaderWhenNoTokenIsAvailable() async throws {
+        setenv("AI_PROXY_URL", "https://api.echoknot.test/api/ai/chat", 1)
+        var appCheckHeader: String? = "unset"
+        MockURLProtocol.requestHandler = { [self] request in
+            appCheckHeader = request.value(forHTTPHeaderField: "X-Firebase-AppCheck")
+            return makeResponse(
+                status: 200,
+                json: #"{"choices":[{"message":{"content":"{}"}}]}"#,
+                url: request.url ?? URL(string: "https://api.echoknot.test/api/ai/chat")!
+            )
+        }
+
+        _ = try await AIService.autoFillWord(word: "x", targetLanguage: "Dutch", learnerLocale: .en, proficiencyLevel: .beginnerA2)
+
+        XCTAssertNil(appCheckHeader)
     }
 
     func testQwenProviderUsesDashScopeChinaEndpointAndModel() async throws {
@@ -438,7 +443,7 @@ final class AIServiceTests: XCTestCase {
             )
         }
 
-        _ = try await AIService.expandWord(word: "x", language: "Chinese")
+        _ = try await AIService.autoFillWord(word: "x", targetLanguage: "Chinese", learnerLocale: .en, proficiencyLevel: .beginnerA2)
 
         XCTAssertEqual(requestedURL?.absoluteString, "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions")
         XCTAssertTrue((authorizationHeader ?? "").hasPrefix("Bearer "))
@@ -463,7 +468,7 @@ final class AIServiceTests: XCTestCase {
             )
         }
 
-        _ = try await AIService.expandWord(word: "x", language: "Dutch")
+        _ = try await AIService.autoFillWord(word: "x", targetLanguage: "Dutch", learnerLocale: .en, proficiencyLevel: .beginnerA2)
         XCTAssertEqual(
             requestedURL?.absoluteString,
             "https://workspace.eu-central-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions"

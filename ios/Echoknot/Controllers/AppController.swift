@@ -39,8 +39,6 @@ final class AppController {
     var isAccountActionInFlight = false
     var premiumAccessState: PremiumAccessState = .checking
     var isPremiumActionInFlight = false
-    var dailyQuote: DailyQuote? = nil
-    var isDailyQuoteLoading = false
 
     @ObservationIgnored
     private let stateStore: any AppStateStore
@@ -107,28 +105,6 @@ final class AppController {
         startAuthObservationIfNeeded()
         startPremiumObservationIfNeeded()
         Task { await loadState() }
-        fetchDailyQuoteIfNeeded()
-    }
-
-    func fetchDailyQuoteIfNeeded() {
-        let language = settings.targetLanguage
-        if let cached = DailyQuote.cachedForToday(language: language) {
-            dailyQuote = cached
-            return
-        }
-        guard !isDailyQuoteLoading else { return }
-        isDailyQuoteLoading = true
-        let translationLanguage = UIHelpers.learnerTranslationLanguagePromptLabel(for: locale)
-        Task {
-            let result = try? await AIService.fetchDailyQuote(language: language, translationLanguage: translationLanguage)
-            await MainActor.run {
-                isDailyQuoteLoading = false
-                if let result {
-                    result.saveAsToday(language: language)
-                    dailyQuote = result
-                }
-            }
-        }
     }
 
     func signInWithApple() {
@@ -340,6 +316,8 @@ final class AppController {
         settings.dailyAutoFillCount = 0
         settings.dailyEchoCount = 0
         settings.dailyAICallDate = today
+        // A provider rate-limit pause lasts until the next day, not forever.
+        settings.aiQuotaExceeded = false
         persist()
     }
 
@@ -424,29 +402,12 @@ final class AppController {
             createdAt: Int64(Date().timeIntervalSince1970 * 1000),
             tags: draft.tags,
             grammar: draft.grammar?.normalized(for: draft.language),
-            aiExpansion: nil
+            aiExpansion: draft.aiExpansion
         )
 
         vocab.insert(entry, at: 0)
         updateStreakAfterCapture()
         persist()
-
-        Task {
-            do {
-                let expansion = try await aiClient.expandWord(entry.word, entry.language)
-                if let idx = vocab.firstIndex(where: { $0.id == entry.id }) {
-                    vocab[idx].aiExpansion = expansion
-                    if vocab[idx].grammar?.hasContent != true {
-                        vocab[idx].grammar = expansion.grammar?.normalized(for: entry.language)
-                    }
-                    persist()
-                }
-            } catch {
-                if aiClient.isQuotaExceededError(error) {
-                    markAIQuotaExceeded()
-                }
-            }
-        }
     }
 
     func deleteWord(_ id: String) {

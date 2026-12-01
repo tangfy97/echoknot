@@ -1,3 +1,4 @@
+import FirebaseAppCheck
 import Foundation
 
 enum AIErrorCode {
@@ -112,6 +113,22 @@ struct WordRefreshResult: Codable, Sendable {
 }
 
 enum AIService {
+    /// Returns an App Check token for the AI backend, or nil when none is available.
+    /// The backend accepts requests without one until enforcement is switched on.
+    /// Tests replace this so they never reach Firebase.
+    nonisolated(unsafe) static var appCheckToken: @Sendable () async -> String? = {
+        await withTaskGroup(of: String?.self) { group in
+            group.addTask { try? await AppCheck.appCheck().token(forcingRefresh: false).token }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(3))
+                return nil
+            }
+            let token = await group.next() ?? nil
+            group.cancelAll()
+            return token
+        }
+    }
+
     private enum Provider: String {
         case proxy
         case qwen
@@ -371,6 +388,9 @@ enum AIService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
         if config.usesProxy {
+            if let token = await appCheckToken() {
+                request.setValue(token, forHTTPHeaderField: "X-Firebase-AppCheck")
+            }
             request.httpBody = try JSONEncoder().encode(
                 ProxyPayload(prompt: prompt, jsonMode: jsonMode, temperature: temperature)
             )
@@ -628,26 +648,6 @@ enum AIService {
         }
     }
 
-    static func expandWord(word: String, language: String) async throws -> WordEntry.AIExpansion {
-        do {
-            let text = try await callProvider(
-                prompt: "Provide linguistic context for \"\(word)\" in \(language). Return JSON only.\n" +
-                "\(detailTemplateGuidance(for: language))\n" +
-                "Give one natural example sentence, 2-4 short example clauses or collocations, concise etymology, up to 6 synonyms, and grammar.\n" +
-                "Write grammar.headlineInfo and grammar.briefHint in concise learner-facing wording. Use short labels for grammar.paradigm and grammar.notes.\n" +
-                "\(briefHintGuidance(in: "the learner's explanation language"))\n" +
-                "Grammar shape: \(grammarOutputShapeDescription()). " +
-                "Output shape: {\"exampleSentence\":\"\",\"exampleClauses\":[],\"etymology\":\"\",\"synonyms\":[],\"grammar\":{...}}. " +
-                "Leave irrelevant string fields empty.",
-                jsonMode: true
-            )
-            let json = try extractJSONObject(text)
-            return try JSONDecoder().decode(WordEntry.AIExpansion.self, from: Data(json.utf8))
-        } catch {
-            throw toServiceError(error, providerName: "AI provider")
-        }
-    }
-
     static func refreshWordDetails(
         word: String,
         language: String,
@@ -704,25 +704,6 @@ enum AIService {
                 "After the story, add a \(learnerTranslationLanguage) translation under a heading 'Translation:'.",
                 temperature: 0.6
             )
-        } catch {
-            throw toServiceError(error, providerName: "AI provider")
-        }
-    }
-
-    static func fetchDailyQuote(language: String, translationLanguage: String) async throws -> DailyQuote {
-        do {
-            let text = try await callProvider(
-                prompt: "Return a single JSON object with one famous, inspiring quote in \(language). " +
-                "Choose a widely known quote from literature, philosophy, science, or history. " +
-                "The quote text must be in \(language). " +
-                "Output shape: {\"quote\":\"\",\"attribution\":\"\",\"translation\":\"\"} " +
-                "where translation is a natural \(translationLanguage) rendering of the quote. " +
-                "Return JSON only, no extra text.",
-                jsonMode: true,
-                temperature: 0.7
-            )
-            let json = try extractJSONObject(text)
-            return try JSONDecoder().decode(DailyQuote.self, from: Data(json.utf8))
         } catch {
             throw toServiceError(error, providerName: "AI provider")
         }

@@ -72,7 +72,6 @@ final class ViewSmokeTests: XCTestCase {
             locale: .en,
             streakCount: 3,
             hasStreakToday: true,
-            dailyQuote: DailyQuote(quote: "Hej.", attribution: "Echoknot", translation: "Hi."),
             onDelete: { _ in }
         )
         .dynamicTypeSize(AppFontScale.largest.dynamicTypeSize)

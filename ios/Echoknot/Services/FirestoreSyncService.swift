@@ -52,6 +52,16 @@ actor FirestoreSyncService: AppCloudSyncing {
         }
 
         let remote = try decodeRemoteState(from: snapshot)
+
+        // A device that has never synced (fresh install, reinstall, after a reset) must not
+        // replace the backup. With nothing of its own it restores; otherwise both sides merge.
+        if localCandidate.settings.lastCloudSyncAtMs == 0 {
+            guard localCandidate.hasUserContent else {
+                return remote
+            }
+            return try await upload(profile: profile, state: localCandidate.mergedForFirstSync(with: remote))
+        }
+
         let localMutation = localCandidate.effectiveMutationAtMs
         let remoteUpdatedAtMs = remote.settings.lastCloudSyncAtMs
 
@@ -142,6 +152,36 @@ actor FirestoreSyncService: AppCloudSyncing {
 
     private static func currentTimeMs() -> Int64 {
         firestoreSyncCurrentTimeMs()
+    }
+}
+
+extension PersistedState {
+    /// Words or stories the user made, as opposed to preferences.
+    var hasUserContent: Bool {
+        !vocab.isEmpty || !recentEchos.isEmpty || !favoriteEchos.isEmpty
+    }
+
+    /// Union of both sides by id. This device's entries and preferences win on a clash.
+    /// Echo lists keep the newest five, the most `firestore.rules` accepts.
+    func mergedForFirstSync(with remote: PersistedState) -> PersistedState {
+        func union<T: Identifiable>(_ local: [T], _ remote: [T]) -> [T] where T.ID == String {
+            let localIDs = Set(local.map(\.id))
+            return local + remote.filter { !localIDs.contains($0.id) }
+        }
+        func newestEchos(_ echos: [EchoStory]) -> [EchoStory] {
+            Array(echos.sorted { $0.createdAt > $1.createdAt }.prefix(5))
+        }
+
+        var merged = self
+        merged.vocab = union(vocab, remote.vocab).sorted { $0.createdAt > $1.createdAt }
+        merged.recentEchos = newestEchos(union(recentEchos, remote.recentEchos))
+        merged.favoriteEchos = newestEchos(union(favoriteEchos, remote.favoriteEchos))
+        // The streak belongs to whichever side captured a knot most recently.
+        if remote.settings.lastKnotDateString > settings.lastKnotDateString {
+            merged.settings.lastKnotDateString = remote.settings.lastKnotDateString
+            merged.settings.streakCount = remote.settings.streakCount
+        }
+        return merged
     }
 }
 

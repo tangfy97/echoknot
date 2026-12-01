@@ -27,6 +27,9 @@ struct AddWordView: View {
     @State private var context = ""
     @State private var tags: [String] = []
     @State private var grammar = WordGrammarInfo()
+    /// Auto-fill details for `autoFilledWord`; dropped if the word changes before capture.
+    @State private var autoFillExpansion: WordEntry.AIExpansion?
+    @State private var autoFilledWord = ""
     @State private var newTagText = ""
     @State private var isAutoFilling = false
     @State private var isSubmitting = false
@@ -410,6 +413,14 @@ struct AddWordView: View {
             if let aiGrammar = result.grammar?.normalized(for: targetLanguage) {
                 grammar = aiGrammar
             }
+            let etymology = result.etymology.trimmingCharacters(in: .whitespacesAndNewlines)
+            autoFillExpansion = WordEntry.AIExpansion(
+                exampleSentence: result.sampleUsage,
+                etymology: etymology.isEmpty ? nil : etymology,
+                synonyms: result.synonyms,
+                grammar: result.grammar
+            )
+            autoFilledWord = word
             onConsumeAutoFillCredit()
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
@@ -427,7 +438,7 @@ struct AddWordView: View {
     private func submit() {
         guard !isSubmitting else { return }
         focusedField = nil
-        guard let draft = AddWordDraftEngine.buildDraft(
+        guard var draft = AddWordDraftEngine.buildDraft(
             word: word,
             translation: translation,
             isAutoFilling: isAutoFilling,
@@ -438,6 +449,10 @@ struct AddWordView: View {
             tags: tags,
             grammar: grammar
         ) else { return }
+        let trimmedWord = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedWord == autoFilledWord.trimmingCharacters(in: .whitespacesAndNewlines) {
+            draft.aiExpansion = autoFillExpansion
+        }
 
         isSubmitting = true
         showCaptureAnimation = true
@@ -456,6 +471,8 @@ struct AddWordView: View {
             context = ""
             tags = []
             grammar = WordGrammarInfo()
+            autoFillExpansion = nil
+            autoFilledWord = ""
             newTagText = ""
             withAnimation(.easeInOut(duration: 0.20)) {
                 showEnrichment = false

@@ -6,8 +6,6 @@ struct DashboardView: View {
     let locale: AppLocale
     let streakCount: Int
     let hasStreakToday: Bool
-    var dailyQuote: DailyQuote? = nil
-    var isDailyQuoteLoading: Bool = false
     let onDelete: (String) -> Void
     var onEdit: ((String, WordDraft) -> Void)? = nil
     var onRefreshDetails: ((String) async throws -> WordEntry)? = nil
@@ -59,7 +57,6 @@ struct DashboardView: View {
                         echoReadinessCard
                     }
                     recentlyAddedCard
-                    dailyQuoteCard
                 }
             }
             .padding(.horizontal, 16)
@@ -327,60 +324,6 @@ struct DashboardView: View {
             }
             .flatCard()
         }
-    }
-
-    // MARK: – Daily Quote
-
-    @ViewBuilder
-    private var dailyQuoteCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Image(systemName: "quote.opening")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(AppTheme.orangeStrong)
-                Text(I18n.t(locale, "dashboard_tip_title").uppercased())
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(AppTheme.orangeStrong)
-                Spacer(minLength: 0)
-            }
-
-            if let quote = dailyQuote, !quote.quote.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(quote.quote)
-                        .font(.system(size: 15, weight: .medium, design: .serif))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if !quote.translation.isEmpty {
-                        Text(quote.translation)
-                            .font(.footnote.italic())
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    if !quote.attribution.isEmpty {
-                        Text("— \(quote.attribution)")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(AppTheme.textSecondary.opacity(0.75))
-                    }
-                }
-            } else if isDailyQuoteLoading {
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .tint(AppTheme.textSecondary)
-                        .scaleEffect(0.8)
-                    Text(I18n.t(locale, "dashboard_quote_loading"))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-            } else {
-                Color.clear
-                    .frame(height: 18)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
-        .flatCard()
     }
 
     // MARK: – Empty State

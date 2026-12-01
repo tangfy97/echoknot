@@ -355,6 +355,8 @@ struct WordDraft: Sendable {
     var language: String
     var tags: [String]
     var grammar: WordGrammarInfo?
+    /// Details from the auto-fill the user ran while capturing, kept so they need no second AI call.
+    var aiExpansion: WordEntry.AIExpansion?
 
     init(
         word: String,
@@ -364,7 +366,8 @@ struct WordDraft: Sendable {
         context: String,
         language: String,
         tags: [String],
-        grammar: WordGrammarInfo? = nil
+        grammar: WordGrammarInfo? = nil,
+        aiExpansion: WordEntry.AIExpansion? = nil
     ) {
         self.word = word
         self.translation = translation
@@ -374,5 +377,6 @@ struct WordDraft: Sendable {
         self.language = language
         self.tags = tags
         self.grammar = grammar
+        self.aiExpansion = aiExpansion
     }
 }
