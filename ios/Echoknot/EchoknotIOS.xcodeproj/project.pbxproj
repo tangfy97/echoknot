@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0130C293EDAA2FF2742BD3F4 /* Echoknot.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 12FBBD1F045CF6EB6794E8D6 /* Echoknot.storekit */; };
 		066CDC2D59A444A37C7F986F /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 715CE9650CD60148F30BD31E /* FirebaseFirestore */; };
 		0E818340B29A109225353ECE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C0A3A504857BA4D4C1A7498 /* PrivacyInfo.xcprivacy */; };
 		199F66E9F330BA2B8184D9CB /* SyncEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 240511CE78B0F1251E5C1006 /* SyncEngineTests.swift */; };
@@ -385,6 +386,7 @@
 			buildConfigurationList = E2090A050491C47A66B74D4E /* Build configuration list for PBXNativeTarget "EchoknotIOSTests" */;
 			buildPhases = (
 				CB44538400191A7EC3FD806D /* Sources */,
+				CC8A3FB0B57A7AAD4F23469F /* Resources */,
 			);
 			buildRules = (
 			);
@@ -450,6 +452,14 @@
 				8AC4989F1EABEEC3530C0372 /* GoogleService-Info.plist in Resources */,
 				B2F0858E75D75D52BA797C29 /* Localizable.xcstrings in Resources */,
 				0E818340B29A109225353ECE /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CC8A3FB0B57A7AAD4F23469F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0130C293EDAA2FF2742BD3F4 /* Echoknot.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -601,7 +611,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = X933P26489;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -667,7 +677,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = X933P26489;
 				ENABLE_NS_ASSERTIONS = NO;

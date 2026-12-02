@@ -24,6 +24,9 @@ final class Speaker: NSObject {
     override init() {
         super.init()
         synthesizer.delegate = self
+        // Spoken audio that plays in silent mode. The synthesizer activates the session itself
+        // when it starts speaking.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
     }
 
     func isSpeaking(_ id: String) -> Bool { speakingID == id }
@@ -31,8 +34,6 @@ final class Speaker: NSObject {
     /// Starts reading `text`, replacing anything being read.
     func speak(_ text: String, language: LearningLanguage, id: String, rate: Float? = nil) {
         stop()
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = Self.voice(for: language)
         utterance.rate = rate ?? (isSlow ? Self.slowRate : AVSpeechUtteranceDefaultSpeechRate)
@@ -68,7 +69,8 @@ final class Speaker: NSObject {
         speakingID = nil
         spokenRange = nil
         isPaused = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        // Off the main thread: deactivating can block for a moment.
+        Task.detached { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
     }
 
     static let slowRate = AVSpeechUtteranceDefaultSpeechRate * 0.75

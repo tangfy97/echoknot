@@ -152,7 +152,18 @@ struct SettingsView: View {
                     showPaywall(nil)
                 } label: {
                     HStack {
-                        title("Echoknot Premium", systemImage: "sparkles")
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Echoknot Premium")
+                                    .foregroundStyle(Color.ink)
+                                Text("Listen to stories, full entries, backup")
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.muted)
+                            }
+                        } icon: {
+                            Image(systemName: "sparkles")
+                        }
+                        .labelStyle(.iconColumn)
                         Spacer(minLength: 8)
                         if account.isEligibleForTrial {
                             Text("Try free")

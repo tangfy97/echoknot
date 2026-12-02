@@ -110,7 +110,7 @@ v3 and the 1.x v2 export; merges by id, newer `updatedAt` wins.
   Backup (Sign in with Apple, status, sync now, sign out); Data (export, import, reset);
   Account (delete); About (privacy, terms, support, version). App language follows iOS
   per-app language settings.
-- Paywall: `SubscriptionStoreView` with restore, offer codes, privacy and terms links.
+- Paywall: a custom StoreKit 2 sheet with restore, offer codes, privacy and terms links (see DESIGN.md).
 
 ## Not in scope
 

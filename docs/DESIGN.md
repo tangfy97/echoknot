@@ -72,7 +72,10 @@ key moments.
 - **Echo**: the chosen words as capsules, then the latest story and earlier stories. Write a story
   is the bottom action.
 - **Settings**: a native form, a symbol on every row; links out end in an arrow.
-  Paywall is `SubscriptionStoreView`.
+- **Paywall**: one sheet for every entry point, opened at the feature that led there. It shows
+  before it tells: a preview that plays, then a Free vs Premium table, then the plans in a bottom
+  bar with one button. The renewal terms sit under the button, never hidden. After buying, one
+  welcome screen: what is now open, and backup in one step.
 - **Onboarding**: each language also shows its own name in serif, so it's found in any interface
   language.
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1 (20)
+
+- A clearer Premium. The paywall plays a story preview with each word marked as it's read, puts
+  Free and Premium side by side, and shows both plans with the trial and the yearly saving. The
+  terms sit under the button. After buying, a welcome screen shows what's open and turns on
+  backup.
+- Premium features are labelled where they are: Listen on every story, a lock on locked ones,
+  "N left today" under full entries, "Get more" under stories, and a Premium row in Settings with
+  "Try free" when the trial is available.
+- Listening starts at once (the audio session no longer blocks the screen).
+- Chinese translations for the new Premium strings.
+
 ## 2.1 (19)
 
 - Echoknot Premium, yearly or monthly, through the App Store. The yearly plan starts with a free

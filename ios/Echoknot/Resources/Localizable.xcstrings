@@ -1,6 +1,102 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ a month. Renews automatically; cancel any time in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 %@。自动续订，可随时在“设置”中取消。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 %@。自動續訂，可隨時在「設定」中取消。"
+          }
+        }
+      }
+    },
+    "%@ a year. Renews automatically; cancel any time in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每年 %@。自动续订，可随时在“设置”中取消。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每年 %@。自動續訂，可隨時在「設定」中取消。"
+          }
+        }
+      }
+    },
+    "%@ free": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免費 %@"
+          }
+        }
+      }
+    },
+    "%@ free, then %@ a month. Renews automatically; cancel any time in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费 %1$@，之后每月 %2$@。自动续订，可随时在“设置”中取消。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免費 %1$@，之後每月 %2$@。自動續訂，可隨時在「設定」中取消。"
+          }
+        }
+      }
+    },
+    "%@ free, then %@ a year. Renews automatically; cancel any time in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费 %1$@，之后每年 %2$@。自动续订，可随时在“设置”中取消。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免費 %1$@，之後每年 %2$@。自動續訂，可隨時在「設定」中取消。"
+          }
+        }
+      }
+    },
+    "%lld a day": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天 %lld 个"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天 %lld 個"
+          }
+        }
+      }
+    },
     "%lld of %lld": {
       "localizations": {
         "zh-Hans": {
@@ -13,6 +109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld left today": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天还剩 %1$lld/%2$lld 次"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天還剩 %1$lld/%2$lld 次"
           }
         }
       }
@@ -45,6 +157,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "每天 %1$lld 次詞結補全和 %2$lld 篇故事"
+          }
+        }
+      }
+    },
+    "1 week": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 周"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 週"
+          }
+        }
+      }
+    },
+    "3 days": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 天"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 天"
           }
         }
       }
@@ -513,6 +657,22 @@
         }
       }
     },
+    "Backup and sync": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份与同步"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份與同步"
+          }
+        }
+      }
+    },
     "Backup didn't finish. Echoknot will try again shortly.": {
       "localizations": {
         "zh-Hans": {
@@ -653,6 +813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "清除篩選"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
           }
         }
       }
@@ -1201,6 +1377,54 @@
         }
       }
     },
+    "Free": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费版"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免費版"
+          }
+        }
+      }
+    },
+    "Full word entries": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整词条"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整詞條"
+          }
+        }
+      }
+    },
+    "Get more": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取更多"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得更多"
+          }
+        }
+      }
+    },
     "Grammar": {
       "localizations": {
         "zh-Hans": {
@@ -1213,6 +1437,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "語法"
+          }
+        }
+      }
+    },
+    "Grammar, phrases and origin for every word you save.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个保存的词都有语法、常用搭配和词源。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個儲存的詞都有語法、常用搭配和詞源。"
+          }
+        }
+      }
+    },
+    "Hear your stories read aloud, learn every word in full, and keep it all.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听故事朗读，完整学会每个词，并把一切都留住。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聽故事朗讀，完整學會每個詞，並把一切都留住。"
           }
         }
       }
@@ -1277,6 +1533,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@後"
+          }
+        }
+      }
+    },
+    "Included": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含"
           }
         }
       }
@@ -1473,6 +1745,38 @@
         }
       }
     },
+    "Listen to stories": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听故事朗读"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聽故事朗讀"
+          }
+        }
+      }
+    },
+    "Listen to stories, full entries, backup": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "故事朗读、完整词条、备份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "故事朗讀、完整詞條、備份"
+          }
+        }
+      }
+    },
     "Listen to your stories": {
       "localizations": {
         "zh-Hans": {
@@ -1533,6 +1837,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "釋義"
+          }
+        }
+      }
+    },
+    "Monthly": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按月"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按月"
           }
         }
       }
@@ -1681,6 +2001,22 @@
         }
       }
     },
+    "No subscription to restore on this Apple Account.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个 Apple 账户没有可恢复的订阅。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個 Apple 帳號沒有可回復的訂閱。"
+          }
+        }
+      }
+    },
     "Normal speed": {
       "localizations": {
         "zh-Hans": {
@@ -1693,6 +2029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正常語速"
+          }
+        }
+      }
+    },
+    "Not included": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不包含"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不包含"
           }
         }
       }
@@ -1953,6 +2305,38 @@
         }
       }
     },
+    "Play a preview": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试听"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "試聽"
+          }
+        }
+      }
+    },
+    "Play latest": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放最新故事"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放最新故事"
+          }
+        }
+      }
+    },
     "Plural": {
       "localizations": {
         "zh-Hans": {
@@ -1965,6 +2349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "複數"
+          }
+        }
+      }
+    },
+    "Premium": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium"
           }
         }
       }
@@ -2033,6 +2433,22 @@
         }
       }
     },
+    "Quick word fills": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速补全"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速補全"
+          }
+        }
+      }
+    },
     "Recent": {
       "localizations": {
         "zh-Hans": {
@@ -2045,6 +2461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最近"
+          }
+        }
+      }
+    },
+    "Redeem code": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兑换代码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兌換代碼"
           }
         }
       }
@@ -2113,6 +2545,22 @@
         }
       }
     },
+    "Restore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复购买"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回復購買"
+          }
+        }
+      }
+    },
     "Safe on all your devices": {
       "localizations": {
         "zh-Hans": {
@@ -2141,6 +2589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "儲存"
+          }
+        }
+      }
+    },
+    "Save %lld%%": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省 %lld%%"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省 %lld%%"
           }
         }
       }
@@ -2369,6 +2833,22 @@
         }
       }
     },
+    "Stories": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "故事"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "故事"
+          }
+        }
+      }
+    },
     "Stories today": {
       "localizations": {
         "zh-Hans": {
@@ -2397,6 +2877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "故事長度"
+          }
+        }
+      }
+    },
+    "Subscribe": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱"
           }
         }
       }
@@ -2477,6 +2973,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "沒有成功，請重試。"
+          }
+        }
+      }
+    },
+    "The App Store couldn't confirm the purchase. Try Restore.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store 无法确认这笔购买。请试试恢复购买。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store 無法確認這筆購買。請試試回復購買。"
+          }
+        }
+      }
+    },
+    "The purchase is waiting for approval. Premium opens once it's approved.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买正在等待批准。批准后即开通 Premium。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "購買正在等待批准。批准後即開通 Premium。"
           }
         }
       }
@@ -2625,6 +3153,38 @@
         }
       }
     },
+    "Try %@ free": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费试用 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免費試用 %@"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試"
+          }
+        }
+      }
+    },
     "Try free": {
       "localizations": {
         "zh-Hans": {
@@ -2641,6 +3201,22 @@
         }
       }
     },
+    "Unable to load the plans. Check your connection and try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法载入订阅方案。请检查网络后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法載入訂閱方案。請檢查網路後重試。"
+          }
+        }
+      }
+    },
     "Unfavorite": {
       "localizations": {
         "zh-Hans": {
@@ -2653,6 +3229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消收藏"
+          }
+        }
+      }
+    },
+    "Up to %lld stories a day, read aloud.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天最多 %lld 篇故事，并可朗读。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天最多 %lld 篇故事，並可朗讀。"
           }
         }
       }
@@ -2897,6 +3489,22 @@
         }
       }
     },
+    "Yearly": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按年"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按年"
+          }
+        }
+      }
+    },
     "Yesterday": {
       "localizations": {
         "zh-Hans": {
@@ -3073,6 +3681,22 @@
         }
       }
     },
+    "Your words and stories, backed up and on all your devices.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的词和故事都会备份，并在所有设备上同步。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的詞和故事都會備份，並在所有裝置上同步。"
+          }
+        }
+      }
+    },
     "^[%lld AI fill](inflect: true) left today": {
       "localizations": {
         "zh-Hans": {
@@ -3165,6 +3789,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "每天 %lld 個詞"
+          }
+        }
+      }
+    },
+    "a month": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月"
+          }
+        }
+      }
+    },
+    "a year · %@ a month": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每年 · 折合每月 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每年 · 折合每月 %@"
           }
         }
       }

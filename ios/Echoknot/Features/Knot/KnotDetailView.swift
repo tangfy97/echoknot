@@ -79,6 +79,16 @@ struct KnotDetailView: View {
                     .controlSize(.large)
                     .disabled(isFilling)
                     .premiumLock(!account.hasPremium && ai.fullEntriesLeft == 0)
+
+                    // Free learners see how many full entries today still has.
+                    if !account.hasPremium, let left = ai.fullEntriesLeft {
+                        Text("\(left) of \(AILimits.freeFullEntries) left today")
+                            .font(.footnote)
+                            .foregroundStyle(Color.muted)
+                            .monospacedDigit()
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, -16)
+                    }
                 }
 
                 if !forms.isEmpty {
@@ -302,7 +312,7 @@ struct KnotDetailView: View {
             return
         }
         if detail == .full, !account.hasPremium, ai.fullEntriesLeft == 0 {
-            showFullLimit = true
+            showPaywall(.fullEntries)
             return
         }
         Task {

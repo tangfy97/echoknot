@@ -27,10 +27,11 @@ Group `22075200` ("Echoknot Premium"), both plans at the same level of service:
   review screenshot (the paywall), **Family Sharing on**. App → Subscriptions → **Billing Grace
   Period on** (16 days, all renewals).
 - Free Premium for testers or press: Offer Codes on either product.
-- The purchase screen is `SubscriptionStoreView` (Features/Premium/PaywallView.swift): plans,
-  price, trial, renewal terms, restore, offer code redemption and links to the privacy policy and
-  terms are drawn by the system. Above them: what Premium opens, and for trial-eligible accounts a
-  two-step trial timeline.
+- The purchase screen is a StoreKit 2 paywall (Features/Premium/PaywallView.swift): a playable
+  preview of a story read aloud, a Free vs Premium table, a trial timeline for trial-eligible
+  accounts, and a bar with the two plans, the button, the full renewal terms (trial length, price,
+  period, auto-renewal, how to cancel), Restore, offer code redemption, Terms of use and Privacy
+  policy. Prices, trial and eligibility come from StoreKit, never from code.
 - Local testing: Xcode's Run uses `Echoknot.storekit` (Debug → StoreKit → Manage Transactions to
   expire, refund or put a subscription in grace).
 

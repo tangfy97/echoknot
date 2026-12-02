@@ -15,7 +15,7 @@ settings:
     SWIFT_VERSION: "5.9"
     DEVELOPMENT_TEAM: X933P26489
     MARKETING_VERSION: "2.1"
-    CURRENT_PROJECT_VERSION: "19"
+    CURRENT_PROJECT_VERSION: "20"
 targets:
   EchoknotIOS:
     type: application
@@ -88,6 +88,9 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: Tests
+      # StoreKitTest sessions in tests load the same products as Xcode's Run.
+      - path: Echoknot.storekit
+        buildPhase: resources
     dependencies:
       - target: EchoknotIOS
     settings:

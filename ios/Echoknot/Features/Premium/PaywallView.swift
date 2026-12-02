@@ -2,177 +2,537 @@ import AuthenticationServices
 import StoreKit
 import SwiftUI
 
-/// Apple's subscription store for Echoknot Premium. The system shows the plans, price, trial,
-/// renewal terms, restore, offer codes and the policies; above them, what Premium adds, drawn
-/// as the screens it opens. After a purchase it offers to turn on backup.
+/// Echoknot Premium, sold through Apple's in-app subscriptions (StoreKit 2): Apple's own sheet
+/// confirms the purchase. The page shows the feature that led here (playable), what Premium adds
+/// over the free app, the two plans with their real prices, and one button that starts the trial.
+/// Restore, offer codes, terms and privacy are one tap away, as App Review requires.
 struct PaywallView: View {
-    /// The feature that led here; its picture comes first.
+    /// The feature that led here; the page opens on it.
     var feature: PremiumFeature?
 
     @Environment(AccountModel.self) private var account
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.purchase) private var purchase
+    @State private var plans = PremiumPlans()
+    @State private var selectedID = PremiumProducts.yearly
+    @State private var isPurchasing = false
     @State private var purchased = false
-    @State private var trial: Product.SubscriptionPeriod?
+    @State private var showRedeem = false
+    @State private var message: String?
+
+    private var selected: Product? { plans.product(selectedID) }
 
     var body: some View {
-        Group {
-            if purchased {
-                PremiumWelcomeView { dismiss() }
-            } else {
-                store
+        NavigationStack {
+            Group {
+                if purchased {
+                    PremiumWelcomeView { dismiss() }
+                } else {
+                    page
+                }
             }
+            .background(Color.paper.ignoresSafeArea())
         }
         .tint(Color.clay)
-        .task {
-            let yearly = try? await Product.products(for: [PremiumProducts.yearly]).first
-            trial = yearly?.subscription?.introductoryOffer.flatMap { $0.paymentMode == .freeTrial ? $0.period : nil }
+        .task { await plans.load() }
+        .onDisappear { Speaker.shared.stop() }
+        .offerCodeRedemption(isPresented: $showRedeem) { _ in
+            Task { await finishIfPremium() }
+        }
+        .alert("Echoknot Premium", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(message ?? "")
         }
     }
 
-    private var store: some View {
-        SubscriptionStoreView(groupID: PremiumProducts.groupID) {
-            PaywallPitch(first: feature?.page ?? .listen, trial: account.isEligibleForTrial ? trial : nil)
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
+                PaywallHero(feature: feature)
+                FeatureDemo(feature: feature)
+                ComparisonTable()
+                if account.isEligibleForTrial, let trial = plans.trial {
+                    TrialTimeline(period: trial)
+                }
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.bottom, 24)
+            .frame(maxWidth: Metrics.readableWidth)
+            .frame(maxWidth: .infinity)
         }
-        .subscriptionStoreControlStyle(.prominentPicker)
-        .subscriptionStoreButtonLabel(.multiline)
-        .storeButton(.visible, for: .restorePurchases, .redeemCode, .policies)
-        .storeButton(.visible, for: .cancellation)
-        .subscriptionStorePolicyDestination(url: Links.privacy, for: .privacyPolicy)
-        .subscriptionStorePolicyDestination(url: Links.terms, for: .termsOfService)
-        .subscriptionStorePickerItemBackground(Color.card)
-        .background(Color.paper.ignoresSafeArea())
-        .onInAppPurchaseCompletion { _, result in
-            guard case .success(.success) = result else { return }
-            await account.refreshPremium()
-            if account.isSignedIn {
-                dismiss()
-            } else {
-                withAnimation(.spring(bounce: 0)) { purchased = true }
+        .scrollIndicators(.hidden)
+        .floatingBar { purchaseBar }
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                }
+                .accessibilityLabel("Close")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Restore") { Task { await restore() } }
+                    .disabled(isPurchasing)
             }
         }
     }
-}
 
-// MARK: - The pitch
+    // MARK: Plans and the purchase button
 
-private struct PaywallPitch: View {
-    let first: PremiumPage
-    let trial: Product.SubscriptionPeriod?
-
-    private var pages: [PremiumPage] {
-        [first] + PremiumPage.allCases.filter { $0 != first }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 32) {
-            Text("Echoknot Premium")
-                .font(.knotTitle)
-                .foregroundStyle(Color.ink)
-                .frame(maxWidth: .infinity)
-                .multilineTextAlignment(.center)
-
-            ForEach(pages) { page in
-                PitchPage(page: page)
-            }
-
-            if let trial {
-                TrialTimeline(period: trial)
+    private var purchaseBar: some View {
+        VStack(spacing: 12) {
+            switch plans.state {
+            case .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 120)
+            case .failed:
+                VStack(spacing: 8) {
+                    Text("Unable to load the plans. Check your connection and try again.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.muted)
+                        .multilineTextAlignment(.center)
+                    Button("Try again") { Task { await plans.load() } }
+                        .secondaryAction()
+                        .buttonBorderShape(.capsule)
+                }
+                .frame(maxWidth: .infinity, minHeight: 120)
+            case .loaded:
+                PlanPicker(plans: plans, selectedID: $selectedID, showsTrial: account.isEligibleForTrial)
+                Button { Task { await buy() } } label: {
+                    VStack(spacing: 2) {
+                        if isPurchasing {
+                            ProgressView().tint(Color.onAccent)
+                        } else {
+                            Text(buttonTitle)
+                                .font(.headline)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 28)
+                }
+                .primaryAction()
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .disabled(isPurchasing || selected == nil)
+                if let selected {
+                    Text(terms(for: selected))
+                        .font(.footnote)
+                        .foregroundStyle(Color.muted)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 16) {
+                    Link("Terms of use", destination: Links.terms)
+                    Link("Privacy policy", destination: Links.privacy)
+                    Button("Redeem code") { showRedeem = true }
+                }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+                .tint(Color.muted)
             }
         }
         .padding(.horizontal, Metrics.margin)
-        .padding(.top, 32)
+        .padding(.top, 16)
         .padding(.bottom, 8)
         .frame(maxWidth: Metrics.readableWidth)
         .frame(maxWidth: .infinity)
+        .modifier(PurchaseBarBackground())
+    }
+
+    private var startsTrial: Bool {
+        account.isEligibleForTrial && selected?.subscription?.introductoryOffer?.paymentMode == .freeTrial
+    }
+
+    private var buttonTitle: LocalizedStringKey {
+        if startsTrial, let period = selected?.subscription?.introductoryOffer?.period {
+            return "Try \(TrialTimeline.text(for: period)) free"
+        }
+        return "Subscribe"
+    }
+
+    /// What is charged and when, next to the button, as App Review requires.
+    private func terms(for product: Product) -> String {
+        let price = product.displayPrice
+        let yearly = product.subscription?.subscriptionPeriod.unit == .year
+        if startsTrial, let period = product.subscription?.introductoryOffer?.period {
+            let trial = TrialTimeline.text(for: period)
+            return yearly
+                ? String(localized: "\(trial) free, then \(price) a year. Renews automatically; cancel any time in Settings.")
+                : String(localized: "\(trial) free, then \(price) a month. Renews automatically; cancel any time in Settings.")
+        }
+        return yearly
+            ? String(localized: "\(price) a year. Renews automatically; cancel any time in Settings.")
+            : String(localized: "\(price) a month. Renews automatically; cancel any time in Settings.")
+    }
+
+    // MARK: Actions
+
+    private func buy() async {
+        guard let product = selected, !isPurchasing else { return }
+        isPurchasing = true
+        defer { isPurchasing = false }
+        do {
+            switch try await purchase(product) {
+            case let .success(.verified(transaction)):
+                await transaction.finish()
+                await finishIfPremium()
+            case .success(.unverified):
+                message = String(localized: "The App Store couldn't confirm the purchase. Try Restore.")
+            case .pending:
+                message = String(localized: "The purchase is waiting for approval. Premium opens once it's approved.")
+            case .userCancelled:
+                break
+            @unknown default:
+                break
+            }
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    private func restore() async {
+        await account.restorePurchases()
+        if account.hasPremium {
+            await finishIfPremium()
+        } else if account.errorMessage == nil {
+            message = String(localized: "No subscription to restore on this Apple Account.")
+        }
+    }
+
+    private func finishIfPremium() async {
+        await account.refreshPremium()
+        guard account.hasPremium else { return }
+        Speaker.shared.stop()
+        withAnimation(.spring(bounce: 0)) { purchased = true }
     }
 }
 
-private struct PitchPage: View {
-    let page: PremiumPage
+/// The bar's material, as other bottom bars in the app.
+private struct PurchaseBarBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) { content } else { content.background(.bar) }
+    }
+}
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.system(.title3, design: .serif).weight(.semibold))
-                .foregroundStyle(Color.ink)
-            picture
-                .padding(Metrics.margin)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentGroup()
-                .accessibilityHidden(true)
-        }
+// MARK: - Products
+
+/// The subscription group's plans, loaded once per paywall.
+@MainActor
+@Observable
+final class PremiumPlans {
+    enum State { case loading, loaded, failed }
+
+    private(set) var state: State = .loading
+    private(set) var products: [Product] = []
+
+    func product(_ id: String) -> Product? { products.first { $0.id == id } }
+
+    /// The yearly plan's free trial, if it has one.
+    var trial: Product.SubscriptionPeriod? {
+        guard let offer = product(PremiumProducts.yearly)?.subscription?.introductoryOffer,
+              offer.paymentMode == .freeTrial else { return nil }
+        return offer.period
     }
 
-    private var title: LocalizedStringKey {
-        switch page {
-        case .listen: "Listen to your stories"
-        case .deeper: "Every word in full"
-        case .keep: "Safe on all your devices"
-        }
+    /// How much less the yearly plan costs than twelve months, in whole percent.
+    var yearlySaving: Int? {
+        guard let yearly = product(PremiumProducts.yearly), let monthly = product(PremiumProducts.monthly),
+              monthly.price > 0 else { return nil }
+        let ratio = NSDecimalNumber(decimal: yearly.price / (monthly.price * 12)).doubleValue
+        let saving = Int(((1 - ratio) * 100).rounded())
+        return saving >= 5 ? saving : nil
     }
 
-    @ViewBuilder private var picture: some View {
-        switch page {
-        case .listen: ListenPicture()
-        case .deeper: DeeperPicture()
-        case .keep: KeepPicture()
+    func load() async {
+        state = .loading
+        do {
+            let loaded = try await Product.products(for: PremiumProducts.all)
+            products = PremiumProducts.all.compactMap { id in loaded.first { $0.id == id } }
+            state = products.isEmpty ? .failed : .loaded
+        } catch {
+            state = .failed
         }
     }
 }
 
-/// A story being read, the word under the voice marked, and the player.
-private struct ListenPicture: View {
-    @Environment(LibraryStore.self) private var library
+/// Yearly and monthly side by side; yearly marked with its trial and saving.
+private struct PlanPicker: View {
+    let plans: PremiumPlans
+    @Binding var selectedID: String
+    let showsTrial: Bool
 
     var body: some View {
-        let echo = library.echoes.first
-        let story = echo?.story ?? Sample.story
-        let words = echo?.words ?? [Sample.wordBike, Sample.wordCozy]
-        VStack(alignment: .leading, spacing: 16) {
-            Text(Highlight.attributed(story, terms: words, spoken: Self.secondWord(in: story)))
-                .font(.story)
-                .foregroundStyle(Color.ink)
-                .lineSpacing(5)
-                .lineLimit(4)
-            HStack(spacing: 12) {
-                Image(systemName: "pause.fill")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.onAccent)
-                    .frame(width: 40, height: 40)
-                    .background(Color.clay, in: .circle)
-                Capsule()
-                    .fill(Color.hairline)
-                    .frame(height: 4)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { proxy in
-                            Capsule().fill(Color.clay).frame(width: proxy.size.width * 0.35)
-                        }
-                    }
-                Image(systemName: "tortoise")
-                    .foregroundStyle(Color.muted)
+        // Tiles share the height of the taller one, and no more.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { tiles }
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 12) { tiles }
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var tiles: some View {
+        ForEach(plans.products, id: \.id) { product in
+            PlanTile(
+                product: product,
+                badge: badge(for: product),
+                isSelected: product.id == selectedID
+            ) {
+                selectedID = product.id
             }
         }
     }
 
-    /// The second word, so the picture shows a story already under way.
-    private static func secondWord(in text: String) -> NSRange? {
-        var ranges: [NSRange] = []
-        text.enumerateSubstrings(in: text.startIndex..., options: .byWords) { _, range, _, stop in
-            ranges.append(NSRange(range, in: text))
-            if ranges.count == 2 { stop = true }
+    private func badge(for product: Product) -> String? {
+        guard product.id == PremiumProducts.yearly else { return nil }
+        if showsTrial, let trial = plans.trial {
+            return String(localized: "\(TrialTimeline.text(for: trial)) free")
         }
-        return ranges.count == 2 ? ranges[1] : ranges.first
+        if let saving = plans.yearlySaving {
+            return String(localized: "Save \(saving)%")
+        }
+        return nil
     }
 }
 
-/// A full entry: forms and a phrase, then today's Premium allowance.
+private struct PlanTile: View {
+    let product: Product
+    let badge: String?
+    let isSelected: Bool
+    let select: () -> Void
+
+    private var isYearly: Bool { product.subscription?.subscriptionPeriod.unit == .year }
+
+    var body: some View {
+        Button(action: select) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(isYearly ? "Yearly" : "Monthly")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.ink)
+                    Spacer(minLength: 4)
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(isSelected ? Color.clay : Color.fieldBorder)
+                        .accessibilityHidden(true)
+                }
+                Text(product.displayPrice)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.ink)
+                    .monospacedDigit()
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(Color.muted)
+                    .monospacedDigit()
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(isSelected ? Color.clay : Color.hairline, lineWidth: isSelected ? 2 : 1)
+            }
+            // The trial or saving sits on the tile's top edge, like a tab.
+            .overlay(alignment: .topLeading) {
+                if let badge {
+                    Text(badge)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.onAccent)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.clay, in: .capsule)
+                        .offset(x: 12, y: -10)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// "a year · 2,00 € a month" for the yearly plan; "a month" for the monthly one.
+    private var detail: String {
+        guard isYearly else { return String(localized: "a month") }
+        let perMonth = (product.price / 12).formatted(product.priceFormatStyle)
+        return String(localized: "a year · \(perMonth) a month")
+    }
+}
+
+// MARK: - The page
+
+private struct PaywallHero: View {
+    let feature: PremiumFeature?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Echoknot Premium")
+                .font(.knotTitle)
+                .foregroundStyle(Color.ink)
+            Text(promise)
+                .font(.title3)
+                .foregroundStyle(Color.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 8)
+    }
+
+    private var promise: LocalizedStringKey {
+        switch feature {
+        case .listen, nil: "Hear your stories read aloud, learn every word in full, and keep it all."
+        case .fullEntries: "Grammar, phrases and origin for every word you save."
+        case .moreStories: "Up to \(AILimits.premiumStories) stories a day, read aloud."
+        case .backup: "Your words and stories, backed up and on all your devices."
+        }
+    }
+}
+
+/// The feature that led here, working: a story preview that plays, a full entry, or backup.
+private struct FeatureDemo: View {
+    let feature: PremiumFeature?
+
+    var body: some View {
+        switch feature?.page ?? .listen {
+        case .listen: ListenDemo()
+        case .deeper: DeeperPicture().demoCard()
+        case .keep: KeepPicture().demoCard()
+        }
+    }
+}
+
+private extension View {
+    func demoCard() -> some View {
+        padding(Metrics.margin)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentGroup()
+            .accessibilityElement(children: .combine)
+    }
+}
+
+/// The first lines of the learner's latest story (or a sample), read aloud on tap with each word
+/// marked as it's spoken: Premium's listening, tried before buying.
+private struct ListenDemo: View {
+    @Environment(LibraryStore.self) private var library
+    private var speaker: Speaker { .shared }
+    private static let id = "paywall-preview"
+
+    var body: some View {
+        let echo = library.echoes.first
+        let text = Self.preview(of: echo?.story ?? Sample.story)
+        let language = echo?.language ?? .english
+        let playing = speaker.isSpeaking(Self.id)
+        VStack(alignment: .leading, spacing: 16) {
+            Text(Highlight.attributed(text, terms: echo?.words ?? [Sample.wordBike, Sample.wordCozy], spoken: playing ? speaker.spokenRange : nil))
+                .font(.story)
+                .foregroundStyle(Color.ink)
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                if playing {
+                    speaker.stop()
+                } else {
+                    speaker.speak(text, language: language, id: Self.id)
+                }
+            } label: {
+                Label(playing ? "Stop" : "Play a preview", systemImage: playing ? "stop.fill" : "play.fill")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .secondaryAction()
+            .buttonBorderShape(.capsule)
+        }
+        .padding(Metrics.margin)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentGroup()
+    }
+
+    /// The first two sentences: enough to hear it, not the whole story.
+    static func preview(of story: String) -> String {
+        var sentences: [String] = []
+        story.enumerateSubstrings(in: story.startIndex..., options: .bySentences) { sentence, _, _, stop in
+            if let sentence { sentences.append(sentence) }
+            if sentences.count == 2 { stop = true }
+        }
+        let joined = sentences.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        return joined.isEmpty ? story : joined
+    }
+}
+
+/// Free against Premium, row by row.
+private struct ComparisonTable: View {
+    private struct Row: Identifiable {
+        let id: String
+        let systemImage: String
+        let title: LocalizedStringKey
+        let free: LocalizedStringKey?
+        let premium: LocalizedStringKey?
+    }
+
+    private let rows: [Row] = [
+        Row(id: "listen", systemImage: "play.circle", title: "Listen to stories", free: nil, premium: nil),
+        Row(id: "full", systemImage: "text.book.closed", title: "Full word entries", free: "\(AILimits.freeFullEntries) a day", premium: "\(AILimits.premiumFullEntries) a day"),
+        Row(id: "stories", systemImage: "quote.bubble", title: "Stories", free: "\(AILimits.freeStories) a day", premium: "\(AILimits.premiumStories) a day"),
+        Row(id: "fills", systemImage: "sparkles", title: "Quick word fills", free: "\(AILimits.freeFills) a day", premium: "\(AILimits.premiumFills) a day"),
+        Row(id: "backup", systemImage: "icloud", title: "Backup and sync", free: nil, premium: nil),
+    ]
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 0) {
+            GridRow {
+                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                Text("Free")
+                    .gridColumnAlignment(.center)
+                    .foregroundStyle(Color.muted)
+                Text("Premium")
+                    .gridColumnAlignment(.center)
+                    .foregroundStyle(Color.clay)
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.bottom, 10)
+
+            ForEach(rows) { row in
+                Divider().overlay(Color.hairline)
+                GridRow {
+                    Label(row.title, systemImage: row.systemImage)
+                        .labelStyle(.iconColumn)
+                        .foregroundStyle(Color.ink)
+                    cell(row.free, included: row.free != nil, premium: false)
+                    cell(row.premium, included: true, premium: true)
+                }
+                .padding(.vertical, 12)
+            }
+        }
+        .font(.subheadline)
+        .padding(Metrics.margin)
+        .contentGroup()
+    }
+
+    @ViewBuilder
+    private func cell(_ text: LocalizedStringKey?, included: Bool, premium: Bool) -> some View {
+        if let text {
+            Text(text)
+                .fontWeight(premium ? .semibold : .regular)
+                .foregroundStyle(premium ? Color.ink : Color.muted)
+                .multilineTextAlignment(.center)
+                .monospacedDigit()
+        } else if included {
+            Image(systemName: "checkmark")
+                .fontWeight(.semibold)
+                .foregroundStyle(Color.clay)
+                .accessibilityLabel("Included")
+        } else {
+            Image(systemName: "minus")
+                .foregroundStyle(Color.fieldBorder)
+                .accessibilityLabel("Not included")
+        }
+    }
+}
+
+/// A full entry: forms and a phrase.
 private struct DeeperPicture: View {
     @Environment(LibraryStore.self) private var library
 
     var body: some View {
         let knot = library.knots.first { $0.hasFullEntry && $0.grammar != nil }
-        let grammar = knot?.grammar?.normalized(for: knot!.language)
-        let forms = grammar.map { KnotForms.forms(of: $0, language: knot!.language, word: knot!.word) } ?? []
+        let forms = knot.flatMap { knot in
+            knot.grammar?.normalized(for: knot.language).map { KnotForms.forms(of: $0, language: knot.language, word: knot.word) }
+        } ?? []
         let shown = forms.isEmpty ? Self.sampleForms : Array(forms.prefix(4))
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -191,10 +551,6 @@ private struct DeeperPicture: View {
                     }
                 }
             }
-            HStack(spacing: 8) {
-                allowance("^[\(AILimits.premiumFills) word](inflect: true) a day")
-                allowance("^[\(AILimits.premiumStories) story](inflect: true) a day")
-            }
         }
     }
 
@@ -212,15 +568,6 @@ private struct DeeperPicture: View {
                 .font(.story)
                 .foregroundStyle(Color.ink)
         }
-    }
-
-    private func allowance(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(Color.highlightInk)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color.highlight, in: .capsule)
     }
 }
 
@@ -259,7 +606,7 @@ private struct KeepPicture: View {
 }
 
 /// What the trial means, in two steps: everything today, the plan only after the trial.
-private struct TrialTimeline: View {
+struct TrialTimeline: View {
     let period: Product.SubscriptionPeriod
 
     var body: some View {
@@ -306,7 +653,7 @@ private struct TrialTimeline: View {
     }
 }
 
-/// Stand-ins until the learner has stories and knots of their own: the pictures then show theirs.
+/// Stand-ins until the learner has stories and knots of their own: the page then shows theirs.
 private enum Sample {
     static let story = "I take the bike to the station. It is cozy in the morning."
     static let wordBike = "bike"
@@ -322,50 +669,124 @@ private enum Sample {
 
 // MARK: - After the purchase
 
-/// Premium is on; one step turns on backup.
+/// Premium is on: each thing it opened, ready to use right here.
 struct PremiumWelcomeView: View {
     var onDone: () -> Void
 
     @Environment(AccountModel.self) private var account
+    @Environment(LibraryStore.self) private var library
     @Environment(\.colorScheme) private var colorScheme
+    private var speaker: Speaker { .shared }
 
     var body: some View {
-        VStack(spacing: 32) {
-            Spacer()
-            VStack(spacing: 16) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(.largeTitle))
-                    .imageScale(.large)
-                    .foregroundStyle(Color.clay)
-                    .accessibilityHidden(true)
-                Text("You're Premium")
-                    .font(.knotTitle)
-                    .foregroundStyle(Color.ink)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(.largeTitle))
+                        .foregroundStyle(Color.clay)
+                        .accessibilityHidden(true)
+                    Text("You're Premium")
+                        .font(.knotTitle)
+                        .foregroundStyle(Color.ink)
+                }
+                .padding(.top, 24)
+
+                VStack(spacing: 0) {
+                    listenRow
+                    Divider().overlay(Color.hairline)
+                    row(systemImage: "text.book.closed", title: "Full word entries", value: "\(AILimits.premiumFullEntries) a day")
+                    Divider().overlay(Color.hairline)
+                    row(systemImage: "quote.bubble", title: "Stories", value: "\(AILimits.premiumStories) a day")
+                    Divider().overlay(Color.hairline)
+                    backupRow
+                }
+                .padding(.horizontal, Metrics.margin)
+                .contentGroup()
             }
-            Spacer()
-            VStack(spacing: 12) {
-                Text("Back up your knots")
-                    .font(.headline)
+            .padding(.horizontal, Metrics.margin)
+            .frame(maxWidth: Metrics.readableWidth)
+            .frame(maxWidth: .infinity)
+        }
+        .floatingBar {
+            ActionBar {
+                Button("Done") {
+                    speaker.stop()
+                    onDone()
+                }
+            }
+        }
+        .background(Color.paper.ignoresSafeArea())
+    }
+
+    /// Plays the latest story here, so the first Premium moment is hearing it.
+    @ViewBuilder private var listenRow: some View {
+        let latest = library.echoes.first
+        HStack(spacing: 12) {
+            Label("Listen to stories", systemImage: "play.circle")
+                .labelStyle(.iconColumn)
+                .foregroundStyle(Color.ink)
+            Spacer(minLength: 8)
+            if let latest {
+                let playing = speaker.isSpeaking(latest.id)
+                Button {
+                    speaker.toggle(latest.story, language: latest.language, id: latest.id)
+                } label: {
+                    Label(playing && !speaker.isPaused ? "Pause" : "Play latest", systemImage: playing && !speaker.isPaused ? "pause.fill" : "play.fill")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .secondaryAction()
+                .buttonBorderShape(.capsule)
+            } else {
+                included
+            }
+        }
+        .padding(.vertical, 14)
+    }
+
+    @ViewBuilder private var backupRow: some View {
+        if account.isSignedIn {
+            row(systemImage: "icloud", title: "Backup and sync", value: nil)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Backup and sync", systemImage: "icloud")
+                    .labelStyle(.iconColumn)
                     .foregroundStyle(Color.ink)
                 SignInWithAppleButton(.signIn) { request in
                     account.prepareAppleRequest(request)
                 } onCompletion: { result in
-                    Task {
-                        await account.completeAppleSignIn(result)
-                        if account.isSignedIn { onDone() }
-                    }
+                    Task { await account.completeAppleSignIn(result) }
                 }
                 .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-                .frame(height: 50)
+                .frame(height: 48)
                 .clipShape(.capsule)
                 .disabled(account.isWorking)
-                Button("Later", action: onDone)
-                    .frame(minHeight: 44)
             }
+            .padding(.vertical, 14)
         }
-        .padding(Metrics.margin)
-        .frame(maxWidth: Metrics.readableWidth)
-        .frame(maxWidth: .infinity)
-        .background(Color.paper.ignoresSafeArea())
+    }
+
+    private func row(systemImage: String, title: LocalizedStringKey, value: LocalizedStringKey?) -> some View {
+        HStack(spacing: 12) {
+            Label(title, systemImage: systemImage)
+                .labelStyle(.iconColumn)
+                .foregroundStyle(Color.ink)
+            Spacer(minLength: 8)
+            if let value {
+                Text(value)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ink)
+                    .monospacedDigit()
+            }
+            included
+        }
+        .padding(.vertical, 14)
+    }
+
+    private var included: some View {
+        Image(systemName: "checkmark")
+            .fontWeight(.semibold)
+            .foregroundStyle(Color.clay)
+            .accessibilityLabel("Included")
     }
 }

@@ -155,10 +155,17 @@ struct EchoView: View {
                     .disabled(isWriting || chosen.count < Self.minimumWords)
                 }
                 if ai.isAllowed, ai.storiesLeft <= 3 {
-                    Text("^[\(ai.storiesLeft) story](inflect: true) left today")
-                        .font(.footnote)
-                        .foregroundStyle(Color.muted)
-                        .padding(.bottom, 8)
+                    HStack(spacing: 6) {
+                        Text("^[\(ai.storiesLeft) story](inflect: true) left today")
+                            .foregroundStyle(Color.muted)
+                        if !account.hasPremium {
+                            Button("Get more") { showPaywall(.moreStories) }
+                                .fontWeight(.semibold)
+                                .buttonStyle(.borderless)
+                        }
+                    }
+                    .font(.footnote)
+                    .padding(.bottom, 8)
                 }
             }
         }
@@ -258,36 +265,48 @@ struct StoryCard: View {
 
             HStack(spacing: 20) {
                 Button(action: listen) {
-                    Label(
-                        isPlaying && !speaker.isPaused ? "Pause" : "Listen",
-                        systemImage: isPlaying && !speaker.isPaused ? "pause.circle.fill" : "play.circle"
-                    )
+                    HStack(spacing: 6) {
+                        Label(
+                            isPlaying && !speaker.isPaused ? "Pause" : "Listen",
+                            systemImage: isPlaying && !speaker.isPaused ? "pause.fill" : "play.fill"
+                        )
+                        if !account.allows(.listen) {
+                            Image(systemName: "lock.fill")
+                                .font(.caption2)
+                                .accessibilityLabel("Premium")
+                        }
+                    }
+                    .font(.subheadline.weight(.semibold))
                 }
-                .premiumLock(!account.allows(.listen))
-                if isPlaying {
+                .secondaryAction()
+                .buttonBorderShape(.capsule)
+
+                Group {
+                    if isPlaying {
+                        Button {
+                            speaker.isSlow.toggle()
+                            speaker.speak(echo.story, language: echo.language, id: echo.id)
+                        } label: {
+                            Label(speaker.isSlow ? "Normal speed" : "Slow", systemImage: speaker.isSlow ? "hare" : "tortoise")
+                        }
+                        Button { speaker.stop() } label: {
+                            Label("Stop", systemImage: "stop.circle")
+                        }
+                    }
+                    Spacer(minLength: 0)
                     Button {
-                        speaker.isSlow.toggle()
-                        speaker.speak(echo.story, language: echo.language, id: echo.id)
+                        library.setFavorite(!echo.isFavorite, echoID: echo.id)
                     } label: {
-                        Label(speaker.isSlow ? "Normal speed" : "Slow", systemImage: speaker.isSlow ? "hare" : "tortoise")
+                        Label(echo.isFavorite ? "Unfavorite" : "Favorite", systemImage: echo.isFavorite ? "heart.fill" : "heart")
                     }
-                    Button { speaker.stop() } label: {
-                        Label("Stop", systemImage: "stop.circle")
+                    ShareLink(item: echo.translation.isEmpty ? echo.story : "\(echo.story)\n\n\(echo.translation)") {
+                        Label("Share", systemImage: "square.and.arrow.up")
                     }
                 }
-                Button {
-                    library.setFavorite(!echo.isFavorite, echoID: echo.id)
-                } label: {
-                    Label(echo.isFavorite ? "Unfavorite" : "Favorite", systemImage: echo.isFavorite ? "heart.fill" : "heart")
-                }
-                ShareLink(item: echo.translation.isEmpty ? echo.story : "\(echo.story)\n\n\(echo.translation)") {
-                    Label("Share", systemImage: "square.and.arrow.up")
-                }
-                Spacer()
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .buttonStyle(.borderless)
             }
-            .labelStyle(.iconOnly)
-            .font(.title3)
-            .buttonStyle(.borderless)
         }
         .padding(.vertical, 6)
         .onDisappear { if speaker.isSpeaking(echo.id) { speaker.stop() } }
