@@ -54,6 +54,20 @@ Paste into App Review Information → Notes:
 
 No demo account is needed.
 
+## Screenshots
+
+`docs/appstore/6.3/` (1206×2622, the iPhone slot) and `docs/appstore/ipad/` (2064×2752, the
+13" iPad slot): Today, a word page, Wordbook and Echo, each under one headline, English only.
+
+1. Quit Echoknot in the simulator, then fill it with example words:
+   `python3 scripts/storeshot-seed.py "$(xcrun simctl get_app_container <device>
+   com.tangspark.echoknot.ios data)/Library/Application Support/echoknot/library.sqlite"`.
+   It replaces the simulator's library, so back it up first.
+2. `xcrun simctl status_bar <device> override --time 9:41 --batteryLevel 100 …`, light mode.
+3. Capture each screen with `xcrun simctl io <device> screenshot`, on an iPhone 18 Pro and an
+   iPad Pro 11-inch.
+4. `swift scripts/storeshot.swift <capture> <out> "<headline>" 1206 2622` (iPad: `2064 2752`).
+
 ## Release checklist
 
 1. `scripts/check.sh` passes (iOS tests, server tests).

@@ -209,6 +209,38 @@
         }
       }
     },
+    "Add grammar and more": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补充语法和更多"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補充語法和更多"
+          }
+        }
+      }
+    },
+    "Add word": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加词结"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增詞結"
+          }
+        }
+      }
+    },
     "Added ^[%lld knot](inflect: true) and ^[%lld story](inflect: true).": {
       "localizations": {
         "zh-Hans": {
@@ -1361,6 +1393,22 @@
         }
       }
     },
+    "Look up or add a word in %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用%@查找或添加词结"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用%@查找或新增詞結"
+          }
+        }
+      }
+    },
     "Manage subscription": {
       "localizations": {
         "zh-Hans": {
@@ -1613,6 +1661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉"
+          }
+        }
+      }
+    },
+    "Open word": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开词结"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開詞結"
           }
         }
       }
@@ -2397,6 +2461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已是最新，%@"
+          }
+        }
+      }
+    },
+    "Usage": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用法"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用法"
           }
         }
       }

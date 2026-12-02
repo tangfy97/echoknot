@@ -1,5 +1,12 @@
 # Changelog
 
+## Next build
+
+- Chinese translations for "Add grammar and more", "Usage", and the word field's VoiceOver labels,
+  which 2.0 (18) shows in English.
+- App Store screenshots from the current design (`scripts/storeshot.swift`,
+  `scripts/storeshot-seed.py`, docs/APP_STORE.md).
+
 ## 2.0 (18)
 
 A rebuilt app.
