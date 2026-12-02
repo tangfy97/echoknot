@@ -64,6 +64,8 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDisplayName: Echoknot
         LSApplicationCategoryType: public.app-category.education
+        # Only standard HTTPS/TLS and on-device encryption: exempt, like MaskCopy and ReceiptPack.
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: LaunchBackground
         PREMIUM_SUBSCRIPTION_PRODUCT_ID: "$(PREMIUM_SUBSCRIPTION_PRODUCT_ID)"
