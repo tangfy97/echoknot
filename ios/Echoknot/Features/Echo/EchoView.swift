@@ -102,10 +102,13 @@ struct EchoView: View {
                     .secondaryAction()
                     .buttonBorderShape(.capsule)
                 }
+                // The other words close the gap a removed one leaves.
+                .animation(FlowMotion.change, value: chosenIDs)
                 .padding(.vertical, 6)
                 .listRowBackground(Color.card)
             } header: {
                 GroupTitle("\(chosen.count) of \(Self.maximumWords) words")
+                    .contentTransition(.numericText(value: Double(chosen.count)))
             } footer: {
                 if chosen.count < Self.minimumWords {
                     Text("Choose at least 3.")
@@ -115,6 +118,7 @@ struct EchoView: View {
             if let latest {
                 Section(titled: "Latest story") {
                     StoryCard(echo: latest)
+                        .id(latest.id)
                         .listRowBackground(Color.card)
                 }
             }
@@ -139,6 +143,8 @@ struct EchoView: View {
             }
         }
         .paperBackground()
+        // A new story takes the latest card; the one it replaces moves down into Earlier stories.
+        .animation(FlowMotion.change, value: library.echoes.map(\.id))
         .floatingBar {
             VStack(spacing: 0) {
                 ActionBar {
@@ -148,16 +154,21 @@ struct EchoView: View {
                                 ProgressView().tint(Color.onAccent)
                                 Text("Writing…")
                             }
+                            .transition(.opacity)
                         } else {
                             Label("Write a story", systemImage: "sparkles")
+                                .transition(.opacity)
                         }
                     }
                     .disabled(isWriting || chosen.count < Self.minimumWords)
+                    .animation(FlowMotion.change, value: isWriting)
                 }
                 if ai.isAllowed, ai.storiesLeft <= 3 {
                     HStack(spacing: 6) {
                         Text("^[\(ai.storiesLeft) story](inflect: true) left today")
                             .foregroundStyle(Color.muted)
+                            .contentTransition(.numericText(value: Double(ai.storiesLeft)))
+                            .animation(FlowMotion.change, value: ai.storiesLeft)
                         if !account.hasPremium {
                             Button("Get more") { showPaywall(.moreStories) }
                                 .fontWeight(.semibold)
@@ -217,7 +228,7 @@ private struct WordChip: View {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
                     .frame(minWidth: 24, minHeight: 24)
-                    .contentShape(.rect)
+                    .tapTarget()
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Remove \(word)")
@@ -227,6 +238,7 @@ private struct WordChip: View {
         .frame(minHeight: 36)
         .background(Color.highlight, in: .capsule)
         .foregroundStyle(Color.highlightInk)
+        .transition(.settle.combined(with: .scale(scale: 0.96)))
     }
 }
 
@@ -260,7 +272,7 @@ struct StoryCard: View {
                 }
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.muted)
-                .tint(Color.muted)
+                .disclosureGroupStyle(QuietDisclosureStyle())
             }
 
             HStack(spacing: 20) {
@@ -288,9 +300,11 @@ struct StoryCard: View {
                             speaker.speak(echo.story, language: echo.language, id: echo.id)
                         } label: {
                             Label(speaker.isSlow ? "Normal speed" : "Slow", systemImage: speaker.isSlow ? "hare" : "tortoise")
+                                .tapTarget()
                         }
                         Button { speaker.stop() } label: {
                             Label("Stop", systemImage: "stop.circle")
+                                .tapTarget()
                         }
                     }
                     Spacer(minLength: 0)
@@ -298,9 +312,11 @@ struct StoryCard: View {
                         library.setFavorite(!echo.isFavorite, echoID: echo.id)
                     } label: {
                         Label(echo.isFavorite ? "Unfavorite" : "Favorite", systemImage: echo.isFavorite ? "heart.fill" : "heart")
+                            .tapTarget()
                     }
                     ShareLink(item: echo.translation.isEmpty ? echo.story : "\(echo.story)\n\n\(echo.translation)") {
                         Label("Share", systemImage: "square.and.arrow.up")
+                            .tapTarget()
                     }
                 }
                 .labelStyle(.iconOnly)

@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1 (21)
+
+- Things move where they go instead of jumping. A word you add travels from the field into
+  today's words. A knot opens out of its chip or card on Today and closes back into it (iOS 18
+  and later). AI's meaning and new sections settle into a knot's page; Wordbook rows move when
+  sorted or filtered; a new story takes the latest card while the old one moves down; word
+  chips in Echo close the gap a removed one leaves. Counters roll. Reduce Motion cross-fades.
+- Similar words already in your wordbook are chips that open them; the rest are plain words.
+- Small controls have 44-point tap areas: removing a word in Echo, the story's favourite, share,
+  speed and stop, and the add button on Today.
+- VoiceOver reads a Premium-locked "Add grammar and more" as Premium, and the lock grows with
+  the text size.
+- The keyboard stays down after opening a knot from Today.
+- The story's Translation arrow matches its label and turns as it opens.
+
 ## 2.1 (20)
 
 - A clearer Premium. The paywall plays a story preview with each word marked as it's read, puts

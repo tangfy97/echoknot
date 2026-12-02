@@ -7,6 +7,14 @@ struct TodayView: View {
     @Environment(AIModel.self) private var ai
     @State private var path: [String] = []
     @State private var query = ""
+    /// Carries a saved word from the field to its chip.
+    @Namespace private var capture
+    /// The chip or card the open knot page zoomed out of, so Back shrinks it into the same place.
+    @Namespace private var zoom
+    @State private var zoomedID: String?
+    /// Owned here so opening a knot can put the keyboard away; it would come back with Today.
+    @FocusState private var entryFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var streak: Int { Streak.days(for: library.knots) }
 
@@ -32,15 +40,17 @@ struct TodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     TodayHeader(language: library.preferences.learningLanguage, streak: streak)
-                    WordEntryField(word: $query, open: { path.append($0) })
+                    WordEntryField(word: $query, focused: $entryFocused, open: { open($0, zoom: false) }, capture: reduceMotion ? nil : capture)
                     // While a word is being typed, its matches are the whole page.
                     if query.isEmpty {
                         if !savedToday.isEmpty {
                             FlowLayout(spacing: 8) {
                                 ForEach(savedToday) { knot in
-                                    NavigationLink(value: knot.id) {
+                                    Button { open(knot.id, zoom: true) } label: {
                                         TodayWordChip(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id))
+                                            .zoomSource(id: knot.id, in: zoom)
                                     }
+                                    .modifier(CaptureLanding(id: knot.id, namespace: reduceMotion ? nil : capture))
                                     .buttonStyle(.plain)
                                 }
                             }
@@ -49,7 +59,7 @@ struct TodayView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 GroupTitle("Knot of the day")
                                     .padding(.leading, Metrics.margin)
-                                NavigationLink(value: knot.id) {
+                                Button { open(knot.id, zoom: true) } label: {
                                     KnotCard(knot: knot)
                                         .padding(Metrics.margin)
                                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,12 +67,15 @@ struct TodayView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .contentGroup()
+                                .zoomSource(id: knot.id, in: zoom, cornerRadius: Metrics.groupRadius)
                             }
                         }
                     }
                 }
-                .animation(FlowMotion.change, value: library.knots.map(\.id))
+                .animation(FlowMotion.travel, value: library.knots.map(\.id))
                 .animation(FlowMotion.change, value: query.isEmpty)
+                // A chip narrows as its spinner leaves; the chips after it close up with it.
+                .animation(FlowMotion.change, value: ai.fillingKnotIDs)
                 .padding(.horizontal, Metrics.margin)
                 .padding(.top, 8)
                 .padding(.bottom, 32)
@@ -75,7 +88,55 @@ struct TodayView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
                 KnotDetailView(knotID: id)
+                    .zoomTransition(id: id, in: zoom, isEnabled: zoomedID == id)
             }
+        }
+    }
+
+    /// Opens a knot's page: zoomed out of its chip or card when one was tapped, pushed otherwise.
+    private func open(_ id: String, zoom: Bool) {
+        zoomedID = zoom ? id : nil
+        entryFocused = false
+        path.append(id)
+    }
+}
+
+private extension View {
+    /// Marks the view a knot page zooms out of (iOS 18 and later).
+    @ViewBuilder
+    func zoomSource(id: String, in namespace: Namespace.ID, cornerRadius: CGFloat? = nil) -> some View {
+        if #available(iOS 18.0, *), let cornerRadius {
+            matchedTransitionSource(id: id, in: namespace) {
+                $0.clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)).background(Color.card)
+            }
+        } else if #available(iOS 18.0, *) {
+            matchedTransitionSource(id: id, in: namespace)
+        } else {
+            self
+        }
+    }
+
+    /// Zooms the page out of its source instead of pushing it (iOS 18 and later).
+    @ViewBuilder
+    func zoomTransition(id: String, in namespace: Namespace.ID, isEnabled: Bool) -> some View {
+        if #available(iOS 18.0, *), isEnabled {
+            navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else {
+            self
+        }
+    }
+}
+
+/// Where a saved word lands: its chip starts at the word in the field and moves down into place.
+private struct CaptureLanding: ViewModifier {
+    let id: String
+    let namespace: Namespace.ID?
+
+    func body(content: Content) -> some View {
+        if let namespace {
+            content.matchedGeometryEffect(id: id, in: namespace, properties: .position)
+        } else {
+            content
         }
     }
 }
@@ -132,6 +193,7 @@ private struct TodayHeader: View {
                     Image(systemName: "flame.fill")
                     Text(streak, format: .number)
                         .monospacedDigit()
+                        .contentTransition(.numericText(value: Double(streak)))
                 }
                 .font(.headline)
                 .foregroundStyle(Color.clay)
@@ -159,6 +221,7 @@ private struct TodayWordChip: View {
             if isFilling {
                 ProgressView()
                     .controlSize(.mini)
+                    .transition(.opacity)
             }
         }
         .padding(.horizontal, 14)
@@ -216,13 +279,17 @@ struct KnotCard: View {
 /// AI fills a new word's meaning a moment later. Focus stays for the next word.
 struct WordEntryField: View {
     @Binding var word: String
+    var focused: FocusState<Bool>.Binding
     let open: (String) -> Void
+    /// Where the saved word's chip lands; nil skips the move.
+    var capture: Namespace.ID? = nil
 
     @Environment(LibraryStore.self) private var library
     @Environment(AIModel.self) private var ai
     @State private var language: LearningLanguage?
     @State private var saves = 0
-    @FocusState private var focused: Bool
+    /// The id the word being typed will have once saved, so its chip can start where the word is.
+    @State private var draftID = UUID().uuidString
     @Environment(\.dynamicTypeSize) private var textSize
 
     private var captureLanguage: LearningLanguage { language ?? library.preferences.learningLanguage }
@@ -275,7 +342,7 @@ struct WordEntryField: View {
                 .transition(.opacity)
             }
         }
-        .animation(FlowMotion.change, value: matches.map(\.id))
+        .animation(FlowMotion.keystroke, value: matches.map(\.id))
         .sensoryFeedback(.success, trigger: saves)
     }
 
@@ -291,9 +358,20 @@ struct WordEntryField: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(existing == nil ? .done : .go)
-                .focused($focused)
+                .focused(focused)
                 .onSubmit(submit)
                 .accessibilityLabel(Text("Look up or add a word in \(captureLanguage.displayName)"))
+                .overlay(alignment: .leading) {
+                    // An invisible copy of the typed word marks where its chip sets off from.
+                    if let capture, !trimmed.isEmpty {
+                        Text(verbatim: trimmed)
+                            .font(.system(.title3, design: .serif).weight(.semibold))
+                            .fixedSize()
+                            .hidden()
+                            .matchedGeometryEffect(id: draftID, in: capture, properties: .position)
+                            .accessibilityHidden(true)
+                    }
+                }
 
             if !textSize.isAccessibilitySize {
                 languageMenu
@@ -302,7 +380,8 @@ struct WordEntryField: View {
             Button(action: submit) {
                 Image(systemName: existing == nil ? "arrow.up" : "arrow.forward")
                     .font(.body.weight(.bold))
-                    .frame(width: 24, height: 24)
+                    // With the button's own inset, a 44-point circle.
+                    .frame(width: 30, height: 30)
                     .contentTransition(.symbolEffect(.replace))
             }
             .primaryAction()
@@ -311,13 +390,13 @@ struct WordEntryField: View {
             .accessibilityLabel(existing == nil ? Text("Add word") : Text("Open word"))
         }
         .padding(.leading, 18)
-        .padding(.trailing, 8)
-        .padding(.vertical, 10)
+        .padding(.trailing, 7)
+        .padding(.vertical, 7)
         .background(Color.card, in: Capsule())
-        .overlay(Capsule().strokeBorder(focused ? Color.clay : Color.fieldBorder.opacity(0.6), lineWidth: focused ? 1.5 : 1))
+        .overlay(Capsule().strokeBorder(focused.wrappedValue ? Color.clay : Color.fieldBorder.opacity(0.6), lineWidth: focused.wrappedValue ? 1.5 : 1))
         .shadow(color: Color.ink.opacity(0.08), radius: 16, y: 6)
         .contentShape(Capsule())
-        .onTapGesture { focused = true }
+        .onTapGesture { focused.wrappedValue = true }
     }
 
     private var languageMenu: some View {
@@ -344,14 +423,14 @@ struct WordEntryField: View {
         guard !trimmed.isEmpty else { return }
         if let existing {
             word = ""
-            focused = false
             open(existing.id)
             return
         }
-        let knot = library.addKnot(Knot(word: trimmed, language: captureLanguage))
+        let knot = library.addKnot(Knot(id: draftID, word: trimmed, language: captureLanguage))
         ai.fillAfterCapture(knotID: knot.id)
         word = ""
+        draftID = UUID().uuidString
         saves += 1
-        focused = true
+        focused.wrappedValue = true
     }
 }

@@ -93,6 +93,12 @@ crossing and under at the other. Change the script, not the PNGs;
 The system owns press feedback and navigation. Springs use `bounce: 0`. Nothing loops, nothing
 waits to enter. Reduce Motion falls back to cross-fades.
 
+What the learner acts on moves to where it goes instead of disappearing and reappearing: a
+captured word travels into today's words, a knot zooms out of its chip or card (iOS 18), new
+content settles in and the rest moves aside. `FlowMotion` in Theme.swift holds the three
+timings: `change` for inserts and removals, `travel` for a move, `keystroke` (a quick fade, no
+movement) for anything that follows typing.
+
 ## Accessibility sizes
 
 Controls drop decoration (symbols, dividers) before they would clip; side-by-side groups stack

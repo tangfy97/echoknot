@@ -154,6 +154,11 @@ struct WordbookView: View {
             }
             .listStyle(.plain)
             .paperBackground()
+            // Rows move to their new places when the order or filter changes; typing only fades.
+            .animation(FlowMotion.change, value: sort)
+            .animation(FlowMotion.change, value: language)
+            .animation(FlowMotion.change, value: partOfSpeech)
+            .animation(FlowMotion.keystroke, value: query)
             .searchable(text: $query, prompt: Text("Word, meaning or tag"))
             .overlay {
                 if filtered.isEmpty {
@@ -217,6 +222,9 @@ private struct IndexRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+        // AI's meaning fades in where "Filling in…" was.
+        .animation(FlowMotion.change, value: knot.needsMeaning)
+        .animation(FlowMotion.change, value: isFilling)
     }
 
     private var word: some View {
@@ -235,10 +243,12 @@ private struct IndexRow: View {
             }
             .font(.subheadline)
             .foregroundStyle(Color.muted)
+            .transition(.opacity)
         } else {
             Text(knot.translation)
                 .font(.subheadline)
                 .foregroundStyle(Color.muted)
+                .transition(.opacity)
         }
     }
 }

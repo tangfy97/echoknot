@@ -145,19 +145,15 @@ extension View {
         modifier(FloatingBar(bar: content()))
     }
 
-    /// A small lock on a Premium control the learner doesn't have yet.
+    /// Widens a small control's tap area to 44 points without moving anything around it.
+    func tapTarget(_ glyph: CGFloat = 24) -> some View {
+        contentShape(Rectangle().inset(by: -max(0, (44 - glyph) / 2)))
+    }
+
+    /// A small lock on a Premium control the learner doesn't have yet. VoiceOver reads it as the
+    /// control's value, and it grows with the text size.
     func premiumLock(_ locked: Bool) -> some View {
-        overlay(alignment: .topTrailing) {
-            if locked {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(Color.onAccent)
-                    .frame(width: 16, height: 16)
-                    .background(Color.clay, in: .circle)
-                    .offset(x: 6, y: -6)
-                    .accessibilityHidden(true)
-            }
-        }
+        modifier(PremiumLock(locked: locked))
     }
 
     /// A card for content: knots, examples, stories.
@@ -258,5 +254,72 @@ enum FlowMotion {
     /// Inserting and removing content: a short ease, or a fade under Reduce Motion.
     static var change: Animation {
         UIAccessibility.isReduceMotionEnabled ? .linear(duration: 0.12) : .smooth(duration: 0.3)
+    }
+
+    /// Something the learner acted on moving to where it now lives: a saved word into today's words.
+    static var travel: Animation {
+        UIAccessibility.isReduceMotionEnabled ? .linear(duration: 0.12) : .smooth(duration: 0.4)
+    }
+
+    /// Changes that follow every keystroke: a quick fade, never a move.
+    static let keystroke: Animation = .easeOut(duration: 0.15)
+}
+
+extension AnyTransition {
+    /// New content settling into place: up a few points as it fades in. A fade under Reduce Motion.
+    static var settle: AnyTransition {
+        UIAccessibility.isReduceMotionEnabled
+            ? .opacity
+            : .asymmetric(insertion: .opacity.combined(with: .offset(y: 8)), removal: .opacity)
+    }
+}
+
+private struct PremiumLock: ViewModifier {
+    let locked: Bool
+    @ScaledMetric(relativeTo: .caption2) private var badge: CGFloat = 16
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .topTrailing) {
+                if locked {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: badge * 0.56, weight: .bold))
+                        .foregroundStyle(Color.onAccent)
+                        .frame(width: badge, height: badge)
+                        .background(Color.clay, in: .circle)
+                        .offset(x: badge * 0.375, y: -badge * 0.375)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityValue(locked ? Text("Premium") : Text(verbatim: ""))
+    }
+}
+
+/// A disclosure whose chevron takes the label's color, so a muted label isn't led by an ink arrow.
+/// The chevron turns down as the content opens.
+struct QuietDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(FlowMotion.change) { configuration.isExpanded.toggle() }
+            } label: {
+                HStack(spacing: 8) {
+                    configuration.label
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(configuration.isExpanded ? Text("Expanded") : Text("Collapsed"))
+            if configuration.isExpanded {
+                configuration.content
+                    .transition(.settle)
+            }
+        }
     }
 }

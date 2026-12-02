@@ -79,15 +79,18 @@ struct KnotDetailView: View {
                     .controlSize(.large)
                     .disabled(isFilling)
                     .premiumLock(!account.hasPremium && ai.fullEntriesLeft == 0)
+                    .transition(.opacity)
 
                     // Free learners see how many full entries today still has.
                     if !account.hasPremium, let left = ai.fullEntriesLeft {
                         Text("\(left) of \(AILimits.freeFullEntries) left today")
+                            .contentTransition(.numericText(value: Double(left)))
                             .font(.footnote)
                             .foregroundStyle(Color.muted)
                             .monospacedDigit()
                             .frame(maxWidth: .infinity)
                             .padding(.top, -16)
+                            .transition(.opacity)
                     }
                 }
 
@@ -140,17 +143,27 @@ struct KnotDetailView: View {
                         GroupTitle("Similar words")
                             .padding(.leading, Metrics.margin)
                         FlowLayout(spacing: 8) {
+                            // A word already in the wordbook is a chip that opens it; the rest are plain words.
                             ForEach(similar, id: \.self) { word in
-                                Text(word)
+                                let saved = savedKnot(word, language: knot.language)
+                                let text = Text(word)
                                     .font(.system(.body, design: .serif))
                                     .foregroundStyle(Color.ink)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 8)
-                                    .background(Color.card, in: Capsule())
+                                if let saved {
+                                    NavigationLink(value: saved.id) {
+                                        text.background(Color.card, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
                                     .fixedSize()
+                                } else {
+                                    text.fixedSize()
+                                }
                             }
                         }
                     }
+                    .transition(.settle)
                 }
 
                 if let etymology = knot.details?.etymology {
@@ -188,6 +201,10 @@ struct KnotDetailView: View {
             .padding(.bottom, 32)
             .frame(maxWidth: Metrics.readableWidth)
             .frame(maxWidth: .infinity)
+            // When AI's entry lands, new sections settle in and the ones below move down, not jump.
+            .animation(FlowMotion.change, value: knot.updatedAt)
+            .animation(FlowMotion.change, value: isFilling)
+            .animation(FlowMotion.change, value: ai.fullEntriesLeft)
         }
         .background(Color.paper.ignoresSafeArea())
         .toolbar {
@@ -251,6 +268,7 @@ struct KnotDetailView: View {
             if knot.needsMeaning {
                 if isFilling {
                     ProgressView()
+                        .transition(.opacity)
                 } else {
                     Button {
                         fill(knot, detail: .basic, overwrite: false)
@@ -259,12 +277,14 @@ struct KnotDetailView: View {
                     }
                     .secondaryAction()
                     .buttonBorderShape(.capsule)
+                    .transition(.opacity)
                 }
             } else {
                 Text(knot.translation)
                     .font(.title2)
                     .foregroundStyle(Color.ink)
                     .textSelection(.enabled)
+                    .transition(.settle)
             }
             HStack(spacing: 8) {
                 if let partOfSpeech = knot.partOfSpeech {
@@ -290,6 +310,7 @@ struct KnotDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentGroup()
         }
+        .transition(.settle)
     }
 
     /// Similar words, minus the word itself and forms the grammar already shows.
@@ -304,6 +325,13 @@ struct KnotDetailView: View {
             grammar.paradigm.forEach { shown.insert($0.value.lowercased()) }
         }
         return synonyms.filter { !shown.contains($0.lowercased()) }
+    }
+
+    /// The knot a similar word already is, in the same language.
+    private func savedKnot(_ word: String, language: LearningLanguage) -> Knot? {
+        library.knots.first {
+            $0.language == language && $0.word.compare(word, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
     }
 
     private func fill(_ knot: Knot, detail: AIDetail, overwrite: Bool) {
