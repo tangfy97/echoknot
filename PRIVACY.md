@@ -24,7 +24,8 @@ To keep daily AI limits fair, every installation signs in to Firebase Authentica
 This gives the device a random ID with no name or email attached. The server keeps a count of AI
 requests per ID and per day. To check that requests come from the real app, the app uses Apple's
 App Attest through Firebase App Check. If you have Premium, the app sends its App Store
-subscription receipt so the server can apply Premium limits.
+subscription receipt (and, during a billing grace period, the subscription's renewal status) so the
+server can apply Premium limits.
 
 ## Premium backup
 
@@ -37,6 +38,10 @@ email if Apple shares them. Backup runs only while you're signed in with Premium
 Settings → Backup → Delete account removes your cloud backup and your account, and revokes Echoknot's
 Sign in with Apple access. Knots on your iPhone stay until you delete them. Settings → Your data →
 Delete all knots and stories removes them from your iPhone, and from your backup if you're signed in.
+
+## Listening
+
+Words, examples and stories are read aloud by your iPhone's own voices. Nothing is sent for this.
 
 ## What Echoknot doesn't do
 

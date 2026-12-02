@@ -8,6 +8,8 @@ import Observation
 final class AccountModel {
     private(set) var session: AppAccountSession = .signedOut
     private(set) var premium: PremiumAccessState = .checking
+    /// Whether this Apple Account can still start the free trial.
+    private(set) var isEligibleForTrial = true
     private(set) var isWorking = false
     /// Set when an account action fails; the UI shows it and clears it.
     var errorMessage: String?
@@ -31,8 +33,14 @@ final class AccountModel {
 
     var hasPremium: Bool { premium.hasPremiumAccess }
     var isSignedIn: Bool { session.isSignedIn }
-    var canSubscribe: Bool { premiumService.productID != nil }
-    var productID: String? { premiumService.productID }
+
+    /// The one place that decides whether a Premium feature is open.
+    func allows(_ feature: PremiumFeature) -> Bool { hasPremium }
+
+    /// Re-reads the subscription, e.g. right after a purchase, so the screen changes at once.
+    func refreshPremium() async {
+        await premiumService.refresh()
+    }
 
     /// The account to back up to: an Apple account with Premium.
     var syncUserID: String? {
@@ -58,6 +66,7 @@ final class AccountModel {
             guard let self else { return }
             let tierChanged = state.hasPremiumAccess != self.premium.hasPremiumAccess
             self.premium = state
+            self.isEligibleForTrial = self.premiumService.isEligibleForTrial
             if tierChanged { self.ai.refreshQuota() }
             self.syncChanged()
         }
@@ -130,6 +139,7 @@ final class AccountModel {
         defer { isWorking = false }
         do {
             premium = try await premiumService.restorePurchases()
+            isEligibleForTrial = premiumService.isEligibleForTrial
         } catch {
             report(error)
         }

@@ -6,12 +6,15 @@ struct KnotDetailView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AIModel.self) private var ai
     @Environment(\.requestAIConsent) private var requestAIConsent
+    @Environment(\.showPaywall) private var showPaywall
+    @Environment(AccountModel.self) private var account
     @Environment(\.dismiss) private var dismiss
 
     @State private var isEditing = false
     @State private var confirmDelete = false
     @State private var confirmRefill = false
     @State private var errorMessage: String?
+    @State private var showFullLimit = false
 
     var body: some View {
         Group {
@@ -38,10 +41,14 @@ struct KnotDetailView: View {
                 if let example = knot.example {
                     section("Example") {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(Highlight.attributed(example, terms: [knot.word]))
-                                .font(.system(.title3, design: .serif))
-                                .foregroundStyle(Color.ink)
-                                .lineSpacing(3)
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(Highlight.attributed(example, terms: [knot.word]))
+                                    .font(.system(.title3, design: .serif))
+                                    .foregroundStyle(Color.ink)
+                                    .lineSpacing(3)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                SpeakButton(text: example, language: knot.language, id: "example:\(knot.id)")
+                            }
                             if let translation = knot.exampleTranslation {
                                 Text(translation)
                                     .font(.subheadline)
@@ -71,6 +78,7 @@ struct KnotDetailView: View {
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
                     .disabled(isFilling)
+                    .premiumLock(!account.hasPremium && ai.fullEntriesLeft == 0)
                 }
 
                 if !forms.isEmpty {
@@ -211,15 +219,25 @@ struct KnotDetailView: View {
         } message: {
             Text(errorMessage ?? "")
         }
+        .alert("No full entries left today", isPresented: $showFullLimit) {
+            Button("Echoknot Premium") { showPaywall(.fullEntries) }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("You can add grammar and more to ^[\(AILimits.freeFullEntries) word](inflect: true) a day. More tomorrow.")
+        }
     }
 
     /// The word as the page's title, on paper: the word, its meaning, and what kind of word it is.
     private func header(_ knot: Knot, isFilling: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(knot.displayWord)
-                .font(.knotTitle)
-                .foregroundStyle(Color.ink)
-                .textSelection(.enabled)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(knot.displayWord)
+                    .font(.knotTitle)
+                    .foregroundStyle(Color.ink)
+                    .textSelection(.enabled)
+                SpeakButton(text: knot.displayWord, language: knot.language, id: "word:\(knot.id)")
+                    .font(.title2)
+            }
             if knot.needsMeaning {
                 if isFilling {
                     ProgressView()
@@ -283,11 +301,19 @@ struct KnotDetailView: View {
             requestAIConsent()
             return
         }
+        if detail == .full, !account.hasPremium, ai.fullEntriesLeft == 0 {
+            showFullLimit = true
+            return
+        }
         Task {
             do {
                 try await ai.fill(knotID: knot.id, detail: detail, overwrite: overwrite)
             } catch {
-                errorMessage = error.userMessage
+                if detail == .full, !account.hasPremium, case .quotaExceeded = error as? AIRequestError {
+                    showFullLimit = true
+                } else {
+                    errorMessage = error.userMessage
+                }
             }
         }
     }

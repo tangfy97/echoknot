@@ -19,11 +19,12 @@ final class ViewSmokeTests: XCTestCase {
     }
 
     private final class NoPremium: PremiumEntitlementServing {
-        var currentState: PremiumAccessState = .freeTier(nil)
-        var productID: String? { "com.tangspark.echoknot.premium.monthly" }
+        var currentState: PremiumAccessState = .freeTier
+        var isEligibleForTrial: Bool { true }
         func startObserving(_ onChange: @escaping @MainActor (PremiumAccessState) -> Void) {}
         func restorePurchases() async throws -> PremiumAccessState { currentState }
-        func currentEntitlementJWS() async -> String? { nil }
+        func refresh() async {}
+        func currentProof() async -> PremiumProof? { nil }
     }
 
     private func environment(seed: Bool = true) -> AppEnvironment {
@@ -91,6 +92,13 @@ final class ViewSmokeTests: XCTestCase {
     }
 
     func testSettings() { render(SettingsView(), environment: environment()) }
+    func testPaywall() {
+        for feature in [nil] + PremiumFeature.allCases.map(Optional.some) {
+            render(PaywallView(feature: feature), environment: environment())
+        }
+        render(PaywallView(feature: .listen), environment: environment(seed: false))
+    }
+    func testPremiumWelcome() { render(PremiumWelcomeView {}, environment: environment()) }
     func testOnboarding() { render(OnboardingView { _ in }, environment: environment(seed: false)) }
     func testConsent() { render(NavigationStack { AIConsentView {} }, environment: environment(seed: false)) }
 }

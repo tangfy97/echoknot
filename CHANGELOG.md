@@ -1,6 +1,18 @@
 # Changelog
 
-## Next build
+## 2.1 (19)
+
+- Echoknot Premium, yearly or monthly, through the App Store. The yearly plan starts with a free
+  week. The paywall shows what Premium opens: listening, full word entries, backup.
+- Listen: tap the speaker by a word or its example to hear it (free). Premium reads whole stories
+  aloud, marking each word as it's read, at normal or slow speed. Voices are the iPhone's own.
+- Full entries (grammar, phrases, origin) have their own daily limit: 5 free, 200 with Premium.
+  Quick fills stay at 30 a day.
+- Running out of stories or full entries offers Premium. After buying, one step turns on backup.
+- Premium counts during Apple's billing grace period, on the device and on the server.
+- Fixed: 2.0 builds without a local product id showed no Premium at all; the ids are now in code.
+
+## 2.0 (18) follow-ups
 
 - Chinese translations for "Add grammar and more", "Usage", and the word field's VoiceOver labels,
   which 2.0 (18) shows in English.

@@ -9,6 +9,8 @@ struct EchoView: View {
     @Environment(AIModel.self) private var ai
     @Environment(\.openCapture) private var openCapture
     @Environment(\.requestAIConsent) private var requestAIConsent
+    @Environment(AccountModel.self) private var account
+    @Environment(\.showPaywall) private var showPaywall
 
     @State private var chosenIDs: [String] = []
     @State private var showPicker = false
@@ -63,6 +65,9 @@ struct EchoView: View {
                 WordPickerView(selection: $chosenIDs, maximum: Self.maximumWords)
             }
             .alert("No stories left today", isPresented: $showLimitAlert) {
+                if !account.hasPremium {
+                    Button("Echoknot Premium") { showPaywall(.moreStories) }
+                }
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("You can write ^[\(ai.storyLimit) story](inflect: true) a day. More tomorrow.")
@@ -223,11 +228,15 @@ struct StoryCard: View {
     let echo: Echo
 
     @Environment(LibraryStore.self) private var library
+    @Environment(AccountModel.self) private var account
+    @Environment(\.showPaywall) private var showPaywall
     @State private var showTranslation = false
+    private var speaker: Speaker { .shared }
 
     var body: some View {
+        let isPlaying = speaker.isSpeaking(echo.id)
         VStack(alignment: .leading, spacing: 12) {
-            Text(Highlight.attributed(echo.story, terms: echo.words))
+            Text(Highlight.attributed(echo.story, terms: echo.words, spoken: isPlaying ? speaker.spokenRange : nil))
                 .font(.story)
                 .foregroundStyle(Color.ink)
                 .lineSpacing(5)
@@ -248,6 +257,24 @@ struct StoryCard: View {
             }
 
             HStack(spacing: 20) {
+                Button(action: listen) {
+                    Label(
+                        isPlaying && !speaker.isPaused ? "Pause" : "Listen",
+                        systemImage: isPlaying && !speaker.isPaused ? "pause.circle.fill" : "play.circle"
+                    )
+                }
+                .premiumLock(!account.allows(.listen))
+                if isPlaying {
+                    Button {
+                        speaker.isSlow.toggle()
+                        speaker.speak(echo.story, language: echo.language, id: echo.id)
+                    } label: {
+                        Label(speaker.isSlow ? "Normal speed" : "Slow", systemImage: speaker.isSlow ? "hare" : "tortoise")
+                    }
+                    Button { speaker.stop() } label: {
+                        Label("Stop", systemImage: "stop.circle")
+                    }
+                }
                 Button {
                     library.setFavorite(!echo.isFavorite, echoID: echo.id)
                 } label: {
@@ -263,6 +290,15 @@ struct StoryCard: View {
             .buttonStyle(.borderless)
         }
         .padding(.vertical, 6)
+        .onDisappear { if speaker.isSpeaking(echo.id) { speaker.stop() } }
+    }
+
+    private func listen() {
+        guard account.allows(.listen) else {
+            showPaywall(.listen)
+            return
+        }
+        speaker.toggle(echo.story, language: echo.language, id: echo.id)
     }
 }
 

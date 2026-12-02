@@ -19,9 +19,17 @@ Open problems, with what would close them. Remove an entry in the change that fi
 
 - Premium purchase and restore against the real App Store, and Premium backup with a real Apple
   account (the simulator walkthrough used the debug anonymous-sync switch).
+- 2.1: the yearly trial, Family Sharing and billing grace period in the sandbox; the server's
+  grace-period check with a real renewal-info JWS (unit tests use decoded fixtures).
+- 2.1: story listening with each language's voice on a device (VoiceOver alongside, interruptions
+  by calls).
 - On a physical iPhone: App Attest tokens, VoiceOver, frame pacing.
 
 ## Product
+
+- **App Privacy may need "Purchases".** Since 2.0 the app sends its subscription transaction to
+  the server for Premium limits; the App Store privacy answers and `PrivacyInfo.xcprivacy` don't
+  list Purchase History. Owner to decide before submitting 2.1.
 
 - No spaced repetition: nothing brings a learner back to words due for review. Owner's decision.
 - 1.x edits to a word that 2.0 already has don't carry over from the 1.x backup (new words do).

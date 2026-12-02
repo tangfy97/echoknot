@@ -295,4 +295,6 @@ enum AILimits {
     static let premiumFills = 200
     static let freeStories = 10
     static let premiumStories = 30
+    static let freeFullEntries = 5
+    static let premiumFullEntries = 200
 }

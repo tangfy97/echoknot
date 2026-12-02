@@ -449,6 +449,22 @@
         }
       }
     },
+    "Back up your knots": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份你的词结"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份你的詞結"
+          }
+        }
+      }
+    },
     "Back up your knots and sync your devices": {
       "localizations": {
         "zh-Hans": {
@@ -493,22 +509,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "備份"
-          }
-        }
-      }
-    },
-    "Backup and more AI each day": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "备份，以及每天更多 AI 次数"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "備份，以及每天更多 AI 次數"
           }
         }
       }
@@ -1041,6 +1041,38 @@
         }
       }
     },
+    "Every word in full": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个词，完整呈现"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個詞，完整呈現"
+          }
+        }
+      }
+    },
+    "Everything in Premium, free": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium 全部功能，免费"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium 全部功能，免費"
+          }
+        }
+      }
+    },
     "Example": {
       "localizations": {
         "zh-Hans": {
@@ -1233,6 +1265,22 @@
         }
       }
     },
+    "In %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@后"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@後"
+          }
+        }
+      }
+    },
     "Interjection": {
       "localizations": {
         "zh-Hans": {
@@ -1313,6 +1361,22 @@
         }
       }
     },
+    "Later": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后再说"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以後再說"
+          }
+        }
+      }
+    },
     "Latest story": {
       "localizations": {
         "zh-Hans": {
@@ -1389,6 +1453,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "淺色"
+          }
+        }
+      }
+    },
+    "Listen": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "朗读"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "朗讀"
+          }
+        }
+      }
+    },
+    "Listen to your stories": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听你的故事"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聽你的故事"
           }
         }
       }
@@ -1505,6 +1601,22 @@
         }
       }
     },
+    "No full entries left today": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的完整词条次数已用完"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的完整詞條次數已用完"
+          }
+        }
+      }
+    },
     "No knots yet": {
       "localizations": {
         "zh-Hans": {
@@ -1565,6 +1677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天的故事次數已用完"
+          }
+        }
+      }
+    },
+    "Normal speed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常语速"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常語速"
           }
         }
       }
@@ -1777,6 +1905,22 @@
         }
       }
     },
+    "Pause": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停"
+          }
+        }
+      }
+    },
     "Phrase": {
       "localizations": {
         "zh-Hans": {
@@ -1969,6 +2113,22 @@
         }
       }
     },
+    "Safe on all your devices": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在你的所有设备上，安全保存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在你的所有裝置上，安全保存"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "zh-Hans": {
@@ -2145,6 +2305,22 @@
         }
       }
     },
+    "Slow": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "慢速"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "慢速"
+          }
+        }
+      }
+    },
     "Sort": {
       "localizations": {
         "zh-Hans": {
@@ -2173,6 +2349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "排序和篩選"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
           }
         }
       }
@@ -2429,6 +2621,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "翻譯"
+          }
+        }
+      }
+    },
+    "Try free": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费试用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免費試用"
           }
         }
       }
@@ -2705,6 +2913,22 @@
         }
       }
     },
+    "You can add grammar and more to ^[%lld word](inflect: true) a day. More tomorrow.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你每天可以为 %lld 个词补充语法等内容，明天再来吧。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你每天可以為 %lld 個詞補充語法等內容，明天再來吧。"
+          }
+        }
+      }
+    },
     "You can change this any time in Settings.": {
       "localizations": {
         "zh-Hans": {
@@ -2733,6 +2957,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你每天可以寫 %lld 篇故事，明天再來吧。"
+          }
+        }
+      }
+    },
+    "You're Premium": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已是 Premium"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已是 Premium"
           }
         }
       }
@@ -2817,6 +3057,22 @@
         }
       }
     },
+    "Your plan starts. Cancel any time before.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始计费。在此之前可随时取消。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始計費。在此之前可隨時取消。"
+          }
+        }
+      }
+    },
     "^[%lld AI fill](inflect: true) left today": {
       "localizations": {
         "zh-Hans": {
@@ -2865,6 +3121,22 @@
         }
       }
     },
+    "^[%lld story](inflect: true) a day": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天 %lld 篇故事"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天 %lld 篇故事"
+          }
+        }
+      }
+    },
     "^[%lld story](inflect: true) left today": {
       "localizations": {
         "zh-Hans": {
@@ -2877,6 +3149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天還剩 %lld 篇故事"
+          }
+        }
+      }
+    },
+    "^[%lld word](inflect: true) a day": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天 %lld 个词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天 %lld 個詞"
           }
         }
       }

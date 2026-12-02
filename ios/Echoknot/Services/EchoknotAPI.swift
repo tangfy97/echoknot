@@ -15,6 +15,8 @@ struct AIQuotaStatus: Codable, Equatable, Sendable {
     let tier: String
     let enrich: Bucket
     let echo: Bucket
+    /// Full entries (grammar, phrases, origin). Servers before 2.1 count them under `enrich`.
+    var full: Bucket? = nil
 }
 
 /// Everything the server knows about a word. `sampleUsage` doubles as the example sentence.
@@ -139,8 +141,9 @@ struct EchoknotAPIClient: Sendable {
     /// A Firebase ID token. `forceRefresh` is set on the retry after a 401.
     let idToken: @Sendable (_ forceRefresh: Bool) async throws -> String
     let appCheckToken: @Sendable () async -> String?
-    /// The StoreKit 2 signed transaction for an active Premium subscription, if any.
-    let entitlement: @Sendable () async -> String?
+    /// The signed StoreKit 2 transaction (and renewal info in a grace period) for an active
+    /// Premium subscription, if any.
+    let entitlement: @Sendable () async -> PremiumProof?
     let timeZone: @Sendable () -> String
 
     static let live = EchoknotAPIClient(
@@ -148,7 +151,7 @@ struct EchoknotAPIClient: Sendable {
         session: .shared,
         idToken: { forceRefresh in try await FirebaseAuthService.shared.idToken(forceRefresh: forceRefresh) },
         appCheckToken: liveAppCheckToken,
-        entitlement: { await PremiumEntitlementService.shared.currentEntitlementJWS() },
+        entitlement: { await PremiumEntitlementService.shared.currentProof() },
         timeZone: { TimeZone.current.identifier }
     )
 
@@ -258,8 +261,11 @@ struct EchoknotAPIClient: Sendable {
         if let appCheck = await appCheckToken() {
             request.setValue(appCheck, forHTTPHeaderField: "X-Firebase-AppCheck")
         }
-        if let jws = await entitlement() {
-            request.setValue(jws, forHTTPHeaderField: "X-Echoknot-Entitlement")
+        if let proof = await entitlement() {
+            request.setValue(proof.transaction, forHTTPHeaderField: "X-Echoknot-Entitlement")
+            if let renewal = proof.renewal {
+                request.setValue(renewal, forHTTPHeaderField: "X-Echoknot-Renewal")
+            }
         }
         if let payload {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")

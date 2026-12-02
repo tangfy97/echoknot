@@ -4,146 +4,81 @@ import StoreKit
 @MainActor
 protocol PremiumEntitlementServing: AnyObject {
     var currentState: PremiumAccessState { get }
-    /// The subscription's product id, or nil when this build has none configured.
-    var productID: String? { get }
+    /// Whether this Apple Account can still start the free trial.
+    var isEligibleForTrial: Bool { get }
     func startObserving(_ onChange: @escaping @MainActor (PremiumAccessState) -> Void)
     func restorePurchases() async throws -> PremiumAccessState
-    /// The signed transaction behind an active Premium subscription, sent to the AI server
-    /// so it can apply Premium limits. Nil when there is none.
-    func currentEntitlementJWS() async -> String?
+    /// Re-reads the subscription, e.g. right after a purchase.
+    func refresh() async
+    /// What the AI server needs to apply Premium limits. Nil without an active subscription.
+    func currentProof() async -> PremiumProof?
 }
 
-enum PremiumEntitlementError: LocalizedError {
-    case missingProductID
-    case productNotFound
-    case purchasePending
-    case purchaseCancelled
-    case transactionUnverified
-
-    var errorDescription: String? {
-        switch self {
-        case .missingProductID:
-            return "Premium backup is not configured in this build yet. The app will continue in local-only mode."
-        case .productNotFound:
-            return "Premium purchase options could not be loaded right now."
-        case .purchasePending:
-            return "Premium purchase is pending approval."
-        case .purchaseCancelled:
-            return "Purchase was cancelled."
-        case .transactionUnverified:
-            return "Premium purchase verification failed."
-        }
-    }
-}
-
+/// Reads the Premium subscription group from StoreKit 2. A subscription counts while it is
+/// active or in its billing grace period; Apple verifies the transactions on the device.
 @MainActor
 final class PremiumEntitlementService: PremiumEntitlementServing {
     static let shared = PremiumEntitlementService()
 
-    let productID: String?
-    private var cachedProduct: Product?
     private var observer: (@MainActor (PremiumAccessState) -> Void)?
     private var updatesTask: Task<Void, Never>?
     private(set) var currentState: PremiumAccessState = .checking
-
-
-    init(
-        productID: String? = Bundle.main.object(forInfoDictionaryKey: "PREMIUM_SUBSCRIPTION_PRODUCT_ID") as? String
-    ) {
-        let trimmedProduct = productID?.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.productID = trimmedProduct?.isEmpty == false ? trimmedProduct : nil
-
-        if self.productID == nil {
-            currentState = .unavailable(PremiumEntitlementError.missingProductID.localizedDescription)
-        }
-    }
+    private(set) var isEligibleForTrial = true
 
     func startObserving(_ onChange: @escaping @MainActor (PremiumAccessState) -> Void) {
         observer = onChange
         observer?(currentState)
 
-        // Only listen for StoreKit updates when a real product is configured.
-        guard productID != nil else { return }
-
         updatesTask?.cancel()
         updatesTask = Task { [weak self] in
-            guard let self else { return }
-            await self.refreshState()
+            await self?.refresh()
             for await update in Transaction.updates {
-                switch update {
-                case let .verified(transaction):
+                if case let .verified(transaction) = update {
                     await transaction.finish()
-                case .unverified:
-                    break
                 }
-                await self.refreshState()
+                await self?.refresh()
             }
         }
     }
 
     func restorePurchases() async throws -> PremiumAccessState {
         try await AppStore.sync()
-        return await refreshState()
+        await refresh()
+        return currentState
     }
 
-    func currentEntitlementJWS() async -> String? {
-        guard let productID else { return nil }
-        for await entitlement in Transaction.currentEntitlements {
-            guard case let .verified(transaction) = entitlement,
-                  transaction.productID == productID,
-                  transaction.revocationDate == nil else { continue }
-            return entitlement.jwsRepresentation
+    func refresh() async {
+        isEligibleForTrial = await Product.SubscriptionInfo.isEligibleForIntroOffer(for: PremiumProducts.groupID)
+        do {
+            let active = try await Self.activeStatus()
+            setState(active == nil ? .freeTier : .premium)
+        } catch {
+            setState(.error(error.localizedDescription))
         }
-        return nil
+    }
+
+    func currentProof() async -> PremiumProof? {
+        guard let status = try? await Self.activeStatus() else { return nil }
+        return PremiumProof(
+            transaction: status.transaction.jwsRepresentation,
+            renewal: status.state == .inGracePeriod ? status.renewalInfo.jwsRepresentation : nil
+        )
     }
 
     // MARK: – Private
 
-    @discardableResult
-    private func refreshState() async -> PremiumAccessState {
-        guard productID != nil else {
-            return setState(.unavailable(PremiumEntitlementError.missingProductID.localizedDescription))
-        }
-
-        do {
-            let product = try await loadProduct()
-            let hasEntitlement = try await hasActiveEntitlement(for: product.id)
-            let state: PremiumAccessState = hasEntitlement
-                ? .premium(makeProductInfo(from: product))
-                : .freeTier(makeProductInfo(from: product))
-            return setState(state)
-        } catch {
-            return setState(.error(error.localizedDescription))
+    /// The group's subscription that grants Premium now, if any.
+    private static func activeStatus() async throws -> Product.SubscriptionInfo.Status? {
+        let statuses = try await Product.SubscriptionInfo.status(for: PremiumProducts.groupID)
+        return statuses.first { status in
+            guard status.state == .subscribed || status.state == .inGracePeriod,
+                  case let .verified(transaction) = status.transaction else { return false }
+            return PremiumProducts.all.contains(transaction.productID) && transaction.revocationDate == nil
         }
     }
 
-    private func loadProduct() async throws -> Product {
-        if let cachedProduct { return cachedProduct }
-        guard let productID else { throw PremiumEntitlementError.missingProductID }
-        let products = try await Product.products(for: [productID])
-        guard let product = products.first else { throw PremiumEntitlementError.productNotFound }
-        cachedProduct = product
-        return product
-    }
-
-    private func hasActiveEntitlement(for productID: String) async throws -> Bool {
-        for await entitlement in Transaction.currentEntitlements {
-            guard case let .verified(transaction) = entitlement else { continue }
-            guard transaction.productID == productID else { continue }
-            if transaction.revocationDate == nil { return true }
-        }
-        return false
-    }
-
-    private func makeProductInfo(from product: Product) -> PremiumProductInfo {
-        PremiumProductInfo(id: product.id, displayName: product.displayName, displayPrice: product.displayPrice)
-    }
-
-    @discardableResult
-    private func setState(_ state: PremiumAccessState) -> PremiumAccessState {
+    private func setState(_ state: PremiumAccessState) {
         currentState = state
         observer?(state)
-        return state
     }
-
 }

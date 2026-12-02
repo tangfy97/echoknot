@@ -88,7 +88,7 @@ extension ThemeMode {
 enum Highlight {
     /// `text` with each word in `terms` marked, including short inflections that start with it
     /// (fiets → fietsen, fietsje) but not longer words built on it (regen → regenachtige).
-    static func attributed(_ text: String, terms: [String]) -> AttributedString {
+    static func attributed(_ text: String, terms: [String], spoken: NSRange? = nil) -> AttributedString {
         var result = AttributedString(text)
         let sortedTerms = Set(terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
             .filter { !$0.isEmpty }
@@ -103,6 +103,13 @@ enum Highlight {
                 result[lower..<upper].backgroundColor = Color.highlight
                 result[lower..<upper].foregroundColor = Color.highlightInk
             }
+        }
+        // The word being read aloud, on top of the knots' marks.
+        if let spoken, let range = Range(spoken, in: text),
+           let lower = AttributedString.Index(range.lowerBound, within: result),
+           let upper = AttributedString.Index(range.upperBound, within: result) {
+            result[lower..<upper].backgroundColor = Color.clay
+            result[lower..<upper].foregroundColor = Color.onAccent
         }
         return result
     }
@@ -232,6 +239,35 @@ struct FlowLayout: Layout {
     }
 }
 
+// MARK: Listening
+
+/// Reads a word or sentence aloud with the system voice. Free, on the device.
+struct SpeakButton: View {
+    let text: String
+    let language: LearningLanguage
+    let id: String
+
+    private var speaker: Speaker { .shared }
+
+    var body: some View {
+        let speaking = speaker.isSpeaking(id)
+        Button {
+            if speaking {
+                speaker.stop()
+            } else {
+                speaker.speak(text, language: language, id: id, rate: Speaker.slowRate)
+            }
+        } label: {
+            Image(systemName: speaking ? "speaker.wave.2.fill" : "speaker.wave.2")
+                .foregroundStyle(Color.clay)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(speaking ? "Stop" : "Listen")
+    }
+}
+
 // MARK: Environment
 
 private struct OpenCaptureKey: EnvironmentKey {
@@ -242,11 +278,21 @@ private struct RequestAIConsentKey: EnvironmentKey {
     static let defaultValue: () -> Void = {}
 }
 
+private struct ShowPaywallKey: EnvironmentKey {
+    static let defaultValue: (PremiumFeature?) -> Void = { _ in }
+}
+
 extension EnvironmentValues {
     /// Opens the Capture sheet.
     var openCapture: () -> Void {
         get { self[OpenCaptureKey.self] }
         set { self[OpenCaptureKey.self] = newValue }
+    }
+
+    /// Shows the Premium paywall, opening on the feature that led there.
+    var showPaywall: (PremiumFeature?) -> Void {
+        get { self[ShowPaywallKey.self] }
+        set { self[ShowPaywallKey.self] = newValue }
     }
 
     /// Shows the AI consent sheet.

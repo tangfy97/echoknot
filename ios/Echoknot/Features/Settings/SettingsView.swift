@@ -11,8 +11,8 @@ struct SettingsView: View {
     @Environment(\.requestAIConsent) private var requestAIConsent
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.showPaywall) private var showPaywall
 
-    @State private var showPaywall = false
     @State private var showManageSubscription = false
     @State private var exportDocument: ExportDocument?
     @State private var showImporter = false
@@ -34,7 +34,6 @@ struct SettingsView: View {
             .paperBackground()
             // The tab bar names the screen; no title here.
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showPaywall) { PaywallView() }
             .manageSubscriptionsSheet(isPresented: $showManageSubscription)
             .fileExporter(
                 isPresented: Binding(get: { exportDocument != nil }, set: { if !$0 { exportDocument = nil } }),
@@ -139,44 +138,40 @@ struct SettingsView: View {
         .listRowBackground(Color.card)
     }
 
-    @ViewBuilder
     private var premiumSection: some View {
-        if account.canSubscribe {
-            Section {
-                if account.hasPremium {
-                    LabeledContent {
-                        Text("Active")
-                    } label: {
+        Section {
+            if account.hasPremium {
+                LabeledContent {
+                    Text("Active")
+                } label: {
+                    title("Echoknot Premium", systemImage: "sparkles")
+                }
+                Button { showManageSubscription = true } label: { row("Manage subscription", systemImage: "creditcard", opensElsewhere: true) }
+            } else {
+                Button {
+                    showPaywall(nil)
+                } label: {
+                    HStack {
                         title("Echoknot Premium", systemImage: "sparkles")
-                    }
-                    Button { showManageSubscription = true } label: { row("Manage subscription", systemImage: "creditcard", opensElsewhere: true) }
-                } else {
-                    Button {
-                        showPaywall = true
-                    } label: {
-                        LabeledContent {
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Color.muted)
-                        } label: {
-                            Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Echoknot Premium")
-                                        .foregroundStyle(Color.ink)
-                                    Text("Backup and more AI each day")
-                                        .font(.subheadline)
-                                        .foregroundStyle(Color.muted)
-                                }
-                            } icon: {
-                                Image(systemName: "sparkles")
-                            }
-                            .labelStyle(.iconColumn)
+                        Spacer(minLength: 8)
+                        if account.isEligibleForTrial {
+                            Text("Try free")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.onAccent)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Color.clay, in: .capsule)
                         }
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.muted)
+                            .accessibilityHidden(true)
                     }
+                    .contentShape(.rect)
                 }
             }
-            .listRowBackground(Color.card)
         }
+        .listRowBackground(Color.card)
     }
 
     @ViewBuilder
@@ -363,41 +358,5 @@ struct ExportDocument: FileDocument {
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: data)
-    }
-}
-
-/// The subscription, with the terms Apple requires next to the purchase button.
-struct PaywallView: View {
-    @Environment(AccountModel.self) private var account
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        if let productID = account.productID {
-            SubscriptionStoreView(productIDs: [productID]) {
-                VStack(spacing: 16) {
-                    Image(systemName: "icloud.and.arrow.up")
-                        .font(.system(.largeTitle))
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
-                    Text("Echoknot Premium")
-                        .font(.system(.largeTitle, design: .serif).weight(.semibold))
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label("Back up your knots and sync your devices", systemImage: "checkmark")
-                        Label("\(AILimits.premiumFills) word fills and \(AILimits.premiumStories) stories a day", systemImage: "checkmark")
-                    }
-                    .font(.body)
-                }
-                .padding(24)
-                .frame(maxWidth: .infinity)
-            }
-            .storeButton(.visible, for: .restorePurchases, .redeemCode, .policies)
-            .subscriptionStorePolicyDestination(url: Links.privacy, for: .privacyPolicy)
-            .subscriptionStorePolicyDestination(url: Links.terms, for: .termsOfService)
-            .subscriptionStoreControlStyle(.prominentPicker)
-            .background(Color.paper.ignoresSafeArea())
-            .onInAppPurchaseCompletion { _, result in
-                if case .success(.success) = result { dismiss() }
-            }
-        }
     }
 }

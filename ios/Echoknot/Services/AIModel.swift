@@ -33,6 +33,9 @@ final class AIModel {
     }
 
     var fillsLeft: Int { quota?.enrich.remaining ?? fillLimit }
+
+    /// Full entries left today, when the server counts them apart.
+    var fullEntriesLeft: Int? { quota?.full?.remaining }
     var storiesLeft: Int { quota?.echo.remaining ?? storyLimit }
 
     /// Asks the server for today's use. Safe to call often; does nothing without consent.

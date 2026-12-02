@@ -10,6 +10,8 @@ struct RootView: View {
     @State private var tab: Tab = .today
     @State private var showCapture = false
     @State private var showConsent = false
+    /// The open paywall, and the feature that led to it.
+    @State private var paywall: PaywallRequest?
     @Environment(\.scenePhase) private var scenePhase
 
     private var library: LibraryStore { environment.library }
@@ -33,6 +35,9 @@ struct RootView: View {
         .sheet(isPresented: $showCapture) {
             KnotEditorView(mode: .create)
         }
+        .sheet(item: $paywall) { request in
+            PaywallView(feature: request.feature)
+        }
         .sheet(isPresented: $showConsent) {
             AIConsentView { showConsent = false }
                 .presentationDetents([.large])
@@ -44,6 +49,7 @@ struct RootView: View {
         }
         .environment(\.openCapture) { showCapture = true }
         .environment(\.requestAIConsent) { showConsent = true }
+        .environment(\.showPaywall) { feature in paywall = PaywallRequest(feature: feature) }
         .environment(environment.library)
         .environment(environment.ai)
         .environment(environment.sync)
@@ -61,10 +67,16 @@ struct RootView: View {
             guard phase == .active else { return }
             environment.ai.refreshQuota()
             environment.ai.resumePendingFills()
+            Task { await environment.account.refreshPremium() }
             environment.sync.scheduleSync()
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             environment.ai.refreshQuota()
         }
     }
+}
+
+private struct PaywallRequest: Identifiable {
+    let id = UUID()
+    let feature: PremiumFeature?
 }

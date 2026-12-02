@@ -145,6 +145,21 @@ extension View {
         modifier(FloatingBar(bar: content()))
     }
 
+    /// A small lock on a Premium control the learner doesn't have yet.
+    func premiumLock(_ locked: Bool) -> some View {
+        overlay(alignment: .topTrailing) {
+            if locked {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Color.onAccent)
+                    .frame(width: 16, height: 16)
+                    .background(Color.clay, in: .circle)
+                    .offset(x: 6, y: -6)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
     /// A card for content: knots, examples, stories.
     func contentGroup() -> some View {
         background(Color.card, in: RoundedRectangle(cornerRadius: Metrics.groupRadius, style: .continuous))

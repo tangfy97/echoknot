@@ -28,8 +28,6 @@
 	<array>
 		<string>https</string>
 	</array>
-	<key>PREMIUM_SUBSCRIPTION_PRODUCT_ID</key>
-	<string>$(PREMIUM_SUBSCRIPTION_PRODUCT_ID)</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

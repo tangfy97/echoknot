@@ -13,11 +13,26 @@ template and beta checklist.
 
 ## Subscription
 
-- Group `22075200`, product `com.tangspark.echoknot.premium.monthly`, 1 month
-- Must match `PREMIUM_SUBSCRIPTION_PRODUCT_ID` in `Config/*.xcconfig`
-- Free Premium for testers or press: App Store subscription Offer Codes for the same product
-- The purchase screen is `SubscriptionStoreView`: price, period, renewal terms, restore, offer
-  code redemption and links to the privacy policy and terms are shown by the system
+Group `22075200` ("Echoknot Premium"), both plans at the same level of service:
+
+| Product | Period | Introductory offer | Price (owner sets) |
+|---|---|---|---|
+| `com.tangspark.echoknot.premium.yearly` | 1 year | Free trial, 1 week, new subscribers | about 6× the monthly price |
+| `com.tangspark.echoknot.premium.monthly` | 1 month | none | |
+
+- The ids live in `Domain/PremiumAccess.swift` (`PremiumProducts`), in `Echoknot.storekit` (local
+  testing, prices there are placeholders) and in tang-spark.no `netlify/echoknot/entitlement.mjs`.
+  Change all three together.
+- App Store Connect, once per product: display name and description (en, zh-Hans, zh-Hant), the
+  review screenshot (the paywall), **Family Sharing on**. App → Subscriptions → **Billing Grace
+  Period on** (16 days, all renewals).
+- Free Premium for testers or press: Offer Codes on either product.
+- The purchase screen is `SubscriptionStoreView` (Features/Premium/PaywallView.swift): plans,
+  price, trial, renewal terms, restore, offer code redemption and links to the privacy policy and
+  terms are drawn by the system. Above them: what Premium opens, and for trial-eligible accounts a
+  two-step trial timeline.
+- Local testing: Xcode's Run uses `Echoknot.storekit` (Debug → StoreKit → Manage Transactions to
+  expire, refund or put a subscription in grace).
 
 ## App Privacy answers
 
@@ -46,8 +61,10 @@ Paste into App Review Information → Notes:
 > To try it: on Today, type a Dutch word such as "fiets" in the field at the top and press
 > Return. The meaning and example appear a moment later. After three words, Echo → Write a story.
 >
-> Premium (auto-renewable, monthly) raises the daily AI limits and adds backup with Sign in with
-> Apple. Settings → Echoknot Premium shows the subscription.
+> Premium (auto-renewable, yearly with a one-week free trial, or monthly) reads stories aloud
+> (Echo → a story → the play button), raises the daily AI limits (full word entries: knot page →
+> "Add grammar and more") and adds backup with Sign in with Apple. Settings → Echoknot Premium
+> opens the subscription. Hearing a single word (the speaker by it) is free.
 >
 > Account deletion: Settings → Backup → Delete account (visible once signed in with Apple). It
 > deletes the cloud backup and the account and revokes Sign in with Apple.

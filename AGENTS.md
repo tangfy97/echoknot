@@ -26,8 +26,8 @@ Domain/     Knot, Echo, Preferences, LearningLanguage (BCP-47), grammar types, A
 Data/       LibraryDatabase (GRDB/SQLite), LibraryStore (live arrays, write-through),
             SyncEngine + FirestoreRemote (per-record sync), LegacyMigration, LibraryTransfer
 Services/   EchoknotAPI (API v1 client), AIModel, AccountModel, FirebaseAuthService,
-            PremiumEntitlementService
-Features/   Today, Wordbook, Knot (detail, editor), Echo, Settings (+ paywall), Onboarding, Shared
+            PremiumEntitlementService, Speaker (system voices, on the device)
+Features/   Today, Wordbook, Knot (detail, editor), Echo, Settings, Premium (paywall), Onboarding, Shared
 Legacy/     1.x models and storage, read only, for migration. Remove once 1.x is gone.
 Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
 ```
@@ -43,6 +43,9 @@ Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
   whenever its timestamp moves.
 - **AI**: every device signs in to Firebase anonymously; `EchoknotAPIClient` sends the ID token,
   App Check token, StoreKit JWS and time zone. The server owns limits; the app shows its numbers.
+- **Premium**: one subscription group, yearly (free trial) and monthly; ids in `PremiumProducts`.
+  Every gate goes through `AccountModel.allows(_:)`; any screen opens the one paywall with
+  `@Environment(\.showPaywall)`, naming the feature that led there. Plan: docs/PREMIUM.md.
 - **Migration**: on first launch, 1.x `state.json` is converted into records; the 1.x files are
   erased once every knot is confirmed in SQLite.
 

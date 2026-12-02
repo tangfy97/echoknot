@@ -18,7 +18,7 @@ final class EchoknotAPIClientTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeClient(appCheck: String? = "app-check", entitlement: String? = nil) -> EchoknotAPIClient {
+    private func makeClient(appCheck: String? = "app-check", entitlement: PremiumProof? = nil) -> EchoknotAPIClient {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [MockURLProtocol.self]
         return EchoknotAPIClient(
@@ -63,7 +63,7 @@ final class EchoknotAPIClientTests: XCTestCase {
             return respond(200, #"{"result":{"translation":"bicycle","sampleUsage":"Ik fiets.","exampleClauses":["op de fiets"],"synonyms":["rijwiel"],"grammar":{"partOfSpeech":"noun","article":"de"}},"# + Self.quotaJSON + "}", url: request.url!)
         }
 
-        let (result, quota) = try await makeClient(entitlement: "signed-jws")
+        let (result, quota) = try await makeClient(entitlement: PremiumProof(transaction: "signed-jws", renewal: "renewal-jws"))
             .enrich(word: "fiets", language: .dutch, learner: .simplifiedChinese, level: .intermediateB1B2)
 
         XCTAssertEqual(captured?.url?.absoluteString, "https://api.echoknot.test/v1/enrich")
@@ -71,6 +71,7 @@ final class EchoknotAPIClientTests: XCTestCase {
         XCTAssertEqual(captured?.value(forHTTPHeaderField: "Authorization"), "Bearer cached-token")
         XCTAssertEqual(captured?.value(forHTTPHeaderField: "X-Firebase-AppCheck"), "app-check")
         XCTAssertEqual(captured?.value(forHTTPHeaderField: "X-Echoknot-Entitlement"), "signed-jws")
+        XCTAssertEqual(captured?.value(forHTTPHeaderField: "X-Echoknot-Renewal"), "renewal-jws")
         XCTAssertEqual(captured?.value(forHTTPHeaderField: "X-Echoknot-Time-Zone"), "Europe/Oslo")
         XCTAssertEqual(capturedBody?["word"] as? String, "fiets")
         XCTAssertEqual(capturedBody?["language"] as? String, "Dutch")
