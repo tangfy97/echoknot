@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- The paywall selects a plan that loaded, so Subscribe works even if one plan is missing.
+- Editing a knot shows each field's name above its value, and Cancel or a swipe down asks
+  before dropping changes.
+- The latest story can be deleted with a swipe, like earlier ones.
+- AI errors offer Try again; limit alerts offer See Premium.
+- The story's Listen lock matches the other Premium locks; Echo's word chips show articles.
+- Settings counts AI fills and stories left, as the rest of the app does.
+- The word picker's Cancel puts back the words you had; Clear moved to the bottom.
+- Today's field has a 3:1 outline; plan tiles have a visible edge; the add arrow and an
+  example's listen button fit at the largest text sizes.
+
 ## 2.1 (21)
 
 - Things move where they go instead of jumping. A word you add travels from the field into

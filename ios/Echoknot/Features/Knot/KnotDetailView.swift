@@ -14,7 +14,10 @@ struct KnotDetailView: View {
     @State private var confirmDelete = false
     @State private var confirmRefill = false
     @State private var errorMessage: String?
+    /// The fill that failed, so Try again repeats it.
+    @State private var failedFill: (detail: AIDetail, overwrite: Bool)?
     @State private var showFullLimit = false
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Group {
@@ -41,7 +44,11 @@ struct KnotDetailView: View {
                 if let example = knot.example {
                     section("Example") {
                         VStack(alignment: .leading, spacing: 8) {
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            // At accessibility sizes the button moves under the sentence, which keeps its width.
+                            let layout = textSize.isAccessibilitySize
+                                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+                            layout {
                                 Text(Highlight.attributed(example, terms: [knot.word]))
                                     .font(.system(.title3, design: .serif))
                                     .foregroundStyle(Color.ink)
@@ -239,15 +246,18 @@ struct KnotDetailView: View {
         .confirmationDialog("Replace this knot's meaning and examples with AI's?", isPresented: $confirmRefill, titleVisibility: .visible) {
             Button("Replace with AI") { fill(knot, detail: .full, overwrite: true) }
         } message: {
-            Text("Your anchor and tags stay.")
+            Text("Where you met it and tags stay.")
         }
         .alert("AI couldn't fill this knot", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("Try again") {
+                if let failedFill { fill(knot, detail: failedFill.detail, overwrite: failedFill.overwrite) }
+            }
+            Button("Cancel", role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
         }
         .alert("No full entries left today", isPresented: $showFullLimit) {
-            Button("Echoknot Premium") { showPaywall(.fullEntries) }
+            Button("See Premium") { showPaywall(.fullEntries) }
             Button("OK", role: .cancel) {}
         } message: {
             Text("You can add grammar and more to ^[\(AILimits.freeFullEntries) word](inflect: true) a day. More tomorrow.")
@@ -350,6 +360,7 @@ struct KnotDetailView: View {
                 if detail == .full, !account.hasPremium, case .quotaExceeded = error as? AIRequestError {
                     showFullLimit = true
                 } else {
+                    failedFill = (detail, overwrite)
                     errorMessage = error.userMessage
                 }
             }

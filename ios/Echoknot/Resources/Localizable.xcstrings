@@ -113,6 +113,22 @@
         }
       }
     },
+    "%lld of %lld left": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
     "%lld of %lld left today": {
       "localizations": {
         "zh-Hans": {
@@ -1105,6 +1121,38 @@
         }
       }
     },
+    "Discard changes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃更改"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放棄更改"
+          }
+        }
+      }
+    },
+    "Discard changes?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃更改？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放棄更改？"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "zh-Hans": {
@@ -1613,6 +1661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "中級（B1–B2）"
+          }
+        }
+      }
+    },
+    "Keep editing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续编辑"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續編輯"
           }
         }
       }
@@ -2705,6 +2769,22 @@
         }
       }
     },
+    "See Premium": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 Premium"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 Premium"
+          }
+        }
+      }
+    },
     "Selected": {
       "localizations": {
         "zh-Hans": {
@@ -2717,6 +2797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已選"
+          }
+        }
+      }
+    },
+    "Separated by commas": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用逗号分隔"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用逗號分隔"
           }
         }
       }
@@ -2961,18 +3057,18 @@
         }
       }
     },
-    "Tags, separated by commas": {
+    "Tags": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "标签，用逗号分隔"
+            "value": "标签"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "標籤，用逗號分隔"
+            "value": "標籤"
           }
         }
       }
@@ -3409,6 +3505,22 @@
         }
       }
     },
+    "Where you met it and tags stay.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“在哪里遇到它”和标签会保留。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「在哪裡遇到它」和標籤會保留。"
+          }
+        }
+      }
+    },
     "Word": {
       "localizations": {
         "zh-Hans": {
@@ -3661,22 +3773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天的 AI 次數已用完，午夜後重設。"
-          }
-        }
-      }
-    },
-    "Your anchor and tags stay.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你写的场景和标签会保留。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你寫的情境和標籤會保留。"
           }
         }
       }

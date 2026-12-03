@@ -120,12 +120,12 @@ struct SettingsView: View {
             }
             if ai.isAllowed {
                 LabeledContent {
-                    Text("\(ai.fillLimit - ai.fillsLeft) of \(ai.fillLimit)").monospacedDigit()
+                    Text("\(ai.fillsLeft) of \(ai.fillLimit) left").monospacedDigit()
                 } label: {
                     title("Word fills today", systemImage: "character.cursor.ibeam")
                 }
                 LabeledContent {
-                    Text("\(ai.storyLimit - ai.storiesLeft) of \(ai.storyLimit)").monospacedDigit()
+                    Text("\(ai.storiesLeft) of \(ai.storyLimit) left").monospacedDigit()
                 } label: {
                     title("Stories today", systemImage: "book")
                 }

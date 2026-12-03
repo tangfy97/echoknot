@@ -229,6 +229,34 @@ struct FieldBlock<Content: View>: View {
     }
 }
 
+/// A form field with its name above it, so the name stays once the field is filled. The field
+/// carries the same name for VoiceOver, so the visible one is hidden from it.
+struct LabeledField<Field: View>: View {
+    let title: Text
+    @ViewBuilder var field: Field
+
+    init(_ key: LocalizedStringKey, @ViewBuilder field: () -> Field) {
+        title = Text(key)
+        self.field = field()
+    }
+
+    init(verbatim string: String, @ViewBuilder field: () -> Field) {
+        title = Text(verbatim: string)
+        self.field = field()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            title
+                .font(.footnote)
+                .foregroundStyle(Color.muted)
+                .accessibilityHidden(true)
+            field
+        }
+        .padding(.vertical, 2)
+    }
+}
+
 // MARK: - Labels and motion
 
 /// A label whose symbol sits in a fixed, centred column, so stacked rows share one title edge.

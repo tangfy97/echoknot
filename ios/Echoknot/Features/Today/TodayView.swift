@@ -380,6 +380,8 @@ struct WordEntryField: View {
             Button(action: submit) {
                 Image(systemName: existing == nil ? "arrow.up" : "arrow.forward")
                     .font(.body.weight(.bold))
+                    // The circle keeps its size, so the arrow stops growing before it fills it.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     // With the button's own inset, a 44-point circle.
                     .frame(width: 30, height: 30)
                     .contentTransition(.symbolEffect(.replace))
@@ -393,7 +395,7 @@ struct WordEntryField: View {
         .padding(.trailing, 7)
         .padding(.vertical, 7)
         .background(Color.card, in: Capsule())
-        .overlay(Capsule().strokeBorder(focused.wrappedValue ? Color.clay : Color.fieldBorder.opacity(0.6), lineWidth: focused.wrappedValue ? 1.5 : 1))
+        .overlay(Capsule().strokeBorder(focused.wrappedValue ? Color.clay : Color.fieldBorder, lineWidth: focused.wrappedValue ? 1.5 : 1))
         .shadow(color: Color.ink.opacity(0.08), radius: 16, y: 6)
         .contentShape(Capsule())
         .onTapGesture { focused.wrappedValue = true }

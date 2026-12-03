@@ -66,14 +66,15 @@ struct EchoView: View {
             }
             .alert("No stories left today", isPresented: $showLimitAlert) {
                 if !account.hasPremium {
-                    Button("Echoknot Premium") { showPaywall(.moreStories) }
+                    Button("See Premium") { showPaywall(.moreStories) }
                 }
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("You can write ^[\(ai.storyLimit) story](inflect: true) a day. More tomorrow.")
             }
             .alert("Couldn't write the story", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-                Button("OK", role: .cancel) {}
+                Button("Try again", action: write)
+                Button("Cancel", role: .cancel) {}
             } message: {
                 Text(errorMessage ?? "")
             }
@@ -88,7 +89,7 @@ struct EchoView: View {
             Section {
                 FlowLayout(spacing: 8) {
                     ForEach(chosen) { knot in
-                        WordChip(word: knot.word) {
+                        WordChip(word: knot.displayWord) {
                             chosenIDs.removeAll { $0 == knot.id }
                         }
                     }
@@ -120,6 +121,13 @@ struct EchoView: View {
                     StoryCard(echo: latest)
                         .id(latest.id)
                         .listRowBackground(Color.card)
+                        .swipeActions {
+                            Button(role: .destructive) {
+                                echoToDelete = latest
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
                 }
             }
 
@@ -277,21 +285,15 @@ struct StoryCard: View {
 
             HStack(spacing: 20) {
                 Button(action: listen) {
-                    HStack(spacing: 6) {
-                        Label(
-                            isPlaying && !speaker.isPaused ? "Pause" : "Listen",
-                            systemImage: isPlaying && !speaker.isPaused ? "pause.fill" : "play.fill"
-                        )
-                        if !account.allows(.listen) {
-                            Image(systemName: "lock.fill")
-                                .font(.caption2)
-                                .accessibilityLabel("Premium")
-                        }
-                    }
+                    Label(
+                        isPlaying && !speaker.isPaused ? "Pause" : "Listen",
+                        systemImage: isPlaying && !speaker.isPaused ? "pause.fill" : "play.fill"
+                    )
                     .font(.subheadline.weight(.semibold))
                 }
                 .secondaryAction()
                 .buttonBorderShape(.capsule)
+                .premiumLock(!account.allows(.listen))
 
                 Group {
                     if isPlaying {
@@ -409,6 +411,8 @@ struct WordPickerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var language: LearningLanguage = .dutch
+    /// The words chosen when the picker opened; Cancel puts them back.
+    @State private var initialSelection: [String] = []
 
     private var languagesInUse: [LearningLanguage] {
         LearningLanguage.allCases.filter { language in library.knots.contains { $0.language == language } }
@@ -460,11 +464,18 @@ struct WordPickerView: View {
                     Button("Done") { dismiss() }
                 }
                 ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        selection = initialSelection
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .bottomBar) {
                     Button("Clear") { selection = [] }
                         .disabled(selection.isEmpty)
                 }
             }
             .onAppear {
+                initialSelection = selection
                 language = selection.compactMap { library.knot(id: $0)?.language }.first ?? library.preferences.learningLanguage
             }
             .onChange(of: language) { _, newLanguage in

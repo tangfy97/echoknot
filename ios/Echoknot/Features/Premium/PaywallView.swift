@@ -34,7 +34,7 @@ struct PaywallView: View {
             .background(Color.paper.ignoresSafeArea())
         }
         .tint(Color.clay)
-        .task { await plans.load() }
+        .task { await loadPlans() }
         .onDisappear { Speaker.shared.stop() }
         .offerCodeRedemption(isPresented: $showRedeem) { _ in
             Task { await finishIfPremium() }
@@ -91,7 +91,7 @@ struct PaywallView: View {
                         .font(.subheadline)
                         .foregroundStyle(Color.muted)
                         .multilineTextAlignment(.center)
-                    Button("Try again") { Task { await plans.load() } }
+                    Button("Try again") { Task { await loadPlans() } }
                         .secondaryAction()
                         .buttonBorderShape(.capsule)
                 }
@@ -165,6 +165,15 @@ struct PaywallView: View {
     }
 
     // MARK: Actions
+
+    /// Loads the plans and keeps a plan selected: yearly when it's there, otherwise the first one,
+    /// so the button never waits on a plan the store didn't return.
+    private func loadPlans() async {
+        await plans.load()
+        if plans.product(selectedID) == nil, let first = plans.products.first {
+            selectedID = first.id
+        }
+    }
 
     private func buy() async {
         guard let product = selected, !isPurchasing else { return }
@@ -328,7 +337,7 @@ private struct PlanTile: View {
             .background(Color.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(isSelected ? Color.clay : Color.hairline, lineWidth: isSelected ? 2 : 1)
+                    .strokeBorder(isSelected ? Color.clay : Color.fieldBorder, lineWidth: isSelected ? 2 : 1)
             }
             // The trial or saving sits on the tile's top edge, like a tab.
             .overlay(alignment: .topLeading) {

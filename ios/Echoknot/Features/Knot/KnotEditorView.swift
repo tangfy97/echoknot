@@ -20,6 +20,10 @@ struct KnotEditorView: View {
     @State private var isFilling = false
     @State private var showGrammar: Bool
     @State private var errorMessage: String?
+    @State private var confirmDiscard = false
+    /// The knot and tags as the sheet opened, to tell whether anything would be lost on Cancel.
+    @State private var original: Knot
+    @State private var originalTags: String
     @FocusState private var wordFocused: Bool
 
     init(mode: Mode, language: LearningLanguage? = nil) {
@@ -32,7 +36,9 @@ struct KnotEditorView: View {
             knot = existing
         }
         _draft = State(initialValue: knot)
+        _original = State(initialValue: knot)
         _tagsText = State(initialValue: knot.tags.joined(separator: ", "))
+        _originalTags = State(initialValue: knot.tags.joined(separator: ", "))
         _showGrammar = State(initialValue: knot.grammar?.hasContent == true)
     }
 
@@ -43,17 +49,21 @@ struct KnotEditorView: View {
 
     private var trimmedWord: String { draft.word.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    private var hasChanges: Bool { draft != original || tagsText != originalTags }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Word", text: $draft.word)
-                        .font(.knotWord)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($wordFocused)
-                        .submitLabel(isCreating ? .done : .next)
-                        .onSubmit { if isCreating { save() } }
+                    LabeledField("Word") {
+                        TextField("Word", text: $draft.word, prompt: Text(verbatim: ""))
+                            .font(.knotWord)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($wordFocused)
+                            .submitLabel(isCreating ? .done : .next)
+                            .onSubmit { if isCreating { save() } }
+                    }
                     if isCreating {
                         Picker("Language", selection: $draft.language) {
                             ForEach(LearningLanguage.allCases) { Text($0.displayName).tag($0) }
@@ -62,9 +72,15 @@ struct KnotEditorView: View {
                 }
 
                 Section {
-                    TextField("Meaning", text: $draft.translation, axis: .vertical)
-                    TextField("Example sentence", text: optional(\.example), axis: .vertical)
-                    TextField("Example translation", text: optional(\.exampleTranslation), axis: .vertical)
+                    LabeledField("Meaning") {
+                        TextField("Meaning", text: $draft.translation, prompt: Text(verbatim: ""), axis: .vertical)
+                    }
+                    LabeledField("Example sentence") {
+                        TextField("Example sentence", text: optional(\.example), prompt: Text(verbatim: ""), axis: .vertical)
+                    }
+                    LabeledField("Example translation") {
+                        TextField("Example translation", text: optional(\.exampleTranslation), prompt: Text(verbatim: ""), axis: .vertical)
+                    }
                 } footer: {
                     if isCreating && draft.needsMeaning && ai.isAllowed {
                         Text("Leave these empty and AI fills them after you save.")
@@ -91,10 +107,12 @@ struct KnotEditorView: View {
                     }
                 }
 
-                Section("Where you met it") {
-                    TextField("A podcast, a menu, a friend…", text: optional(\.context), axis: .vertical)
-                    TextField("Tags, separated by commas", text: $tagsText)
-                        .textInputAutocapitalization(.never)
+                Section(titled: "Where you met it") {
+                    TextField("Where you met it", text: optional(\.context), prompt: Text("A podcast, a menu, a friend…"), axis: .vertical)
+                    LabeledField("Tags") {
+                        TextField("Tags", text: $tagsText, prompt: Text("Separated by commas"))
+                            .textInputAutocapitalization(.never)
+                    }
                 }
 
                 Section {
@@ -108,21 +126,31 @@ struct KnotEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        if hasChanges { confirmDiscard = true } else { dismiss() }
+                    }
+                    .confirmationDialog("Discard changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                        Button("Discard changes", role: .destructive) { dismiss() }
+                        Button("Keep editing", role: .cancel) {}
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
                         .disabled(trimmedWord.isEmpty)
                 }
             }
+            // A swipe down would drop the edits without asking; Cancel asks.
+            .interactiveDismissDisabled(hasChanges)
             .alert("AI couldn't fill this word", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-                Button("OK", role: .cancel) {}
+                Button("Try again", action: fillWithAI)
+                Button("Cancel", role: .cancel) {}
             } message: {
                 Text(errorMessage ?? "")
             }
             .onAppear {
                 if isCreating {
                     draft.language = library.preferences.learningLanguage
+                    original.language = draft.language
                     wordFocused = true
                 }
             }
@@ -196,8 +224,10 @@ struct GrammarEditor: View {
 
         if grammar.partOfSpeech == .noun {
             if language.articles.isEmpty {
-                TextField("Article", text: $grammar.article)
-                    .textInputAutocapitalization(.never)
+                LabeledField("Article") {
+                    TextField("Article", text: $grammar.article, prompt: Text(verbatim: ""))
+                        .textInputAutocapitalization(.never)
+                }
             } else {
                 Picker("Article", selection: $grammar.article) {
                     Text("Not set").tag("")
@@ -207,13 +237,17 @@ struct GrammarEditor: View {
         }
 
         ForEach(WordGrammarField.fields(for: grammar.partOfSpeech, language: language), id: \.self) { field in
-            TextField(field.label, text: Binding(
-                get: { grammar.value(for: field) },
-                set: { grammar.setValue($0, for: field) }
-            ))
-            .textInputAutocapitalization(.never)
+            LabeledField(verbatim: field.label) {
+                TextField(field.label, text: Binding(
+                    get: { grammar.value(for: field) },
+                    set: { grammar.setValue($0, for: field) }
+                ), prompt: Text(verbatim: ""))
+                .textInputAutocapitalization(.never)
+            }
         }
 
-        TextField("Usage note", text: $grammar.briefHint, axis: .vertical)
+        LabeledField("Usage note") {
+            TextField("Usage note", text: $grammar.briefHint, prompt: Text(verbatim: ""), axis: .vertical)
+        }
     }
 }
