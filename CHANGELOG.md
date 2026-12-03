@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1 (23)
+
+- Premium: practise a story's words. Each comes back in a new sentence with the word left out;
+  fill them in from memory, then check. A second AI read drops exercises it doubts.
+- Premium: write your own sentence on a knot's page. AI corrects it with as few changes as
+  possible, says why for each, and the result can become the knot's example.
+- The paywall and welcome screen show recall practice and sentence checks.
+- Undo after "Use as example" puts the old example back.
+- Answers, your sentence, and the editor's word and example open a Latin keyboard for
+  languages written in Latin letters, so Return submits instead of committing pinyin.
+- A knot's page shows its changes at once. A page opened from Today no longer jumps back to
+  the top and loses what was typed when the knot changes.
+- "Forms" on a knot's page is translated.
+- Needs the server from tang-spark.no with the `practice` and `check` routes.
+
 ## 2.1 (22)
 
 - The paywall selects a plan that loaded, so Subscribe works even if one plan is missing.

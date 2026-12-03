@@ -128,6 +128,8 @@ struct EchoView: View {
                                 Label("Delete", systemImage: "trash")
                             }
                         }
+                    PracticeRow(echo: latest)
+                        .listRowBackground(Color.card)
                 }
             }
 
@@ -339,6 +341,52 @@ struct StoryCard: View {
     }
 }
 
+/// Opens recall practice for a story's words. Premium; asks for AI consent first.
+private struct PracticeRow: View {
+    let echo: Echo
+
+    @Environment(AIModel.self) private var ai
+    @Environment(AccountModel.self) private var account
+    @Environment(\.showPaywall) private var showPaywall
+    @Environment(\.requestAIConsent) private var requestAIConsent
+    @State private var isPracticing = false
+
+    var body: some View {
+        Button(action: open) {
+            HStack {
+                Label("Practise these words", systemImage: "pencil.and.list.clipboard")
+                    .foregroundStyle(Color.ink)
+                Spacer(minLength: 8)
+                if !account.allows(.practice) {
+                    PremiumLockBadge()
+                }
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.muted)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(account.allows(.practice) ? Text(verbatim: "") : Text("Premium"))
+        .sheet(isPresented: $isPracticing) {
+            PracticeView(echo: echo)
+        }
+    }
+
+    private func open() {
+        guard account.allows(.practice) else {
+            showPaywall(.practice)
+            return
+        }
+        guard ai.isAllowed else {
+            requestAIConsent()
+            return
+        }
+        isPracticing = true
+    }
+}
+
 private struct EchoRow: View {
     let echo: Echo
 
@@ -375,6 +423,8 @@ struct EchoDetailView: View {
                 List {
                     Section {
                         StoryCard(echo: echo)
+                            .listRowBackground(Color.card)
+                        PracticeRow(echo: echo)
                             .listRowBackground(Color.card)
                     } footer: {
                         Text(echo.createdAt.formatted(date: .long, time: .shortened))

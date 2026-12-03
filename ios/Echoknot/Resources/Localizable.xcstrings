@@ -529,6 +529,38 @@
         }
       }
     },
+    "Almost: you wrote “%@”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "差一点：你写的是“%@”"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "差一點：你寫的是「%@」"
+          }
+        }
+      }
+    },
+    "Answer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答案"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答案"
+          }
+        }
+      }
+    },
     "App language": {
       "localizations": {
         "zh-Hans": {
@@ -769,6 +801,38 @@
         }
       }
     },
+    "Changed “%@” to “%@”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把“%1$@”改成了“%2$@”"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把「%1$@」改成了「%2$@」"
+          }
+        }
+      }
+    },
+    "Check": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查"
+          }
+        }
+      }
+    },
     "Choose at least 3.": {
       "localizations": {
         "zh-Hans": {
@@ -893,6 +957,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "連詞"
+          }
+        }
+      }
+    },
+    "Couldn't check the sentence": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能检查这个句子"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒能檢查這個句子"
+          }
+        }
+      }
+    },
+    "Couldn't write new sentences": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能换新句子"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒能換新句子"
+          }
+        }
+      }
+    },
+    "Couldn't write the practice": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能生成练习"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒能生成練習"
           }
         }
       }
@@ -1457,6 +1569,22 @@
         }
       }
     },
+    "Forms": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词形"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詞形"
+          }
+        }
+      }
+    },
     "Free": {
       "localizations": {
         "zh-Hans": {
@@ -1969,6 +2097,22 @@
         }
       }
     },
+    "Natural": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "很地道"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "很道地"
+          }
+        }
+      }
+    },
     "New knot": {
       "localizations": {
         "zh-Hans": {
@@ -1981,6 +2125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "新詞結"
+          }
+        }
+      }
+    },
+    "New sentences": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换一组句子"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "換一組句子"
           }
         }
       }
@@ -2013,6 +2173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最新在前"
+          }
+        }
+      }
+    },
+    "No answer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有作答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有作答"
           }
         }
       }
@@ -2449,6 +2625,38 @@
         }
       }
     },
+    "Practise": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "練習"
+          }
+        }
+      }
+    },
+    "Practise these words": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习这些词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "練習這些詞"
+          }
+        }
+      }
+    },
     "Premium": {
       "localizations": {
         "zh-Hans": {
@@ -2541,6 +2749,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "快速補全"
+          }
+        }
+      }
+    },
+    "Recall practice": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回想练习"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回想練習"
+          }
+        }
+      }
+    },
+    "Recall your words in new sentences, and write your own, corrected.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在新句子里回想你的词，再自己造句，AI 帮你改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在新句子裡回想你的詞，再自己造句，AI 幫你改。"
           }
         }
       }
@@ -2653,6 +2893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "回復購買"
+          }
+        }
+      }
+    },
+    "Right": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答对了"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答對了"
           }
         }
       }
@@ -2797,6 +3053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已選"
+          }
+        }
+      }
+    },
+    "Sentence checks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "造句批改"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "造句批改"
           }
         }
       }
@@ -3185,6 +3457,22 @@
         }
       }
     },
+    "This is part of Echoknot Premium.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是 Echoknot Premium 的功能。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是 Echoknot Premium 的功能。"
+          }
+        }
+      }
+    },
     "This knot was deleted": {
       "localizations": {
         "zh-Hans": {
@@ -3345,6 +3633,22 @@
         }
       }
     },
+    "Undo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復原"
+          }
+        }
+      }
+    },
     "Unfavorite": {
       "localizations": {
         "zh-Hans": {
@@ -3453,6 +3757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "用 AI 幫你補全詞結？"
+          }
+        }
+      }
+    },
+    "Use as example": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设为例句"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設為例句"
           }
         }
       }
@@ -3601,6 +3921,22 @@
         }
       }
     },
+    "Write a sentence in %@ that uses “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用%1$@写一个包含“%2$@”的句子。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用%1$@寫一個包含「%2$@」的句子。"
+          }
+        }
+      }
+    },
     "Write a story": {
       "localizations": {
         "zh-Hans": {
@@ -3697,6 +4033,38 @@
         }
       }
     },
+    "You can check %lld sentences a day. More tomorrow.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天可以检查 %lld 个句子，明天再来。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天可以檢查 %lld 個句子，明天再來。"
+          }
+        }
+      }
+    },
+    "You can practise %lld times a day. More tomorrow.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天可以练习 %lld 次，明天再来。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天可以練習 %lld 次，明天再來。"
+          }
+        }
+      }
+    },
     "You can write ^[%lld story](inflect: true) a day. More tomorrow.": {
       "localizations": {
         "zh-Hans": {
@@ -3709,6 +4077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你每天可以寫 %lld 篇故事，明天再來吧。"
+          }
+        }
+      }
+    },
+    "You wrote “%@”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你写的是“%@”"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你寫的是「%@」"
           }
         }
       }
@@ -3805,6 +4189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "開始計費。在此之前可隨時取消。"
+          }
+        }
+      }
+    },
+    "Your sentence": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的句子"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的句子"
           }
         }
       }

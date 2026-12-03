@@ -388,6 +388,7 @@ private struct PaywallHero: View {
         case .listen, nil: "Hear your stories read aloud, learn every word in full, and keep it all."
         case .fullEntries: "Grammar, phrases and origin for every word you save."
         case .moreStories: "Up to \(AILimits.premiumStories) stories a day, read aloud."
+        case .practice, .sentenceCheck: "Recall your words in new sentences, and write your own, corrected."
         case .backup: "Your words and stories, backed up and on all your devices."
         }
     }
@@ -401,6 +402,7 @@ private struct FeatureDemo: View {
         switch feature?.page ?? .listen {
         case .listen: ListenDemo()
         case .deeper: DeeperPicture().demoCard()
+        case .practice: PracticePicture().demoCard()
         case .keep: KeepPicture().demoCard()
         }
     }
@@ -475,6 +477,8 @@ private struct ComparisonTable: View {
 
     private let rows: [Row] = [
         Row(id: "listen", systemImage: "play.circle", title: "Listen to stories", free: nil, premium: nil),
+        Row(id: "practice", systemImage: "pencil.and.list.clipboard", title: "Recall practice", free: nil, premium: nil),
+        Row(id: "check", systemImage: "checkmark.bubble", title: "Sentence checks", free: nil, premium: nil),
         Row(id: "full", systemImage: "text.book.closed", title: "Full word entries", free: "\(AILimits.freeFullEntries) a day", premium: "\(AILimits.premiumFullEntries) a day"),
         Row(id: "stories", systemImage: "quote.bubble", title: "Stories", free: "\(AILimits.freeStories) a day", premium: "\(AILimits.premiumStories) a day"),
         Row(id: "fills", systemImage: "sparkles", title: "Quick word fills", free: "\(AILimits.freeFills) a day", premium: "\(AILimits.premiumFills) a day"),
@@ -580,6 +584,47 @@ private struct DeeperPicture: View {
     }
 }
 
+/// A word recalled in a new sentence, and a sentence of the learner's corrected.
+private struct PracticePicture: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(AttributedString(Sample.practiceBefore) + Self.marked(Sample.practiceAnswer) + AttributedString(Sample.practiceAfter))
+                    .font(.story)
+                    .foregroundStyle(Color.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(Color.clay)
+                    .accessibilityLabel("Right")
+            }
+            Divider().overlay(Color.hairline)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Self.change)
+                    .font(.story)
+                Text(Sample.checkedSentence)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.muted)
+            }
+        }
+    }
+
+    private static func marked(_ word: String) -> AttributedString {
+        var text = AttributedString(word)
+        text.backgroundColor = Color.highlight
+        text.foregroundColor = Color.highlightInk
+        return text
+    }
+
+    private static var change: AttributedString {
+        var from = AttributedString(Sample.checkFrom)
+        from.strikethroughStyle = .single
+        from.foregroundColor = Color.muted
+        var to = AttributedString(Sample.checkTo)
+        to.foregroundColor = Color.ink
+        return from + AttributedString("  →  ") + to
+    }
+}
+
 /// The learner's own words, each backed up.
 private struct KeepPicture: View {
     @Environment(LibraryStore.self) private var library
@@ -674,6 +719,12 @@ private enum Sample {
     static let meaningCozy = "warm and pleasant"
     static let wordWalk = "to walk"
     static let meaningWalk = "to go on foot"
+    static let practiceBefore = "I ride my "
+    static let practiceAnswer = "bike"
+    static let practiceAfter = " to the station."
+    static let checkFrom = "She go"
+    static let checkTo = "She goes"
+    static let checkedSentence = "She goes to work by bike."
 }
 
 // MARK: - After the purchase
@@ -707,6 +758,10 @@ struct PremiumWelcomeView: View {
                     row(systemImage: "text.book.closed", title: "Full word entries", value: "\(AILimits.premiumFullEntries) a day")
                     Divider().overlay(Color.hairline)
                     row(systemImage: "quote.bubble", title: "Stories", value: "\(AILimits.premiumStories) a day")
+                    Divider().overlay(Color.hairline)
+                    row(systemImage: "pencil.and.list.clipboard", title: "Recall practice", value: nil)
+                    Divider().overlay(Color.hairline)
+                    row(systemImage: "checkmark.bubble", title: "Sentence checks", value: nil)
                     Divider().overlay(Color.hairline)
                     backupRow
                 }

@@ -76,6 +76,12 @@ enum LearningLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
         [.dutch, .german, .french, .spanish, .italian, .portuguese].contains(self)
     }
 
+    /// Written in Latin letters. Answers in these get a Latin keyboard: on a Chinese or
+    /// Japanese keyboard, Return would commit the composing letters instead of submitting.
+    var usesLatinScript: Bool {
+        ![.japanese, .korean, .chinese].contains(self)
+    }
+
     /// The learning languages to offer: everything except the reader's own language.
     static func choices(for learner: LearnerLocale = .current) -> [LearningLanguage] {
         switch learner {
@@ -297,4 +303,7 @@ enum AILimits {
     static let premiumStories = 30
     static let freeFullEntries = 5
     static let premiumFullEntries = 200
+    /// Premium only.
+    static let premiumPractice = 30
+    static let premiumChecks = 100
 }

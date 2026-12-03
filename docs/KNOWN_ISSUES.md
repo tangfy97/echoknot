@@ -7,8 +7,11 @@ Open problems, with what would close them. Remove an entry in the change that fi
 - **App Check is in monitor mode.** The server accepts requests without a valid token so 1.x keeps
   working. When most users run 2.0, set `ECHOKNOT_APPCHECK_MODE=enforce` on Netlify. Register a
   debug token for development builds first (Firebase console → App Check).
-- **The 1.x AI proxy (`/echoknot/api/ai/chat`) is still live** for 1.x. It takes free-form prompts,
-  rate-limited per IP and capped per day. Remove it once 1.x is gone.
+- **The 1.x AI proxy (`/echoknot/api/ai/chat`) is still live** for 1.x (2.0 reached the App Store
+  on 2 December 2026). It takes free-form prompts, rate-limited per IP, and spends its own daily
+  budget (`legacy-calls`, `ECHOKNOT_LEGACY_DAILY_LIMIT`), so it can't use up API v1's. Once few
+  1.x installs are left, set `ECHOKNOT_LEGACY_AI=off` on Netlify (1.x then shows "Update
+  Echoknot"), and later remove it.
 - **`Legacy/` and `AppStateCrypto` stay** until no 1.x installs are left to migrate.
 - **App Store Connect** privacy answers and review notes must be entered by hand from
   docs/APP_STORE.md.

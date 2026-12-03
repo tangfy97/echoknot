@@ -59,6 +59,9 @@ scripts/check.sh
   the server enforces App Check.
 - `ECHOKNOT_DEBUG_SYNC_ANONYMOUS=1` (Debug only) syncs the anonymous account, to test sync and rules
   without Premium: `SIMCTL_CHILD_ECHOKNOT_DEBUG_SYNC_ANONYMOUS=1 xcrun simctl launch booted com.tangspark.echoknot.ios`.
+- `ECHOKNOT_DEBUG_PREMIUM=1` (Debug only) opens Premium screens without a purchase; the server still
+  decides its own limits. `ECHOKNOT_API_BASE_URL` points the app at another API v1, such as a local
+  one.
 - Unsigned simulator builds can't use the keychain, so Firebase sign-in fails there; for manual
   testing build with ad-hoc signing (`CODE_SIGN_IDENTITY=-`), as Xcode's Run does.
 - Unit tests run inside the app; the host shows nothing and touches no live service.

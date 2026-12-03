@@ -42,7 +42,9 @@ final class LibraryStore {
     private func stamp() -> Date { now().truncatedToMillis }
 
     func knot(id: String) -> Knot? {
-        knotsByID[id].flatMap { $0.isDeleted ? nil : $0 }
+        // The index isn't observed; reading `knots` here redraws an open page when its knot changes.
+        access(keyPath: \.knots)
+        return knotsByID[id].flatMap { $0.isDeleted ? nil : $0 }
     }
 
     // MARK: Knots

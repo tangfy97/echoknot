@@ -37,6 +37,12 @@ final class AIModel {
     /// Full entries left today, when the server counts them apart.
     var fullEntriesLeft: Int? { quota?.full?.remaining }
     var storiesLeft: Int { quota?.echo.remaining ?? storyLimit }
+    var practiceLeft: Int { quota?.practice?.remaining ?? AILimits.premiumPractice }
+    var checksLeft: Int { quota?.check?.remaining ?? AILimits.premiumChecks }
+
+    /// Recall exercises written this session, by story. Kept in memory only: a story's record
+    /// syncs, and exercises are quick to write again.
+    private(set) var practiceByEchoID: [String: [PracticeItem]] = [:]
 
     /// Asks the server for today's use. Safe to call often; does nothing without consent.
     func refreshQuota() {
@@ -103,6 +109,37 @@ final class AIModel {
             for id in pending where fillsLeft > 0 {
                 try? await fill(knotID: id, detail: .basic, overwrite: false)
             }
+        }
+    }
+
+    /// New recall exercises for up to 3 of a story's words, picked at random. Spends one practice.
+    @discardableResult
+    func writePractice(for echo: Echo) async throws -> [PracticeItem] {
+        guard isAllowed else { throw AIRequestError.consentRequired }
+        let words = Array(echo.words.shuffled().prefix(3))
+        guard !words.isEmpty else { throw AIRequestError.invalidInput("") }
+        do {
+            let (result, quota) = try await gateway.practice(words, echo.language, learner(), library.preferences.level)
+            if let quota { self.quota = quota }
+            guard !result.items.isEmpty else { throw AIRequestError.unavailable }
+            practiceByEchoID[echo.id] = result.items
+            return result.items
+        } catch {
+            record(error)
+            throw error
+        }
+    }
+
+    /// Checks the learner's own sentence with a knot's word. Spends one check.
+    func check(sentence: String, for knot: Knot) async throws -> SentenceCheck {
+        guard isAllowed else { throw AIRequestError.consentRequired }
+        do {
+            let (result, quota) = try await gateway.check(knot.word, sentence, knot.language, learner(), library.preferences.level)
+            if let quota { self.quota = quota }
+            return result
+        } catch {
+            record(error)
+            throw error
         }
     }
 

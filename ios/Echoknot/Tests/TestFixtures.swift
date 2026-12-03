@@ -65,6 +65,8 @@ extension AIGateway {
     static let offlineStub = AIGateway(
         enrich: { _, _, _, _, _ in throw AIRequestError.offline },
         generateEcho: { _, _, _, _, _ in throw AIRequestError.offline },
+        practice: { _, _, _, _ in throw AIRequestError.offline },
+        check: { _, _, _, _, _ in throw AIRequestError.offline },
         fetchQuota: { throw AIRequestError.offline }
     )
 }

@@ -58,6 +58,7 @@ struct KnotEditorView: View {
                     LabeledField("Word") {
                         TextField("Word", text: $draft.word, prompt: Text(verbatim: ""))
                             .font(.knotWord)
+                            .keyboardType(draft.language.usesLatinScript ? .asciiCapable : .default)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .focused($wordFocused)
@@ -77,6 +78,7 @@ struct KnotEditorView: View {
                     }
                     LabeledField("Example sentence") {
                         TextField("Example sentence", text: optional(\.example), prompt: Text(verbatim: ""), axis: .vertical)
+                            .keyboardType(draft.language.usesLatinScript ? .asciiCapable : .default)
                     }
                     LabeledField("Example translation") {
                         TextField("Example translation", text: optional(\.exampleTranslation), prompt: Text(verbatim: ""), axis: .vertical)

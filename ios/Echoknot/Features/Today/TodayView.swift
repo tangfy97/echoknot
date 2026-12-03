@@ -3,17 +3,43 @@ import SwiftUI
 /// Home: the day's saying and the streak, one field to look up or add a word, today's new words,
 /// and the knot of the day.
 struct TodayView: View {
-    @Environment(LibraryStore.self) private var library
-    @Environment(AIModel.self) private var ai
     @State private var path: [String] = []
-    @State private var query = ""
-    /// Carries a saved word from the field to its chip.
-    @Namespace private var capture
     /// The chip or card the open knot page zoomed out of, so Back shrinks it into the same place.
     @Namespace private var zoom
     @State private var zoomedID: String?
     /// Owned here so opening a knot can put the keyboard away; it would come back with Today.
     @FocusState private var entryFocused: Bool
+
+    // This body reads no library data. Were it to run again while a page is open, the page
+    // zoomed in from Today would be rebuilt, losing its scroll and what was typed on it.
+    var body: some View {
+        NavigationStack(path: $path) {
+            TodayPage(zoom: zoom, entryFocused: $entryFocused, open: open)
+                .navigationDestination(for: String.self) { id in
+                    KnotDetailView(knotID: id)
+                        .zoomTransition(id: id, in: zoom, isEnabled: zoomedID == id)
+                }
+        }
+    }
+
+    /// Opens a knot's page: zoomed out of its chip or card when one was tapped, pushed otherwise.
+    private func open(_ id: String, zoom: Bool) {
+        zoomedID = zoom ? id : nil
+        entryFocused = false
+        path.append(id)
+    }
+}
+
+private struct TodayPage: View {
+    let zoom: Namespace.ID
+    var entryFocused: FocusState<Bool>.Binding
+    let open: (_ id: String, _ zoom: Bool) -> Void
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(AIModel.self) private var ai
+    @State private var query = ""
+    /// Carries a saved word from the field to its chip.
+    @Namespace private var capture
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var streak: Int { Streak.days(for: library.knots) }
@@ -36,68 +62,55 @@ struct TodayView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    TodayHeader(language: library.preferences.learningLanguage, streak: streak)
-                    WordEntryField(word: $query, focused: $entryFocused, open: { open($0, zoom: false) }, capture: reduceMotion ? nil : capture)
-                    // While a word is being typed, its matches are the whole page.
-                    if query.isEmpty {
-                        if !savedToday.isEmpty {
-                            FlowLayout(spacing: 8) {
-                                ForEach(savedToday) { knot in
-                                    Button { open(knot.id, zoom: true) } label: {
-                                        TodayWordChip(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id))
-                                            .zoomSource(id: knot.id, in: zoom)
-                                    }
-                                    .modifier(CaptureLanding(id: knot.id, namespace: reduceMotion ? nil : capture))
-                                    .buttonStyle(.plain)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                TodayHeader(language: library.preferences.learningLanguage, streak: streak)
+                WordEntryField(word: $query, focused: entryFocused, open: { open($0, false) }, capture: reduceMotion ? nil : capture)
+                // While a word is being typed, its matches are the whole page.
+                if query.isEmpty {
+                    if !savedToday.isEmpty {
+                        FlowLayout(spacing: 8) {
+                            ForEach(savedToday) { knot in
+                                Button { open(knot.id, true) } label: {
+                                    TodayWordChip(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id))
+                                        .zoomSource(id: knot.id, in: zoom)
                                 }
-                            }
-                        }
-                        if let knot = knotOfTheDay {
-                            VStack(alignment: .leading, spacing: 8) {
-                                GroupTitle("Knot of the day")
-                                    .padding(.leading, Metrics.margin)
-                                Button { open(knot.id, zoom: true) } label: {
-                                    KnotCard(knot: knot)
-                                        .padding(Metrics.margin)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .contentShape(.rect)
-                                }
+                                .modifier(CaptureLanding(id: knot.id, namespace: reduceMotion ? nil : capture))
                                 .buttonStyle(.plain)
-                                .contentGroup()
-                                .zoomSource(id: knot.id, in: zoom, cornerRadius: Metrics.groupRadius)
                             }
                         }
                     }
+                    if let knot = knotOfTheDay {
+                        VStack(alignment: .leading, spacing: 8) {
+                            GroupTitle("Knot of the day")
+                                .padding(.leading, Metrics.margin)
+                            Button { open(knot.id, true) } label: {
+                                KnotCard(knot: knot)
+                                    .padding(Metrics.margin)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .contentGroup()
+                            .zoomSource(id: knot.id, in: zoom, cornerRadius: Metrics.groupRadius)
+                        }
+                    }
                 }
-                .animation(FlowMotion.travel, value: library.knots.map(\.id))
-                .animation(FlowMotion.change, value: query.isEmpty)
-                // A chip narrows as its spinner leaves; the chips after it close up with it.
-                .animation(FlowMotion.change, value: ai.fillingKnotIDs)
-                .padding(.horizontal, Metrics.margin)
-                .padding(.top, 8)
-                .padding(.bottom, 32)
-                .frame(maxWidth: Metrics.readableWidth)
-                .frame(maxWidth: .infinity)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.immediately)
-            .background { TodayBackground() }
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: String.self) { id in
-                KnotDetailView(knotID: id)
-                    .zoomTransition(id: id, in: zoom, isEnabled: zoomedID == id)
-            }
+            .animation(FlowMotion.travel, value: library.knots.map(\.id))
+            .animation(FlowMotion.change, value: query.isEmpty)
+            // A chip narrows as its spinner leaves; the chips after it close up with it.
+            .animation(FlowMotion.change, value: ai.fillingKnotIDs)
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 8)
+            .padding(.bottom, 32)
+            .frame(maxWidth: Metrics.readableWidth)
+            .frame(maxWidth: .infinity)
         }
-    }
-
-    /// Opens a knot's page: zoomed out of its chip or card when one was tapped, pushed otherwise.
-    private func open(_ id: String, zoom: Bool) {
-        zoomedID = zoom ? id : nil
-        entryFocused = false
-        path.append(id)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.immediately)
+        .background { TodayBackground() }
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 

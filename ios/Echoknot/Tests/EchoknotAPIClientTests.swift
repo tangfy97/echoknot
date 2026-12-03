@@ -112,6 +112,29 @@ final class EchoknotAPIClientTests: XCTestCase {
         XCTAssertNil(quota)
     }
 
+    func testPracticeAndCheckSendTheirInputAndDecode() async throws {
+        var bodies: [String: [String: Any]] = [:]
+        MockURLProtocol.requestHandler = { [self] request in
+            bodies[request.url!.lastPathComponent] = Self.body(of: request)
+            if request.url!.lastPathComponent == "practice" {
+                return respond(200, #"{"result":{"items":[{"word":"fiets","sentence":"Ik neem ___.","answer":"de fiets","hint":"我骑车。"}]},"quota":{"tier":"premium","enrich":{"used":0,"limit":200,"remaining":200},"echo":{"used":0,"limit":30,"remaining":30},"practice":{"used":1,"limit":30,"remaining":29}}}"#, url: request.url!)
+            }
+            return respond(200, #"{"result":{"verdict":"fixed","corrected":"Het is gezellig.","changes":[{"from":"Het gezellig","to":"Het is gezellig","why":"动词"}],"wordUse":"good","wordNote":"","translation":"很温馨。"}}"#, url: request.url!)
+        }
+        let client = makeClient()
+
+        let (practice, quota) = try await client.practice(words: ["fiets"], language: .dutch, learner: .simplifiedChinese, level: .beginnerA2)
+        let (check, _) = try await client.check(word: "gezellig", sentence: "Het gezellig.", language: .dutch, learner: .simplifiedChinese, level: .beginnerA2)
+
+        XCTAssertEqual(practice.items.first?.answer, "de fiets")
+        XCTAssertEqual(quota?.practice?.remaining, 29)
+        XCTAssertEqual(bodies["practice"]?["words"] as? [String], ["fiets"])
+        XCTAssertEqual(check.verdict, .fixed)
+        XCTAssertEqual(check.changes.first?.why, "动词")
+        XCTAssertEqual(bodies["check"]?["sentence"] as? String, "Het gezellig.")
+        XCTAssertEqual(bodies["check"]?["word"] as? String, "gezellig")
+    }
+
     func testUnauthorizedRetriesOnceWithAFreshToken() async throws {
         var authorizations: [String?] = []
         MockURLProtocol.requestHandler = { [self] request in
@@ -144,6 +167,10 @@ final class EchoknotAPIClientTests: XCTestCase {
             .invalidInput("Choose 3 to 8 words.")
         )
         XCTAssertEqual(EchoknotAPIClient.error(status: 502, data: Data()), .unavailable)
+        XCTAssertEqual(
+            EchoknotAPIClient.error(status: 403, data: Data(#"{"error":{"code":"premium_required","message":"x"}}"#.utf8)),
+            .premiumRequired
+        )
     }
 
     func testOfflineIsReportedAsOffline() async {

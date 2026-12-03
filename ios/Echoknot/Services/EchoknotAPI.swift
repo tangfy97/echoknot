@@ -17,6 +17,9 @@ struct AIQuotaStatus: Codable, Equatable, Sendable {
     let echo: Bucket
     /// Full entries (grammar, phrases, origin). Servers before 2.1 count them under `enrich`.
     var full: Bucket? = nil
+    /// Recall practice and sentence checks, Premium only. Servers before 2.2 have neither.
+    var practice: Bucket? = nil
+    var check: Bucket? = nil
 }
 
 /// Everything the server knows about a word. `sampleUsage` doubles as the example sentence.
@@ -90,6 +93,8 @@ enum AIRequestError: LocalizedError, Equatable {
     case offline
     /// The learner hasn't allowed AI yet. Never sent; the app asks first.
     case consentRequired
+    /// Part of Premium; the app normally opens the paywall before asking.
+    case premiumRequired
 
     var errorDescription: String? {
         switch self {
@@ -107,6 +112,8 @@ enum AIRequestError: LocalizedError, Equatable {
             String(localized: "You're offline. Connect to the internet and try again.")
         case .consentRequired:
             String(localized: "Allow AI in Settings to use this.")
+        case .premiumRequired:
+            String(localized: "This is part of Echoknot Premium.")
         }
     }
 }
@@ -115,6 +122,8 @@ enum AIRequestError: LocalizedError, Equatable {
 struct AIGateway: Sendable {
     let enrich: @Sendable (_ word: String, _ language: LearningLanguage, _ learner: LearnerLocale, _ level: ProficiencyLevel, _ detail: AIDetail) async throws -> (EnrichResult, AIQuotaStatus?)
     let generateEcho: @Sendable (_ words: [String], _ language: LearningLanguage, _ learner: LearnerLocale, _ level: ProficiencyLevel, _ sentences: Int) async throws -> (EchoResult, AIQuotaStatus?)
+    let practice: @Sendable (_ words: [String], _ language: LearningLanguage, _ learner: LearnerLocale, _ level: ProficiencyLevel) async throws -> (PracticeResult, AIQuotaStatus?)
+    let check: @Sendable (_ word: String, _ sentence: String, _ language: LearningLanguage, _ learner: LearnerLocale, _ level: ProficiencyLevel) async throws -> (SentenceCheck, AIQuotaStatus?)
     let fetchQuota: @Sendable () async throws -> AIQuotaStatus
 
     static let live: AIGateway = {
@@ -125,6 +134,12 @@ struct AIGateway: Sendable {
             },
             generateEcho: { words, language, learner, level, sentences in
                 try await client.generateEcho(words: words, language: language, learner: learner, level: level, sentences: sentences)
+            },
+            practice: { words, language, learner, level in
+                try await client.practice(words: words, language: language, learner: learner, level: level)
+            },
+            check: { word, sentence, language, learner, level in
+                try await client.check(word: word, sentence: sentence, language: language, learner: learner, level: level)
             },
             fetchQuota: {
                 try await client.fetchQuota()
@@ -188,6 +203,21 @@ struct EchoknotAPIClient: Sendable {
         let sentences: Int
     }
 
+    private struct PracticeBody: Encodable {
+        let words: [String]
+        let language: String
+        let learnerLocale: String
+        let level: String
+    }
+
+    private struct CheckBody: Encodable {
+        let word: String
+        let sentence: String
+        let language: String
+        let learnerLocale: String
+        let level: String
+    }
+
     private struct ResultEnvelope<Result: Decodable>: Decodable {
         let result: Result
         let quota: AIQuotaStatus?
@@ -216,6 +246,18 @@ struct EchoknotAPIClient: Sendable {
     func generateEcho(words: [String], language: LearningLanguage, learner: LearnerLocale, level: ProficiencyLevel, sentences: Int) async throws -> (EchoResult, AIQuotaStatus?) {
         let body = EchoBody(words: words, language: language.apiName, learnerLocale: learner.apiCode, level: level.rawValue, sentences: sentences)
         let envelope: ResultEnvelope<EchoResult> = try await send("echo", method: "POST", body: body)
+        return (envelope.result, envelope.quota)
+    }
+
+    func practice(words: [String], language: LearningLanguage, learner: LearnerLocale, level: ProficiencyLevel) async throws -> (PracticeResult, AIQuotaStatus?) {
+        let body = PracticeBody(words: words, language: language.apiName, learnerLocale: learner.apiCode, level: level.rawValue)
+        let envelope: ResultEnvelope<PracticeResult> = try await send("practice", method: "POST", body: body)
+        return (envelope.result, envelope.quota)
+    }
+
+    func check(word: String, sentence: String, language: LearningLanguage, learner: LearnerLocale, level: ProficiencyLevel) async throws -> (SentenceCheck, AIQuotaStatus?) {
+        let body = CheckBody(word: word, sentence: sentence, language: language.apiName, learnerLocale: learner.apiCode, level: level.rawValue)
+        let envelope: ResultEnvelope<SentenceCheck> = try await send("check", method: "POST", body: body)
         return (envelope.result, envelope.quota)
     }
 
@@ -292,6 +334,8 @@ struct EchoknotAPIClient: Sendable {
         switch (status, envelope?.error?.code) {
         case (429, "quota_exceeded"), (_, "quota_exceeded"):
             return .quotaExceeded(envelope?.quota)
+        case (_, "premium_required"):
+            return .premiumRequired
         case (401, _):
             return .unauthorized
         case (400, _), (413, _):

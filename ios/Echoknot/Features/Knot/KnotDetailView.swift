@@ -145,6 +145,12 @@ struct KnotDetailView: View {
                     }
                 }
 
+                if !knot.needsMeaning {
+                    // Using the word is how it sticks: write it, get it corrected.
+                    SentenceCheckSection(knot: knot)
+                        .id(knot.id)
+                }
+
                 if !similar.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         GroupTitle("Similar words")

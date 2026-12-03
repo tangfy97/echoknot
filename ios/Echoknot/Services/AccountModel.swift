@@ -31,7 +31,13 @@ final class AccountModel {
         ai.isPremium = { [weak self] in self?.hasPremium ?? false }
     }
 
-    var hasPremium: Bool { premium.hasPremiumAccess }
+    var hasPremium: Bool {
+        #if DEBUG
+        // Lets a debug build open Premium screens without a purchase, e.g. against a local server.
+        if ProcessInfo.processInfo.environment["ECHOKNOT_DEBUG_PREMIUM"] == "1" { return true }
+        #endif
+        return premium.hasPremiumAccess
+    }
     var isSignedIn: Bool { session.isSignedIn }
 
     /// The one place that decides whether a Premium feature is open.

@@ -1,6 +1,6 @@
 # Echoknot privacy policy
 
-Effective date: 1 December 2026 (Echoknot 2.0)
+Effective date: 3 December 2026 (Echoknot 2.1)
 
 Echoknot keeps your words on your iPhone. A few things leave it, only for the reasons below.
 
@@ -12,13 +12,14 @@ them as JSON or PDF, import them again, or delete them all in Settings.
 
 ## AI features
 
-AI fills in words and writes stories only after you allow it (on first launch, or later in
-Settings → AI). You can turn it off at any time.
+AI fills in words, writes stories and practice, and checks your sentences only after you allow it
+(on first launch, or later in Settings → AI). You can turn it off at any time.
 
 When you use an AI feature, Echoknot sends the word or words, the language you're learning, your
 level and your app language to Echoknot's server (tang-spark.no). The server sends a request to
-Alibaba Cloud's Qwen model and returns the result. Notes such as where you met a word, your tags
-and your stories are not sent.
+Alibaba Cloud's Qwen model and returns the result. When you ask Echoknot to check a sentence you
+wrote with a word, that sentence is sent too. Notes such as where you met a word, your tags and your
+stories are not sent. The server doesn't keep what you send.
 
 To keep daily AI limits fair, every installation signs in to Firebase Authentication anonymously.
 This gives the device a random ID with no name or email attached. The server keeps a count of AI
@@ -51,7 +52,8 @@ analytics.
 ## Services used
 
 - Echoknot server on Netlify (tang-spark.no): AI requests and daily counts
-- Alibaba Cloud Model Studio (Qwen): writing meanings, examples and stories
+- Alibaba Cloud Model Studio (Qwen): writing meanings, examples, stories and practice, and checking
+  your sentences
 - Google Firebase: anonymous and Apple sign-in, App Check, Premium backup (Firestore)
 - Apple: App Store purchases, Sign in with Apple, App Attest
 

@@ -156,6 +156,17 @@ extension View {
         modifier(PremiumLock(locked: locked))
     }
 
+    /// A text field on a card: its outline meets 3:1 and turns clay while it has focus.
+    func inputField(focused: Bool) -> some View {
+        padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(Color.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(focused ? Color.clay : Color.fieldBorder, lineWidth: focused ? 1.5 : 1)
+            )
+    }
+
     /// A card for content: knots, examples, stories.
     func contentGroup() -> some View {
         background(Color.card, in: RoundedRectangle(cornerRadius: Metrics.groupRadius, style: .continuous))
@@ -302,6 +313,21 @@ extension AnyTransition {
     }
 }
 
+/// The clay lock that marks a Premium feature. It grows with the text size.
+struct PremiumLockBadge: View {
+    @ScaledMetric(relativeTo: .caption2) var size: CGFloat = 16
+
+    var body: some View {
+        Image(systemName: "lock.fill")
+            .font(.system(size: size * 0.56, weight: .bold))
+            .foregroundStyle(Color.onAccent)
+            .frame(width: size, height: size)
+            .background(Color.clay, in: .circle)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The badge on a control's corner. Rows with text to the edge put the badge in line instead.
 private struct PremiumLock: ViewModifier {
     let locked: Bool
     @ScaledMetric(relativeTo: .caption2) private var badge: CGFloat = 16
@@ -310,13 +336,8 @@ private struct PremiumLock: ViewModifier {
         content
             .overlay(alignment: .topTrailing) {
                 if locked {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: badge * 0.56, weight: .bold))
-                        .foregroundStyle(Color.onAccent)
-                        .frame(width: badge, height: badge)
-                        .background(Color.clay, in: .circle)
+                    PremiumLockBadge(size: badge)
                         .offset(x: badge * 0.375, y: -badge * 0.375)
-                        .accessibilityHidden(true)
                 }
             }
             .accessibilityValue(locked ? Text("Premium") : Text(verbatim: ""))

@@ -23,10 +23,16 @@ final class AIModelTests: XCTestCase {
         },
         echo: @escaping @Sendable ([String], LearningLanguage, LearnerLocale, ProficiencyLevel, Int) async throws -> (EchoResult, AIQuotaStatus?) = { _, _, _, _, _ in
             (EchoResult(story: "Het regent.", translation: "It rains."), AIModelTests.quota(stories: 1))
+        },
+        practice: @escaping @Sendable ([String], LearningLanguage, LearnerLocale, ProficiencyLevel) async throws -> (PracticeResult, AIQuotaStatus?) = { words, _, _, _ in
+            (PracticeResult(items: words.map { PracticeItem(word: $0, sentence: "Ik zie ___.", answer: $0, hint: "I see it.") }), nil)
+        },
+        check: @escaping @Sendable (String, String, LearningLanguage, LearnerLocale, ProficiencyLevel) async throws -> (SentenceCheck, AIQuotaStatus?) = { _, sentence, _, _, _ in
+            (SentenceCheck(verdict: .correct, corrected: sentence, changes: [], wordUse: "good", wordNote: "", translation: ""), nil)
         }
     ) -> AIModel {
         AIModel(
-            gateway: AIGateway(enrich: enrich, generateEcho: echo, fetchQuota: { AIModelTests.quota() }),
+            gateway: AIGateway(enrich: enrich, generateEcho: echo, practice: practice, check: check, fetchQuota: { AIModelTests.quota() }),
             library: library,
             learner: { .english }
         )
@@ -100,5 +106,89 @@ final class AIModelTests: XCTestCase {
         XCTAssertEqual(sent.first?.count, 8)
         XCTAssertEqual(echo.knotIDs.count, 8)
         XCTAssertEqual(library.echoes.first?.story, "Het regent.")
+    }
+
+    func testPracticeUsesAtMostThreeOfTheStorysWordsAndKeepsThem() async throws {
+        let library = makeLibrary()
+        library.updatePreferences { $0.aiConsent = .granted }
+        let calls = Calls()
+        let model = makeModel(library: library, practice: { words, language, _, _ in
+            await calls.record(words)
+            XCTAssertEqual(language, .dutch)
+            return (PracticeResult(items: words.map { PracticeItem(word: $0, sentence: "Ik zie ___.", answer: $0, hint: "") }), nil)
+        })
+        let echo = Echo(language: .dutch, story: "…", translation: "", knotIDs: [], words: ["fiets", "regen", "station", "trein", "kaas"])
+
+        let items = try await model.writePractice(for: echo)
+
+        let sent = await calls.words
+        XCTAssertEqual(sent.first?.count, 3)
+        XCTAssertTrue(Set(sent.first ?? []).isSubset(of: Set(echo.words)))
+        XCTAssertEqual(model.practiceByEchoID[echo.id], items)
+    }
+
+    func testPracticeAndChecksNeedConsent() async {
+        let model = makeModel(
+            library: makeLibrary(),
+            practice: { _, _, _, _ in XCTFail("must not call the server"); throw AIRequestError.unavailable },
+            check: { _, _, _, _, _ in XCTFail("must not call the server"); throw AIRequestError.unavailable }
+        )
+        let echo = Echo(language: .dutch, story: "…", translation: "", knotIDs: [], words: ["fiets"])
+        do {
+            try await model.writePractice(for: echo)
+            XCTFail("expected consentRequired")
+        } catch {
+            XCTAssertEqual(error as? AIRequestError, .consentRequired)
+        }
+        do {
+            _ = try await model.check(sentence: "Ik fiets.", for: Knot(word: "fietsen", language: .dutch))
+            XCTFail("expected consentRequired")
+        } catch {
+            XCTAssertEqual(error as? AIRequestError, .consentRequired)
+        }
+    }
+
+    func testCheckSendsTheKnotsWordAndTheSentence() async throws {
+        let library = makeLibrary()
+        library.updatePreferences { $0.aiConsent = .granted }
+        let model = makeModel(library: library, check: { word, sentence, language, _, _ in
+            XCTAssertEqual(word, "gezellig")
+            XCTAssertEqual(language, .dutch)
+            return (SentenceCheck(verdict: .fixed, corrected: "Het is gezellig.", changes: [.init(from: "Het gezellig", to: "Het is gezellig", why: "verb")], wordUse: "good", wordNote: "", translation: "It's cozy."), nil)
+        })
+
+        let result = try await model.check(sentence: "Het gezellig.", for: Knot(word: "gezellig", language: .dutch))
+
+        XCTAssertEqual(result.verdict, .fixed)
+        XCTAssertEqual(result.corrected, "Het is gezellig.")
+    }
+}
+
+final class PracticeGradeTests: XCTestCase {
+    func testExactAnswersAreRightIgnoringCaseSpacingAndPunctuation() {
+        XCTAssertEqual(PracticeGrade.grade(" Gezellig. ", answer: "gezellig"), .right)
+        XCTAssertEqual(PracticeGrade.grade("de  afspraak", answer: "de afspraak"), .right)
+    }
+
+    func testAnArticleAccentsOrOneLetterAreClose() {
+        XCTAssertEqual(PracticeGrade.grade("afspraak", answer: "de afspraak"), .close)
+        XCTAssertEqual(PracticeGrade.grade("die Erfahrung", answer: "Erfahrung"), .close)
+        XCTAssertEqual(PracticeGrade.grade("punktlich", answer: "pünktlich"), .close)
+        XCTAssertEqual(PracticeGrade.grade("verhuisen", answer: "verhuizen"), .close)
+        XCTAssertEqual(PracticeGrade.grade("llave", answer: "la llave"), .close)
+    }
+
+    func testOtherWordsAreWrong() {
+        XCTAssertEqual(PracticeGrade.grade("", answer: "gezellig"), .wrong)
+        XCTAssertEqual(PracticeGrade.grade("leuk", answer: "gezellig"), .wrong)
+        XCTAssertEqual(PracticeGrade.grade("de", answer: "het"), .wrong)
+        XCTAssertEqual(PracticeGrade.grade("verhuist", answer: "verhuizen"), .wrong)
+    }
+
+    func testTheBlankSplitsTheSentence() {
+        let item = PracticeItem(word: "fiets", sentence: "Ik neem ___ naar het werk.", answer: "de fiets", hint: "")
+        XCTAssertEqual(item.parts.before, "Ik neem ")
+        XCTAssertEqual(item.parts.after, " naar het werk.")
+        XCTAssertEqual(item.completed, "Ik neem de fiets naar het werk.")
     }
 }
