@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1 (22)
 
 - The paywall selects a plan that loaded, so Subscribe works even if one plan is missing.
 - Editing a knot shows each field's name above its value, and Cancel or a swipe down asks
