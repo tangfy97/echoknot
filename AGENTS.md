@@ -26,7 +26,8 @@ Domain/     Knot, Echo, Preferences, LearningLanguage (BCP-47), grammar types, A
 Data/       LibraryDatabase (GRDB/SQLite), LibraryStore (live arrays, write-through),
             SyncEngine + FirestoreRemote (per-record sync), LegacyMigration, LibraryTransfer
 Services/   EchoknotAPI (API v1 client), AIModel, AccountModel, FirebaseAuthService,
-            PremiumEntitlementService, Speaker (system voices, on the device)
+            PremiumEntitlementService, Speaker (natural voices from the server for Premium,
+            else the device's voices)
 Features/   Today, Wordbook, Knot (detail, editor), Echo, Settings, Premium (paywall), Onboarding, Shared
 Legacy/     1.x models and storage, read only, for migration. Remove once 1.x is gone.
 Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
@@ -43,6 +44,10 @@ Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
   whenever its timestamp moves.
 - **AI**: every device signs in to Firebase anonymously; `EchoknotAPIClient` sends the ID token,
   App Check token, StoreKit JWS and time zone. The server owns limits; the app shows its numbers.
+- **Listening**: with Premium and AI allowed, `Speaker` asks `POST /speak` for MP3 plus word timings
+  (Azure, cached on the server and in Caches/NaturalVoices) and maps them back to the text for
+  marking; otherwise, or on any failure, `AVSpeechSynthesizer`. Voice ids in `Domain/Voices.swift`
+  match `VOICES` in tang-spark.no `netlify/echoknot/speech.mjs`.
 - **Premium**: one subscription group, yearly (free trial) and monthly; ids in `PremiumProducts`.
   Every gate goes through `AccountModel.allows(_:)`; any screen opens the one paywall with
   `@Environment(\.showPaywall)`, naming the feature that led there. Plan: docs/PREMIUM.md.

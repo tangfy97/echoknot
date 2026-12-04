@@ -72,6 +72,18 @@ key moments.
 - **Echo**: the chosen words as capsules, then the latest story and earlier stories. Write a story
   is the bottom action.
 - **Settings**: a native form, a symbol on every row; links out end in an arrow.
+- **Voice** (Settings → Voice): a ringtone list. The natural voices by first name, then the
+  device's own voice named by the device ("iPhone"). Tapping a row plays the same everyday line in
+  that voice (recordings ship in the app, so trying needs no network or Premium) and, when it's
+  open, chooses it; a second tap stops it. The speaker fills while it plays, the check marks the
+  voice that reads now, so without Premium or AI the check stays on the device. Without Premium the
+  header carries the lock badge and the footer one Unlock button. No descriptions of voices.
+- **Selling a voice**: no pop-ups and no autoplay. After a free listen in the device's voice ends,
+  the story card fades in one clay row, "Hear it in a natural voice" with the lock badge, which
+  opens the paywall. The paywall's preview card reads the same lines in each voice, one capsule per
+  voice (the device's first); the one playing is filled and its icon is Stop.
+- **Loading a reading**: a natural voice takes about a second the first time. The play control
+  shows a spinner in its place until audio starts; it never moves or changes size.
 - **Paywall**: one sheet for every entry point, opened at the feature that led there. It shows
   before it tells: a preview that plays, then a Free vs Premium table, then the plans in a bottom
   bar with one button. The renewal terms sit under the button, never hidden. After buying, one

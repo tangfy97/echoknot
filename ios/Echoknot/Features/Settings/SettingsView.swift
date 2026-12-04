@@ -1,6 +1,7 @@
 import AuthenticationServices
 import StoreKit
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
@@ -80,6 +81,15 @@ struct SettingsView: View {
             } label: {
                 title("Language", systemImage: "character.bubble")
             }
+            NavigationLink {
+                VoicePickerView(language: library.preferences.learningLanguage)
+            } label: {
+                LabeledContent {
+                    Text(verbatim: voiceName)
+                } label: {
+                    title("Voice", systemImage: "waveform")
+                }
+            }
             Picker(selection: preference(\.level)) {
                 ForEach(ProficiencyLevel.allCases, id: \.self) { Text($0.label).tag($0) }
             } label: {
@@ -102,6 +112,11 @@ struct SettingsView: View {
             }
         }
         .listRowBackground(Color.card)
+    }
+
+    /// The voice reading the learning language: its natural voice with Premium, else this device's.
+    private var voiceName: String {
+        Speaker.shared.voiceInUse(for: library.preferences.learningLanguage).naturalVoice?.name ?? UIDevice.current.model
     }
 
     private var aiSection: some View {
@@ -133,7 +148,7 @@ struct SettingsView: View {
         } header: {
             GroupTitle("AI")
         } footer: {
-            Text("Words you ask about are sent to Echoknot's server and Alibaba Cloud's Qwen model. Limits reset at midnight.")
+            Text("Words you ask about are sent to Echoknot's server and Alibaba Cloud's Qwen model. What you play in a natural voice is read by Microsoft Azure. Limits reset at midnight.")
         }
         .listRowBackground(Color.card)
     }
@@ -156,7 +171,7 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Echoknot Premium")
                                     .foregroundStyle(Color.ink)
-                                Text("Listen to stories, full entries, backup")
+                                Text("Natural voices, full entries, backup")
                                     .font(.subheadline)
                                     .foregroundStyle(Color.muted)
                             }

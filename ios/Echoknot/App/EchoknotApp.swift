@@ -49,13 +49,20 @@ final class AppEnvironment {
             // A database that can't open must not stop the app; work in memory this launch.
             database = try! LibraryDatabase(url: nil)
         }
-        return AppEnvironment(
+        let environment = AppEnvironment(
             library: LibraryStore(database: database),
             gateway: .live,
             remote: FirestoreRemote(),
             auth: FirebaseAuthService.shared,
             premium: PremiumEntitlementService.shared
         )
+        let (account, ai) = (environment.account, environment.ai)
+        Speaker.shared.naturalVoices = NaturalVoiceSource(
+            isOpen: { account.allows(.listen) && ai.isAllowed },
+            isAllowed: { ai.isAllowed },
+            fetch: { text, voice in try await EchoknotAPIClient.live.speak(text: text, voice: voice) }
+        )
+        return environment
     }
 
     func start() async {

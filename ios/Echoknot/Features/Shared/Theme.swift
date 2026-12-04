@@ -140,6 +140,8 @@ extension View {
     func primaryAction() -> some View { modifier(NativeActionStyle(prominent: true)) }
     /// Actions beside the main one.
     func secondaryAction() -> some View { modifier(NativeActionStyle(prominent: false)) }
+    /// One control that turns prominent while it is the active one, such as the voice playing.
+    func nativeAction(prominent: Bool) -> some View { modifier(NativeActionStyle(prominent: prominent)) }
     /// Pins a bar to the bottom edge with the system scroll edge effect.
     func floatingBar<Bar: View>(@ViewBuilder content: () -> Bar) -> some View {
         modifier(FloatingBar(bar: content()))

@@ -21,7 +21,7 @@
     "_developerTeamID" : "X933P26489",
     "_failTransactionsEnabled" : false,
     "_locale" : "en_US",
-    "_storefront" : "USA",
+    "_storefront" : "NLD",
     "_storeKitErrors" : [
 
     ]
@@ -45,7 +45,7 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "23.99",
+          "displayPrice" : "39.99",
           "familyShareable" : true,
           "groupNumber" : 1,
           "internalID" : "6759300001",
@@ -78,7 +78,7 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "3.99",
+          "displayPrice" : "4.99",
           "familyShareable" : true,
           "groupNumber" : 1,
           "internalID" : "6759300002",

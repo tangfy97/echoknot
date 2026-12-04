@@ -1329,18 +1329,18 @@
         }
       }
     },
-    "Echoknot can write meanings, examples and short stories for you. To do that, the words you ask about are sent to Echoknot's server and processed by Alibaba Cloud's Qwen model.": {
+    "Echoknot can write meanings, examples and short stories for you, and read them in a natural voice. To do that, the words you ask about are sent to Echoknot's server and processed by Alibaba Cloud's Qwen model, and what you play is read by Microsoft Azure.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Echoknot 可以为你写出释义、例句和小故事。为此，你查询的词会发送到 Echoknot 的服务器，并由阿里云的通义千问模型处理。"
+            "value": "Echoknot 可以为你写出释义、例句和小故事，并用自然人声朗读。为此，你查询的词会发送到 Echoknot 的服务器，由阿里云的通义千问模型处理；你播放的内容由 Microsoft Azure 朗读。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Echoknot 可以為你寫出釋義、例句和小故事。為此，你查詢的詞會傳送到 Echoknot 的伺服器，並由阿里雲的通義千問模型處理。"
+            "value": "Echoknot 可以為你寫出釋義、例句和小故事，並用自然人聲朗讀。為此，你查詢的詞會傳送到 Echoknot 的伺服器，由阿里雲的通義千問模型處理；你播放的內容由 Microsoft Azure 朗讀。"
           }
         }
       }
@@ -1357,6 +1357,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Echoknot 無法驗證這台裝置。請重試或更新 App。"
+          }
+        }
+      }
+    },
+    "Echoknot couldn't sign in to its server. Try again in a moment.": {
+      "comment": "Error message when the app can't connect to the AI server.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echoknot 无法登录服务器，请稍后再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echoknot 無法登入伺服器，請稍後再試。"
           }
         }
       }
@@ -1665,18 +1682,34 @@
         }
       }
     },
-    "Hear your stories read aloud, learn every word in full, and keep it all.": {
+    "Hear it in a natural voice": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "听故事朗读，完整学会每个词，并把一切都留住。"
+            "value": "用自然人声听一遍"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "聽故事朗讀，完整學會每個詞，並把一切都留住。"
+            "value": "用自然人聲聽一遍"
+          }
+        }
+      }
+    },
+    "Hear your stories in a natural voice, learn every word in full, and keep it all.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用自然人声听你的故事，完整学会每个词，并把一切都留住。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用自然人聲聽你的故事，完整學會每個詞，並把一切都留住。"
           }
         }
       }
@@ -1969,38 +2002,6 @@
         }
       }
     },
-    "Listen to stories": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "听故事朗读"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聽故事朗讀"
-          }
-        }
-      }
-    },
-    "Listen to stories, full entries, backup": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "故事朗读、完整词条、备份"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "故事朗讀、完整詞條、備份"
-          }
-        }
-      }
-    },
     "Listen to your stories": {
       "localizations": {
         "zh-Hans": {
@@ -2109,6 +2110,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "很道地"
+          }
+        }
+      }
+    },
+    "Natural voices": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自然人声"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自然人聲"
+          }
+        }
+      }
+    },
+    "Natural voices, full entries, backup": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自然人声、完整词条、备份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自然人聲、完整詞條、備份"
           }
         }
       }
@@ -2577,22 +2610,6 @@
         }
       }
     },
-    "Play a preview": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "试听"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "試聽"
-          }
-        }
-      }
-    },
     "Play latest": {
       "localizations": {
         "zh-Hans": {
@@ -2605,6 +2622,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "播放最新故事"
+          }
+        }
+      }
+    },
+    "Playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在播放"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在播放"
           }
         }
       }
@@ -3665,18 +3698,34 @@
         }
       }
     },
-    "Up to %lld stories a day, read aloud.": {
+    "Unlock natural voices": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每天最多 %lld 篇故事，并可朗读。"
+            "value": "解锁自然人声"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每天最多 %lld 篇故事，並可朗讀。"
+            "value": "解鎖自然人聲"
+          }
+        }
+      }
+    },
+    "Up to %lld stories a day, read in a natural voice.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天最多 %lld 篇故事，用自然人声朗读。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天最多 %lld 篇故事，用自然人聲朗讀。"
           }
         }
       }
@@ -3793,6 +3842,22 @@
         }
       }
     },
+    "Voice": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "朗读声音"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "朗讀聲音"
+          }
+        }
+      }
+    },
     "What are you learning?": {
       "localizations": {
         "zh-Hans": {
@@ -3905,18 +3970,18 @@
         }
       }
     },
-    "Words you ask about are sent to Echoknot's server and Alibaba Cloud's Qwen model. Limits reset at midnight.": {
+    "Words you ask about are sent to Echoknot's server and Alibaba Cloud's Qwen model. What you play in a natural voice is read by Microsoft Azure. Limits reset at midnight.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你查询的词会发送到 Echoknot 的服务器和阿里云的通义千问模型。次数在午夜重置。"
+            "value": "你查询的词会发送到 Echoknot 的服务器和阿里云的通义千问模型。用自然人声播放的内容由 Microsoft Azure 朗读。次数在午夜重置。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你查詢的詞會傳送到 Echoknot 的伺服器和阿里雲的通義千問模型。次數在午夜重設。"
+            "value": "你查詢的詞會傳送到 Echoknot 的伺服器和阿里雲的通義千問模型。用自然人聲播放的內容由 Microsoft Azure 朗讀。次數在午夜重設。"
           }
         }
       }
@@ -4352,10 +4417,7 @@
           }
         }
       }
-    },
-    "·": {
-      "shouldTranslate": false
     }
   },
-  "version": "1.0"
+  "version": "1.1"
 }

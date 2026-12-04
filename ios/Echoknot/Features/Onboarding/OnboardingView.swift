@@ -72,7 +72,7 @@ struct AIConsentView: View {
                 Text("Use AI to fill in words?")
                     .font(.system(.largeTitle, design: .serif).weight(.semibold))
 
-                Text("Echoknot can write meanings, examples and short stories for you. To do that, the words you ask about are sent to Echoknot's server and processed by Alibaba Cloud's Qwen model.")
+                Text("Echoknot can write meanings, examples and short stories for you, and read them in a natural voice. To do that, the words you ask about are sent to Echoknot's server and processed by Alibaba Cloud's Qwen model, and what you play is read by Microsoft Azure.")
                     .font(.body)
 
                 Text("You can change this any time in Settings.")

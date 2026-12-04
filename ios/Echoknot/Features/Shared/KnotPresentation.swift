@@ -241,7 +241,8 @@ struct FlowLayout: Layout {
 
 // MARK: Listening
 
-/// Reads a word or sentence aloud with the system voice. Free, on the device.
+/// Reads a word or sentence aloud, a little slower: the device's voice, or the chosen natural
+/// voice with Premium. While a natural reading is on its way, the speaker gives way to a spinner.
 struct SpeakButton: View {
     let text: String
     let language: LearningLanguage
@@ -258,13 +259,40 @@ struct SpeakButton: View {
                 speaker.speak(text, language: language, id: id, rate: Speaker.slowRate)
             }
         } label: {
-            Image(systemName: speaking ? "speaker.wave.2.fill" : "speaker.wave.2")
-                .foregroundStyle(Color.clay)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(.rect)
+            ZStack {
+                if speaking && speaker.isPreparing {
+                    ProgressView()
+                } else {
+                    Image(systemName: speaking ? "speaker.wave.2.fill" : "speaker.wave.2")
+                        .foregroundStyle(Color.clay)
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(speaking ? "Stop" : "Listen")
+    }
+}
+
+/// The story's play label: a spinner in place of the symbol while a natural reading loads.
+struct ListenLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let isLoading: Bool
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            if isLoading {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Image(systemName: systemImage)
+            }
+        }
+        .font(.subheadline.weight(.semibold))
     }
 }
 

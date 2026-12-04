@@ -77,6 +77,19 @@ struct EnrichResult: Codable, Equatable, Sendable {
     }
 }
 
+/// A natural voice reading a text: MP3 audio and when each word starts.
+struct SpokenAudio: Sendable {
+    struct Mark: Codable, Equatable, Sendable {
+        /// When the word starts, in seconds into the audio.
+        let start: TimeInterval
+        /// The word, as UTF-16 offsets into the text that was sent.
+        let range: NSRange
+    }
+
+    let audio: Data
+    let marks: [Mark]
+}
+
 struct EchoResult: Codable, Equatable, Sendable {
     let story: String
     let translation: String
@@ -218,6 +231,17 @@ struct EchoknotAPIClient: Sendable {
         let level: String
     }
 
+    private struct SpeakBody: Encodable {
+        let text: String
+        let voice: String
+    }
+
+    private struct SpeakEnvelope: Decodable {
+        let audio: String
+        /// [start ms, UTF-16 offset, UTF-16 length] per word.
+        let marks: [[Int]]
+    }
+
     private struct ResultEnvelope<Result: Decodable>: Decodable {
         let result: Result
         let quota: AIQuotaStatus?
@@ -259,6 +283,17 @@ struct EchoknotAPIClient: Sendable {
         let body = CheckBody(word: word, sentence: sentence, language: language.apiName, learnerLocale: learner.apiCode, level: level.rawValue)
         let envelope: ResultEnvelope<SentenceCheck> = try await send("check", method: "POST", body: body)
         return (envelope.result, envelope.quota)
+    }
+
+    /// `text` read by a natural voice. The server caches each reading, so a repeat is free.
+    func speak(text: String, voice: String) async throws -> SpokenAudio {
+        let envelope: SpeakEnvelope = try await send("speak", method: "POST", body: SpeakBody(text: text, voice: voice))
+        guard let audio = Data(base64Encoded: envelope.audio), !audio.isEmpty else { throw AIRequestError.unavailable }
+        let marks = envelope.marks.compactMap { mark -> SpokenAudio.Mark? in
+            guard mark.count == 3 else { return nil }
+            return SpokenAudio.Mark(start: TimeInterval(mark[0]) / 1000, range: NSRange(location: mark[1], length: mark[2]))
+        }
+        return SpokenAudio(audio: audio, marks: marks)
     }
 
     func fetchQuota() async throws -> AIQuotaStatus {

@@ -1,6 +1,7 @@
 import AuthenticationServices
 import StoreKit
 import SwiftUI
+import UIKit
 
 /// Echoknot Premium, sold through Apple's in-app subscriptions (StoreKit 2): Apple's own sheet
 /// confirms the purchase. The page shows the feature that led here (playable), what Premium adds
@@ -385,9 +386,9 @@ private struct PaywallHero: View {
 
     private var promise: LocalizedStringKey {
         switch feature {
-        case .listen, nil: "Hear your stories read aloud, learn every word in full, and keep it all."
+        case .listen, nil: "Hear your stories in a natural voice, learn every word in full, and keep it all."
         case .fullEntries: "Grammar, phrases and origin for every word you save."
-        case .moreStories: "Up to \(AILimits.premiumStories) stories a day, read aloud."
+        case .moreStories: "Up to \(AILimits.premiumStories) stories a day, read in a natural voice."
         case .practice, .sentenceCheck: "Recall your words in new sentences, and write your own, corrected."
         case .backup: "Your words and stories, backed up and on all your devices."
         }
@@ -417,41 +418,40 @@ private extension View {
     }
 }
 
-/// The first lines of the learner's latest story (or a sample), read aloud on tap with each word
-/// marked as it's spoken: Premium's listening, tried before buying.
+/// The first lines of the learner's latest story (or a sample), and a button per voice: the
+/// device's, free, then Premium's natural voices. Each reads the same lines, marking each word, so
+/// the difference is heard, not described.
 private struct ListenDemo: View {
     @Environment(LibraryStore.self) private var library
     private var speaker: Speaker { .shared }
-    private static let id = "paywall-preview"
 
     var body: some View {
+        // The latest story, else the everyday line in the language being learned.
         let echo = library.echoes.first
-        let text = Self.preview(of: echo?.story ?? Sample.story)
-        let language = echo?.language ?? .english
-        let playing = speaker.isSpeaking(Self.id)
+        let language = echo?.language ?? library.preferences.learningLanguage
+        let text = echo.map { Self.preview(of: $0.story) } ?? language.voicePreviewLine
+        let playing = speaker.speakingID?.hasPrefix(Self.idPrefix) == true
         VStack(alignment: .leading, spacing: 16) {
-            Text(Highlight.attributed(text, terms: echo?.words ?? [Sample.wordBike, Sample.wordCozy], spoken: playing ? speaker.spokenRange : nil))
+            Text(Highlight.attributed(text, terms: echo?.words ?? [], spoken: playing ? speaker.spokenRange : nil))
                 .font(.story)
                 .foregroundStyle(Color.ink)
                 .lineSpacing(5)
                 .fixedSize(horizontal: false, vertical: true)
-            Button {
-                if playing {
-                    speaker.stop()
-                } else {
-                    speaker.speak(text, language: language, id: Self.id)
+            FlowLayout(spacing: 8) {
+                VoiceTry(name: Text(verbatim: UIDevice.current.model), systemImage: "iphone", choice: .device, text: text, language: language)
+                ForEach(language.naturalVoices) { voice in
+                    VoiceTry(name: Text(verbatim: voice.name), systemImage: "waveform", choice: .natural(voice), text: text, language: language)
                 }
-            } label: {
-                Label(playing ? "Stop" : "Play a preview", systemImage: playing ? "stop.fill" : "play.fill")
-                    .font(.subheadline.weight(.semibold))
             }
-            .secondaryAction()
-            .buttonBorderShape(.capsule)
         }
         .padding(Metrics.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentGroup()
+        .onDisappear { if speaker.speakingID?.hasPrefix(Self.idPrefix) == true { speaker.stop() } }
     }
+
+    static let idPrefix = "paywall-preview:"
+    static func id(_ choice: VoiceChoice) -> String { idPrefix + (choice.naturalVoice?.id ?? "device") }
 
     /// The first two sentences: enough to hear it, not the whole story.
     static func preview(of story: String) -> String {
@@ -462,6 +462,45 @@ private struct ListenDemo: View {
         }
         let joined = sentences.joined().trimmingCharacters(in: .whitespacesAndNewlines)
         return joined.isEmpty ? story : joined
+    }
+}
+
+/// One voice reading the preview: the one playing is filled; a tap on it stops.
+private struct VoiceTry: View {
+    let name: Text
+    let systemImage: String
+    let choice: VoiceChoice
+    let text: String
+    let language: LearningLanguage
+
+    private var speaker: Speaker { .shared }
+
+    var body: some View {
+        let id = ListenDemo.id(choice)
+        let playing = speaker.isSpeaking(id)
+        Button {
+            if playing {
+                speaker.stop()
+            } else {
+                speaker.speak(text, language: language, id: id, trying: choice)
+            }
+        } label: {
+            Label {
+                name
+            } icon: {
+                if playing && speaker.isPreparing {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: playing ? "stop.fill" : systemImage)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .fixedSize()
+        }
+        .nativeAction(prominent: playing)
+        .buttonBorderShape(.capsule)
+        .accessibilityAddTraits(playing ? .isSelected : [])
     }
 }
 
@@ -476,7 +515,7 @@ private struct ComparisonTable: View {
     }
 
     private let rows: [Row] = [
-        Row(id: "listen", systemImage: "play.circle", title: "Listen to stories", free: nil, premium: nil),
+        Row(id: "voices", systemImage: "waveform", title: "Natural voices", free: nil, premium: nil),
         Row(id: "practice", systemImage: "pencil.and.list.clipboard", title: "Recall practice", free: nil, premium: nil),
         Row(id: "check", systemImage: "checkmark.bubble", title: "Sentence checks", free: nil, premium: nil),
         Row(id: "full", systemImage: "text.book.closed", title: "Full word entries", free: "\(AILimits.freeFullEntries) a day", premium: "\(AILimits.premiumFullEntries) a day"),
@@ -709,8 +748,6 @@ struct TrialTimeline: View {
 
 /// Stand-ins until the learner has stories and knots of their own: the page then shows theirs.
 private enum Sample {
-    static let story = "I take the bike to the station. It is cozy in the morning."
-    static let wordBike = "bike"
     static let wordCozy = "cozy"
     static let word = "the bike"
     static let meaning = "a bicycle"
@@ -787,7 +824,7 @@ struct PremiumWelcomeView: View {
     @ViewBuilder private var listenRow: some View {
         let latest = library.echoes.first
         HStack(spacing: 12) {
-            Label("Listen to stories", systemImage: "play.circle")
+            Label("Natural voices", systemImage: "waveform")
                 .labelStyle(.iconColumn)
                 .foregroundStyle(Color.ink)
             Spacer(minLength: 8)
@@ -796,8 +833,11 @@ struct PremiumWelcomeView: View {
                 Button {
                     speaker.toggle(latest.story, language: latest.language, id: latest.id)
                 } label: {
-                    Label(playing && !speaker.isPaused ? "Pause" : "Play latest", systemImage: playing && !speaker.isPaused ? "pause.fill" : "play.fill")
-                        .font(.subheadline.weight(.semibold))
+                    ListenLabel(
+                        title: playing && !speaker.isPaused && !speaker.isPreparing ? "Pause" : "Play latest",
+                        systemImage: playing && !speaker.isPaused ? "pause.fill" : "play.fill",
+                        isLoading: playing && speaker.isPreparing
+                    )
                 }
                 .secondaryAction()
                 .buttonBorderShape(.capsule)

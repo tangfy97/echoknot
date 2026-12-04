@@ -86,6 +86,28 @@ final class EchoknotAPIClientTests: XCTestCase {
         XCTAssertEqual(quota?.enrich.remaining, 29)
     }
 
+    func testSpeakSendsTextAndVoiceAndDecodesAudioWithMarks() async throws {
+        var captured: URLRequest?
+        var capturedBody: [String: Any]?
+        MockURLProtocol.requestHandler = { [self] request in
+            captured = request
+            capturedBody = Self.body(of: request)
+            let audio = Data("mp3".utf8).base64EncodedString()
+            return respond(200, #"{"audio":"\#(audio)","marks":[[50,0,3],[400,4,6],[9]]}"#, url: request.url!)
+        }
+
+        let spoken = try await makeClient().speak(text: "Het regent.", voice: "nl-NL-FennaNeural")
+
+        XCTAssertEqual(captured?.url?.absoluteString, "https://api.echoknot.test/v1/speak")
+        XCTAssertEqual(capturedBody?["text"] as? String, "Het regent.")
+        XCTAssertEqual(capturedBody?["voice"] as? String, "nl-NL-FennaNeural")
+        XCTAssertEqual(spoken.audio, Data("mp3".utf8))
+        XCTAssertEqual(spoken.marks, [
+            SpokenAudio.Mark(start: 0.05, range: NSRange(location: 0, length: 3)),
+            SpokenAudio.Mark(start: 0.4, range: NSRange(location: 4, length: 6)),
+        ])
+    }
+
     func testMissingAppCheckAndEntitlementLeaveHeadersOut() async throws {
         var captured: URLRequest?
         MockURLProtocol.requestHandler = { [self] request in

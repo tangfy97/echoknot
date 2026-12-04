@@ -1,6 +1,6 @@
 # Echoknot privacy policy
 
-Effective date: 3 December 2026 (Echoknot 2.1)
+Effective date: 4 December 2026 (Echoknot 2.2)
 
 Echoknot keeps your words on your iPhone. A few things leave it, only for the reasons below.
 
@@ -18,8 +18,9 @@ AI fills in words, writes stories and practice, and checks your sentences only a
 When you use an AI feature, Echoknot sends the word or words, the language you're learning, your
 level and your app language to Echoknot's server (tang-spark.no). The server sends a request to
 Alibaba Cloud's Qwen model and returns the result. When you ask Echoknot to check a sentence you
-wrote with a word, that sentence is sent too. Notes such as where you met a word, your tags and your
-stories are not sent. The server doesn't keep what you send.
+wrote with a word, that sentence is sent too. Notes such as where you met a word and your tags are
+not sent, and stories are sent only to be read aloud (see Listening). The server doesn't keep what
+you send.
 
 To keep daily AI limits fair, every installation signs in to Firebase Authentication anonymously.
 This gives the device a random ID with no name or email attached. The server keeps a count of AI
@@ -42,7 +43,15 @@ Delete all knots and stories removes them from your iPhone, and from your backup
 
 ## Listening
 
-Words, examples and stories are read aloud by your iPhone's own voices. Nothing is sent for this.
+Without Premium, words, examples and stories are read aloud by your iPhone's own voices, and nothing
+is sent for this. Only the sample in the Premium screen is read in a natural voice, as below.
+
+With Premium and AI allowed, they are read in the natural voice you pick in Settings → Voice. The
+app sends the text you play and the voice's name to Echoknot's server, which has Microsoft Azure AI
+Speech read it and returns the audio. So the same text isn't read twice, the server keeps the audio
+for each text and voice, with nothing that identifies you, and your iPhone keeps recent readings.
+Choose your iPhone's own voice in Settings → Voice to send nothing. Trying a voice in that list plays
+a recording that comes with the app.
 
 ## What Echoknot doesn't do
 
@@ -51,9 +60,10 @@ analytics.
 
 ## Services used
 
-- Echoknot server on Netlify (tang-spark.no): AI requests and daily counts
+- Echoknot server on Netlify (tang-spark.no): AI and read-aloud requests, daily counts, and read-aloud audio
 - Alibaba Cloud Model Studio (Qwen): writing meanings, examples, stories and practice, and checking
   your sentences
+- Microsoft Azure AI Speech: reading text aloud in natural voices (Premium)
 - Google Firebase: anonymous and Apple sign-in, App Check, Premium backup (Firestore)
 - Apple: App Store purchases, Sign in with Apple, App Attest
 

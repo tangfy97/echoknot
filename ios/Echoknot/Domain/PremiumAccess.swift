@@ -12,7 +12,8 @@ enum PremiumProducts {
 
 /// What Premium adds. Each feature belongs to one page of the paywall.
 enum PremiumFeature: String, CaseIterable, Identifiable, Sendable {
-    /// Listening to a whole story, with its words marked as they are read.
+    /// Natural voices: words and stories read by a person-like voice, with each word marked.
+    /// Listening in the device's own voice is free.
     case listen
     /// Grammar, phrases and origin beyond the free daily few.
     case fullEntries

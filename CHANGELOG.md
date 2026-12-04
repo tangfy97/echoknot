@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2 (24)
+
+- Listening to stories is free, in the device's voice. Premium reads words, examples and stories
+  in natural voices (Microsoft Azure AI Speech), with
+  each word marked as it's read. Settings → Voice offers three voices per language and the
+  device's own; tapping one plays a short line in it, and anyone can try them.
+- A spinner stands in for the play button while a reading loads; anything that fails falls back
+  to the device's voice.
+- The paywall's preview reads the same lines in the iPhone's voice and each natural voice, to
+  compare; its table lists natural voices. After a free listen, a story offers its natural voice.
+- The AI consent, Settings → AI and the privacy policy name Microsoft Azure.
+- Uses the server's `speak` route (tang-spark.no, deployed 4 December 2026), with
+  `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` set on Netlify.
+
 ## 2.1 (23)
 
 - Premium: practise a story's words. Each comes back in a new sentence with the word left out;

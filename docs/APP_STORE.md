@@ -41,12 +41,13 @@ Data linked to the user, used for App Functionality only, not used for tracking:
 
 | Type | Why |
 |---|---|
-| Other User Content | Words sent for AI fills and stories; the library when Premium backup is on |
+| Other User Content | Words sent for AI fills and stories; text read aloud in a natural voice; the library when Premium backup is on |
 | User ID | The anonymous Firebase ID (daily AI limits) and the Apple account ID (backup) |
 | Email Address | Only if the user signs in with Apple and shares it |
+| Purchase History | The signed App Store transaction (and renewal info in grace), so the server applies Premium limits |
 
 Not collected: contacts, location, health, financial info, browsing, search, identifiers for
-advertising, usage data, diagnostics. `ios/Echoknot/PrivacyInfo.xcprivacy` declares the same three
+advertising, usage data, diagnostics. `ios/Echoknot/PrivacyInfo.xcprivacy` declares the same four
 types and the UserDefaults API reason (CA92.1).
 
 ## Notes for App Review
@@ -62,8 +63,9 @@ Paste into App Review Information → Notes:
 > To try it: on Today, type a Dutch word such as "fiets" in the field at the top and press
 > Return. The meaning and example appear a moment later. After three words, Echo → Write a story.
 >
-> Premium (auto-renewable, yearly with a one-week free trial, or monthly) reads stories aloud
-> (Echo → a story → the play button), raises the daily AI limits (full word entries: knot page →
+> Premium (auto-renewable, yearly with a one-week free trial, or monthly) reads words and stories
+> aloud in natural voices (Settings → Voice picks the voice; listening in the iPhone's own voice is
+> free: Echo → a story → Listen), raises the daily AI limits (full word entries: knot page →
 > "Add grammar and more") and adds backup with Sign in with Apple. Settings → Echoknot Premium
 > opens the subscription. Hearing a single word (the speaker by it) is free.
 >

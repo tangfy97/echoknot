@@ -12,6 +12,10 @@ Open problems, with what would close them. Remove an entry in the change that fi
   budget (`legacy-calls`, `ECHOKNOT_LEGACY_DAILY_LIMIT`), so it can't use up API v1's. Once few
   1.x installs are left, set `ECHOKNOT_LEGACY_AI=off` on Netlify (1.x then shows "Update
   Echoknot"), and later remove it.
+- **Natural voices need a production Azure resource.** The samples used a free (F0) Speech
+  resource, limited to 20 requests a minute. Before 2.2: create a Standard (S0) resource with a
+  budget alert, set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` on Netlify, and deploy the
+  `speak` route.
 - **`Legacy/` and `AppStateCrypto` stay** until no 1.x installs are left to migrate.
 - **App Store Connect** privacy answers and review notes must be entered by hand from
   docs/APP_STORE.md.
@@ -27,12 +31,11 @@ Open problems, with what would close them. Remove an entry in the change that fi
 - 2.1: story listening with each language's voice on a device (VoiceOver alongside, interruptions
   by calls).
 - On a physical iPhone: App Attest tokens, VoiceOver, frame pacing.
+- 2.2: natural voices on a device: word marking through a whole story, slow speed, interruptions,
+  and the paywall preview for a free user (the simulator walkthrough covered the picker, consent and
+  a sentence read by Azure).
 
 ## Product
-
-- **App Privacy may need "Purchases".** Since 2.0 the app sends its subscription transaction to
-  the server for Premium limits; the App Store privacy answers and `PrivacyInfo.xcprivacy` don't
-  list Purchase History. Owner to decide before submitting 2.1.
 
 - No spaced repetition: nothing brings a learner back to words due for review. Owner's decision.
 - 1.x edits to a word that 2.0 already has don't carry over from the 1.x backup (new words do).

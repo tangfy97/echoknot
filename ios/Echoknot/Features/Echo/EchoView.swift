@@ -260,6 +260,8 @@ struct StoryCard: View {
     @Environment(AccountModel.self) private var account
     @Environment(\.showPaywall) private var showPaywall
     @State private var showTranslation = false
+    /// After a free listen in the device's voice: the same story in a natural voice is one tap away.
+    @State private var offersNaturalVoice = false
     private var speaker: Speaker { .shared }
 
     var body: some View {
@@ -287,15 +289,14 @@ struct StoryCard: View {
 
             HStack(spacing: 20) {
                 Button(action: listen) {
-                    Label(
-                        isPlaying && !speaker.isPaused ? "Pause" : "Listen",
-                        systemImage: isPlaying && !speaker.isPaused ? "pause.fill" : "play.fill"
+                    ListenLabel(
+                        title: isPlaying && !speaker.isPaused && !speaker.isPreparing ? "Pause" : "Listen",
+                        systemImage: isPlaying && !speaker.isPaused ? "pause.fill" : "play.fill",
+                        isLoading: isPlaying && speaker.isPreparing
                     )
-                    .font(.subheadline.weight(.semibold))
                 }
                 .secondaryAction()
                 .buttonBorderShape(.capsule)
-                .premiumLock(!account.allows(.listen))
 
                 Group {
                     if isPlaying {
@@ -327,16 +328,30 @@ struct StoryCard: View {
                 .font(.title3)
                 .buttonStyle(.borderless)
             }
+
+            if offersNaturalVoice && !account.allows(.listen) {
+                Button { showPaywall(.listen) } label: {
+                    HStack(spacing: 8) {
+                        Label("Hear it in a natural voice", systemImage: "waveform")
+                        PremiumLockBadge()
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.clay)
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.borderless)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
         .padding(.vertical, 6)
+        .onChange(of: isPlaying) { wasPlaying, playing in
+            guard wasPlaying, !playing, !account.allows(.listen) else { return }
+            withAnimation(FlowMotion.change) { offersNaturalVoice = true }
+        }
         .onDisappear { if speaker.isSpeaking(echo.id) { speaker.stop() } }
     }
 
     private func listen() {
-        guard account.allows(.listen) else {
-            showPaywall(.listen)
-            return
-        }
         speaker.toggle(echo.story, language: echo.language, id: echo.id)
     }
 }
