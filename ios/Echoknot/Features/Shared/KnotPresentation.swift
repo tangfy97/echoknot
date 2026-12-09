@@ -73,13 +73,21 @@ extension ProficiencyLevel {
     }
 }
 
-extension ThemeMode {
-    var label: String {
-        switch self {
-        case .system: String(localized: "System")
-        case .light: String(localized: "Light")
-        case .dark: String(localized: "Dark")
+extension String {
+    /// Keyboard quotes as typographic ones, for text AI writes: 'de' → ‘de’, it's → it’s.
+    var typographicQuotes: String {
+        var result = ""
+        var previous: Character?
+        for character in self {
+            let opens = previous.map { $0.isWhitespace || "([{“‘".contains($0) } ?? true
+            switch character {
+            case "'": result.append(opens ? "‘" : "’")
+            case "\"": result.append(opens ? "“" : "”")
+            default: result.append(character)
+            }
+            previous = character
         }
+        return result
     }
 }
 
@@ -207,7 +215,9 @@ struct FlowLayout: Layout {
             var x = bounds.minX
             for index in row.indices {
                 let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: bounds.minY + row.y), proposal: ProposedViewSize(size))
+                // Centered in the row, so a control beside capsules of another height lines up.
+                let y = bounds.minY + row.y + (row.height - size.height) / 2
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
         }

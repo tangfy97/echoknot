@@ -278,11 +278,27 @@ struct IconColumnLabelStyle: LabelStyle {
     @ScaledMetric(relativeTo: .body) private var column: CGFloat = 28
 
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 12) {
-            configuration.icon
-                .foregroundStyle(iconColor)
-                .frame(width: column, alignment: .center)
-            configuration.title
+        Row(configuration: configuration, iconColor: iconColor, column: column)
+    }
+
+    /// At accessibility sizes the symbol goes, so the title keeps whole words.
+    private struct Row: View {
+        let configuration: Configuration
+        let iconColor: Color
+        let column: CGFloat
+        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+        var body: some View {
+            if dynamicTypeSize.isAccessibilitySize {
+                configuration.title
+            } else {
+                HStack(spacing: 12) {
+                    configuration.icon
+                        .foregroundStyle(iconColor)
+                        .frame(width: column, alignment: .center)
+                    configuration.title
+                }
+            }
         }
     }
 }

@@ -10,6 +10,8 @@ struct RootView: View {
     @State private var tab: Tab = .today
     @State private var showCapture = false
     @State private var showConsent = false
+    /// Bumped to put the cursor in Today's field, as onboarding ends.
+    @State private var todayFieldRequest = 0
     /// The open paywall, and the feature that led to it.
     @State private var paywall: PaywallRequest?
     @Environment(\.scenePhase) private var scenePhase
@@ -19,7 +21,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            TodayView()
+            TodayView(fieldRequest: todayFieldRequest)
                 .tabItem { Label("Today", systemImage: "sun.max") }
                 .tag(Tab.today)
             WordbookView()
@@ -42,10 +44,12 @@ struct RootView: View {
             AIConsentView { showConsent = false }
                 .presentationDetents([.large])
         }
-        .fullScreenCover(isPresented: Binding(get: { needsOnboarding }, set: { _ in })) {
-            OnboardingView { openCaptureAfterOnboarding in
-                if openCaptureAfterOnboarding { showCapture = true }
-            }
+        .fullScreenCover(isPresented: Binding(get: { needsOnboarding }, set: { _ in }), onDismiss: {
+            // The first word goes where every word goes: Today's field.
+            tab = .today
+            todayFieldRequest += 1
+        }) {
+            OnboardingView()
         }
         .environment(\.openCapture) { showCapture = true }
         .environment(\.requestAIConsent) { showConsent = true }
@@ -55,7 +59,6 @@ struct RootView: View {
         .environment(environment.sync)
         .environment(environment.account)
         .tint(Color.clay)
-        .preferredColorScheme(library.preferences.theme.preferredColorScheme)
         .task {
             await environment.start()
             // 1.x users never answered the AI question; ask once.

@@ -38,7 +38,7 @@ struct PracticeView: View {
                 }
             }
             .background(Color.paper.ignoresSafeArea())
-            .navigationTitle("Practise")
+            .navigationTitle("Practice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -170,7 +170,7 @@ struct PracticeView: View {
 
     private func write() {
         guard ai.practiceLeft > 0 else {
-            fail(String(localized: "You can practise \(AILimits.premiumPractice) times a day. More tomorrow."))
+            fail(String(localized: "You can practice \(AILimits.premiumPractice) times a day. More tomorrow."))
             return
         }
         errorMessage = nil

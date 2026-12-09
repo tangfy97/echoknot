@@ -3,6 +3,9 @@ import SwiftUI
 /// Home: the day's saying and the streak, one field to look up or add a word, today's new words,
 /// and the knot of the day.
 struct TodayView: View {
+    /// Each change puts the cursor in the field.
+    var fieldRequest = 0
+
     @State private var path: [String] = []
     /// The chip or card the open knot page zoomed out of, so Back shrinks it into the same place.
     @Namespace private var zoom
@@ -19,6 +22,10 @@ struct TodayView: View {
                     KnotDetailView(knotID: id)
                         .zoomTransition(id: id, in: zoom, isEnabled: zoomedID == id)
                 }
+        }
+        .onChange(of: fieldRequest) {
+            path = []
+            entryFocused = true
         }
     }
 
@@ -41,6 +48,7 @@ private struct TodayPage: View {
     /// Carries a saved word from the field to its chip.
     @Namespace private var capture
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var streak: Int { Streak.days(for: library.knots) }
 
@@ -64,8 +72,13 @@ private struct TodayPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                TodayHeader(language: library.preferences.learningLanguage, streak: streak)
-                WordEntryField(word: $query, focused: entryFocused, open: { open($0, false) }, capture: reduceMotion ? nil : capture)
+                // At accessibility sizes the saying fills the first screen, so it ends the page instead.
+                if dynamicTypeSize.isAccessibilitySize {
+                    WordEntryField(word: $query, focused: entryFocused, open: { open($0, false) }, capture: reduceMotion ? nil : capture)
+                } else {
+                    TodayHeader(language: library.preferences.learningLanguage, streak: streak)
+                    WordEntryField(word: $query, focused: entryFocused, open: { open($0, false) }, capture: reduceMotion ? nil : capture)
+                }
                 // While a word is being typed, its matches are the whole page.
                 if query.isEmpty {
                     if !savedToday.isEmpty {
@@ -94,6 +107,9 @@ private struct TodayPage: View {
                             .contentGroup()
                             .zoomSource(id: knot.id, in: zoom, cornerRadius: Metrics.groupRadius)
                         }
+                    }
+                    if dynamicTypeSize.isAccessibilitySize {
+                        TodayHeader(language: library.preferences.learningLanguage, streak: streak)
                     }
                 }
             }
@@ -201,19 +217,20 @@ private struct TodayHeader: View {
 
             Spacer(minLength: 0)
 
-            if streak > 0 {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Image(systemName: "flame.fill")
-                    Text(streak, format: .number)
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(streak)))
-                }
-                .font(.headline)
-                .foregroundStyle(Color.clay)
-                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("^[\(streak) day](inflect: true) in a row"))
+            // Always laid out, so the saying keeps its lines when the first streak day appears.
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Image(systemName: "flame.fill")
+                Text(max(streak, 1), format: .number)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(streak)))
             }
+            .font(.headline)
+            .foregroundStyle(Color.clay)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .opacity(streak > 0 ? 1 : 0)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("^[\(streak) day](inflect: true) in a row"))
+            .accessibilityHidden(streak == 0)
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.top, 16)

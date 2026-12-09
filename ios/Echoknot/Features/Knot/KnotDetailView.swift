@@ -72,11 +72,12 @@ struct KnotDetailView: View {
                         fill(knot, detail: .full, overwrite: false)
                     } label: {
                         HStack(spacing: 8) {
-                            if isFilling {
-                                ProgressView()
-                            } else {
-                                Image(systemName: "sparkles")
-                            }
+                            // The spinner takes the symbol's place and size, so nothing moves.
+                            Image(systemName: "sparkles")
+                                .opacity(isFilling ? 0 : 1)
+                                .overlay {
+                                    if isFilling { ProgressView().controlSize(.small) }
+                                }
                             Text("Add grammar and more")
                         }
                         .frame(maxWidth: .infinity)
@@ -111,18 +112,18 @@ struct KnotDetailView: View {
                     section("Usage") {
                         VStack(alignment: .leading, spacing: 16) {
                             if !grammar.briefHint.isEmpty {
-                                Text(grammar.briefHint)
+                                Text(grammar.briefHint.typographicQuotes)
                                     .foregroundStyle(Color.ink)
                             }
                             ForEach(Array(grammar.notes.enumerated()), id: \.offset) { _, note in
                                 // A note called "Usage" under the Usage title needs no label of its own.
                                 if note.label.localizedCaseInsensitiveCompare(String(localized: "Usage")) == .orderedSame
                                     || note.label.localizedCaseInsensitiveCompare("usage") == .orderedSame {
-                                    Text(note.value)
+                                    Text(note.value.typographicQuotes)
                                         .foregroundStyle(Color.ink)
                                 } else {
                                     FieldBlock(verbatim: KnotForms.sentenceCase(note.label)) {
-                                        Text(note.value)
+                                        Text(note.value.typographicQuotes)
                                     }
                                 }
                             }
@@ -133,12 +134,19 @@ struct KnotDetailView: View {
 
                 if let phrases = knot.details?.exampleClauses, !phrases.isEmpty {
                     section("Phrases") {
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
                             // Every phrase holds the word; marking it each time would be noise.
-                            ForEach(Array(phrases.enumerated()), id: \.offset) { _, phrase in
-                                Text(phrase)
-                                    .font(.story)
-                                    .foregroundStyle(Color.ink)
+                            ForEach(Array(phrases.enumerated()), id: \.offset) { index, phrase in
+                                let layout = textSize.isAccessibilitySize
+                                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+                                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+                                layout {
+                                    Text(phrase)
+                                        .font(.story)
+                                        .foregroundStyle(Color.ink)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    SpeakButton(text: phrase, language: knot.language, id: "phrase:\(knot.id):\(index)")
+                                }
                             }
                         }
                         .textSelection(.enabled)
@@ -181,7 +189,7 @@ struct KnotDetailView: View {
 
                 if let etymology = knot.details?.etymology {
                     section("Origin") {
-                        Text(etymology)
+                        Text(etymology.typographicQuotes)
                             .foregroundStyle(Color.ink)
                             .textSelection(.enabled)
                     }

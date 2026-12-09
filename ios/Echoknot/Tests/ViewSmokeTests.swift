@@ -99,6 +99,6 @@ final class ViewSmokeTests: XCTestCase {
         render(PaywallView(feature: .listen), environment: environment(seed: false))
     }
     func testPremiumWelcome() { render(PremiumWelcomeView {}, environment: environment()) }
-    func testOnboarding() { render(OnboardingView { _ in }, environment: environment(seed: false)) }
+    func testOnboarding() { render(OnboardingView(), environment: environment(seed: false)) }
     func testConsent() { render(NavigationStack { AIConsentView {} }, environment: environment(seed: false)) }
 }

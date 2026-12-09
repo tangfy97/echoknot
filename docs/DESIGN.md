@@ -51,27 +51,30 @@ key moments.
 - **Today**: no date. The head is the day's saying, built in per learning language
   (`Domain/Sayings.swift`, no AI): serif italic title3 with its opening quote hung in the margin in
   clay, the meaning under it in footnote `muted`, and the streak (flame and number, headline, clay)
-  at the top right. Then the one entry point: a capsule field (card fill, soft shadow, clay outline
+  at the top right (its place kept while it's 0, so the saying never rewraps). Then the one entry point: a capsule field (card fill, soft shadow, clay outline
   when focused) with a magnifier, an everyday word as placeholder, the language menu and a glass
   send button. Typing looks the word up: its matches replace the rest of the page. Return adds it
   (or opens it if it's already saved); the field clears and keeps focus, and AI fills the basics.
   Below: today's new words as capsules (Wordbook has the full history) and the knot of the day
   (from knots saved before today, so it holds all day), stacked from the top with 24 pt between
-  groups. Scrolling dismisses the keyboard.
+  groups. Scrolling dismisses the keyboard. At accessibility sizes the field comes first and the
+  saying ends the page. Onboarding ends here, with the cursor in the field.
 - **Wordbook**: a plain list on paper, like a book's index: one line per word (serif word, meaning
-  at the end of the line; stacked at large text sizes), hairline separators, sticky day or letter
-  titles. Search, a sort-and-filter menu and Capture.
+  at the end of the line, cut short; stacked at accessibility sizes), hairline separators, sticky
+  day or letter titles (no year for this year's days). Search, a sort-and-filter menu and Capture.
 - **Knot**: one column, most useful first. The word, its meaning (title2) and part of speech ·
   language sit on paper as the page title. Then titled cards: Example (serif title3, translation
   under it), Forms (a two-column grid, name in footnote over the form in serif; one column at
-  accessibility sizes), Usage (the tip and notes as short paragraphs), Phrases, Origin, Where you
+  accessibility sizes), Usage (the tip and notes as short paragraphs), Phrases (each with a listen
+  button), Your sentence (without Premium, one locked button and no field), Origin, Where you
   met it; similar words as capsules on paper. Capture fills only the basics; "Add grammar and more"
   asks for the rest. Edit in the toolbar; Refill and Delete in its menu.
 - **Capture**: a form; Save (or Return) saves, AI fills empty fields afterwards. Fill with AI fills
   the form before saving.
 - **Echo**: the chosen words as capsules, then the latest story and earlier stories. Write a story
   is the bottom action.
-- **Settings**: a native form, a symbol on every row; links out end in an arrow.
+- **Settings**: a native form, a symbol on every row; links out end in an arrow. No appearance
+  setting: the app follows the system's light and dark.
 - **Voice** (Settings → Voice): a ringtone list. The natural voices by first name, then the
   device's own voice named by the device ("iPhone"). Tapping a row plays the same everyday line in
   that voice (recordings ship in the app, so trying needs no network or Premium) and, when it's
@@ -86,7 +89,8 @@ key moments.
   shows a spinner in its place until audio starts; it never moves or changes size.
 - **Paywall**: one sheet for every entry point, opened at the feature that led there. It shows
   before it tells: a preview that plays, then a Free vs Premium table, then the plans in a bottom
-  bar with one button. The renewal terms sit under the button, never hidden. After buying, one
+  bar with one button. The renewal terms sit under the button, never hidden. At accessibility
+  sizes the plans end the page instead of a bar. Examples are in the learning language. After buying, one
   welcome screen: what is now open, and backup in one step.
 - **Onboarding**: each language also shows its own name in serif, so it's found in any interface
   language.
@@ -114,4 +118,5 @@ movement) for anything that follows typing.
 ## Accessibility sizes
 
 Controls drop decoration (symbols, dividers) before they would clip; side-by-side groups stack
-(`ViewThatFits`). Nothing truncates without a way to the full text.
+(`ViewThatFits`). Row symbols go (`.iconColumn`), and a menu picker whose value would be cut short
+shows its choices inline. Nothing truncates without a way to the full text.

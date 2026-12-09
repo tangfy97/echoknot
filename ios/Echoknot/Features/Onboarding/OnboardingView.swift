@@ -6,9 +6,8 @@ enum Links {
     static let support = URL(string: "https://tang-spark.no/echoknot-support")!
 }
 
-/// First launch: the learning language, then whether to use AI. Ends by opening Capture.
+/// First launch: the learning language, then whether to use AI. Ends on Today, its field ready.
 struct OnboardingView: View {
-    let onFinish: (_ openCapture: Bool) -> Void
 
     @Environment(LibraryStore.self) private var library
     @State private var path: [Step] = []
@@ -48,7 +47,6 @@ struct OnboardingView: View {
             .navigationDestination(for: Step.self) { _ in
                 AIConsentView {
                     library.updatePreferences { $0.onboardingCompleted = true }
-                    onFinish(true)
                 }
             }
         }

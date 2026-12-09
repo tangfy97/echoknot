@@ -273,6 +273,8 @@ struct Preferences: Codable, Equatable, Sendable {
     var level: ProficiencyLevel = .beginnerA2
     /// Story length in sentences, 5 to 10.
     var echoSentences: Int = 5
+    /// No longer offered or applied: the app follows the system appearance. Kept so older
+    /// records and 1.x settings still decode.
     var theme: ThemeMode = .system
     var aiConsent: AIConsent = .undecided
     var onboardingCompleted = false

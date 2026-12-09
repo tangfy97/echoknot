@@ -577,22 +577,6 @@
         }
       }
     },
-    "Appearance": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "外观"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "外觀"
-          }
-        }
-      }
-    },
     "Apple account": {
       "localizations": {
         "zh-Hans": {
@@ -833,6 +817,22 @@
         }
       }
     },
+    "Check a sentence": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查句子"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查句子"
+          }
+        }
+      }
+    },
     "Choose at least 3.": {
       "localizations": {
         "zh-Hans": {
@@ -1021,22 +1021,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法寫出故事"
-          }
-        }
-      }
-    },
-    "Dark": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "深色"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "深色"
           }
         }
       }
@@ -1618,6 +1602,22 @@
         }
       }
     },
+    "Full entries today": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日完整词条"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日完整詞條"
+          }
+        }
+      }
+    },
     "Full word entries": {
       "localizations": {
         "zh-Hans": {
@@ -1970,22 +1970,6 @@
         }
       }
     },
-    "Light": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "浅色"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "淺色"
-          }
-        }
-      }
-    },
     "Listen": {
       "localizations": {
         "zh-Hans": {
@@ -2126,22 +2110,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "自然人聲"
-          }
-        }
-      }
-    },
-    "Natural voices, full entries, backup": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自然人声、完整词条、备份"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自然人聲、完整詞條、備份"
           }
         }
       }
@@ -2658,7 +2626,7 @@
         }
       }
     },
-    "Practise": {
+    "Practice": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -2674,7 +2642,7 @@
         }
       }
     },
-    "Practise these words": {
+    "Practice these words": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3346,22 +3314,6 @@
         }
       }
     },
-    "System": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跟随系统"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跟隨系統"
-          }
-        }
-      }
-    },
     "Tags": {
       "localizations": {
         "zh-Hans": {
@@ -3438,22 +3390,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "購買正在等待批准。批准後即開通 Premium。"
-          }
-        }
-      }
-    },
-    "Theme": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "主题"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "主題"
           }
         }
       }
@@ -4114,7 +4050,7 @@
         }
       }
     },
-    "You can practise %lld times a day. More tomorrow.": {
+    "You can practice %lld times a day. More tomorrow.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -4386,6 +4322,22 @@
         }
       }
     },
+    "a bicycle": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自行车"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "腳踏車"
+          }
+        }
+      }
+    },
     "a month": {
       "localizations": {
         "zh-Hans": {
@@ -4414,6 +4366,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "每年 · 折合每月 %@"
+          }
+        }
+      }
+    },
+    "to go on foot": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步行"
+          }
+        }
+      }
+    },
+    "warm and pleasant": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温馨舒适"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫馨舒適"
           }
         }
       }

@@ -65,6 +65,8 @@ struct WordbookView: View {
                     title = String(localized: "Today")
                 } else if calendar.isDateInYesterday(day) {
                     title = String(localized: "Yesterday")
+                } else if calendar.isDate(day, equalTo: .now, toGranularity: .year) {
+                    title = day.formatted(.dateTime.day().month(.abbreviated))
                 } else {
                     title = day.formatted(date: .abbreviated, time: .omitted)
                 }
@@ -203,22 +205,28 @@ struct WordbookView: View {
 }
 
 /// One line per word, like a dictionary's index: the word, and its meaning at the end of the
-/// line. At large text sizes the meaning moves under the word.
+/// line, cut short when it's long (the page has the rest). At accessibility sizes the meaning
+/// moves under the word, so every row reads the same way at any one size.
 private struct IndexRow: View {
     let knot: Knot
     let isFilling: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                word
-                Spacer(minLength: 12)
-                meaning
-                    .lineLimit(1)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                word
-                meaning
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    word
+                    meaning
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    word
+                        .layoutPriority(1)
+                    Spacer(minLength: 12)
+                    meaning
+                        .lineLimit(1)
+                }
             }
         }
         .accessibilityElement(children: .combine)
@@ -231,7 +239,7 @@ private struct IndexRow: View {
         Text(knot.displayWord)
             .font(.system(.body, design: .serif).weight(.semibold))
             .foregroundStyle(Color.ink)
-            .fixedSize()
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder

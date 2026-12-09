@@ -28,9 +28,11 @@ struct EchoView: View {
 
     private var latest: Echo? { library.echoes.first }
 
-    /// A story needs 3 knots in one language; until some language has that, there's nothing to do here.
+    /// A story needs 3 knots with a meaning in one language (the words chosen for it by default);
+    /// until some language has that, there's nothing to do here.
     private var hasEnoughWords: Bool {
-        Dictionary(grouping: library.knots, by: \.language).values.contains { $0.count >= Self.minimumWords }
+        Dictionary(grouping: library.knots.filter { !$0.needsMeaning }, by: \.language).values
+            .contains { $0.count >= Self.minimumWords }
     }
 
     var body: some View {
@@ -369,7 +371,7 @@ private struct PracticeRow: View {
     var body: some View {
         Button(action: open) {
             HStack {
-                Label("Practise these words", systemImage: "pencil.and.list.clipboard")
+                Label("Practice these words", systemImage: "pencil.and.list.clipboard")
                     .foregroundStyle(Color.ink)
                 Spacer(minLength: 8)
                 if !account.allows(.practice) {

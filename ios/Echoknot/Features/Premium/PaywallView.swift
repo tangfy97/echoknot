@@ -20,6 +20,10 @@ struct PaywallView: View {
     @State private var purchased = false
     @State private var showRedeem = false
     @State private var message: String?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// At accessibility sizes the plans would cover the whole screen as a bar, so they join the page.
+    private var plansInPage: Bool { dynamicTypeSize.isAccessibilitySize }
 
     private var selected: Product? { plans.product(selectedID) }
 
@@ -56,6 +60,9 @@ struct PaywallView: View {
                 if account.isEligibleForTrial, let trial = plans.trial {
                     TrialTimeline(period: trial)
                 }
+                if plansInPage {
+                    purchaseControls
+                }
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.bottom, 24)
@@ -63,7 +70,9 @@ struct PaywallView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
-        .floatingBar { purchaseBar }
+        .floatingBar {
+            if !plansInPage { purchaseBar }
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button { dismiss() } label: {
@@ -81,6 +90,16 @@ struct PaywallView: View {
     // MARK: Plans and the purchase button
 
     private var purchaseBar: some View {
+        purchaseControls
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 16)
+            .padding(.bottom, 8)
+            .frame(maxWidth: Metrics.readableWidth)
+            .frame(maxWidth: .infinity)
+            .modifier(PurchaseBarBackground())
+    }
+
+    private var purchaseControls: some View {
         VStack(spacing: 12) {
             switch plans.state {
             case .loading:
@@ -106,6 +125,8 @@ struct PaywallView: View {
                         } else {
                             Text(buttonTitle)
                                 .font(.headline)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .frame(maxWidth: .infinity, minHeight: 28)
@@ -121,22 +142,21 @@ struct PaywallView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 16) {
-                    Link("Terms of use", destination: Links.terms)
-                    Link("Privacy policy", destination: Links.privacy)
-                    Button("Redeem code") { showRedeem = true }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) { legalLinks }
+                    VStack(spacing: 12) { legalLinks }
                 }
                 .font(.footnote)
                 .buttonStyle(.borderless)
                 .tint(Color.muted)
             }
         }
-        .padding(.horizontal, Metrics.margin)
-        .padding(.top, 16)
-        .padding(.bottom, 8)
-        .frame(maxWidth: Metrics.readableWidth)
-        .frame(maxWidth: .infinity)
-        .modifier(PurchaseBarBackground())
+    }
+
+    @ViewBuilder private var legalLinks: some View {
+        Link("Terms of use", destination: Links.terms)
+        Link("Privacy policy", destination: Links.privacy)
+        Button("Redeem code") { showRedeem = true }
     }
 
     private var startsTrial: Bool {
@@ -585,10 +605,11 @@ private struct DeeperPicture: View {
         let forms = knot.flatMap { knot in
             knot.grammar?.normalized(for: knot.language).map { KnotForms.forms(of: $0, language: knot.language, word: knot.word) }
         } ?? []
-        let shown = forms.isEmpty ? Self.sampleForms : Array(forms.prefix(4))
+        let sample = Sample.of(library.preferences.learningLanguage)
+        let shown = forms.isEmpty ? sample.forms : Array(forms.prefix(4))
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(knot?.displayWord ?? Sample.word)
+                Text(knot?.displayWord ?? sample.word)
                     .font(.knotWord)
                     .foregroundStyle(Color.ink)
                 Text(knot?.translation ?? Sample.meaning)
@@ -606,11 +627,6 @@ private struct DeeperPicture: View {
         }
     }
 
-    private static let sampleForms: [(String, String)] = [
-        (String(localized: "Plural"), Sample.plural),
-        (String(localized: "Phrases"), Sample.phrase),
-    ]
-
     private func form(_ form: (String, String)) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(form.0)
@@ -625,10 +641,13 @@ private struct DeeperPicture: View {
 
 /// A word recalled in a new sentence, and a sentence of the learner's corrected.
 private struct PracticePicture: View {
+    @Environment(LibraryStore.self) private var library
+
     var body: some View {
+        let sample = Sample.of(library.preferences.learningLanguage)
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text(AttributedString(Sample.practiceBefore) + Self.marked(Sample.practiceAnswer) + AttributedString(Sample.practiceAfter))
+                Text(AttributedString(sample.practiceBefore) + Self.marked(sample.practiceAnswer) + AttributedString(sample.practiceAfter))
                     .font(.story)
                     .foregroundStyle(Color.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -638,9 +657,9 @@ private struct PracticePicture: View {
             }
             Divider().overlay(Color.hairline)
             VStack(alignment: .leading, spacing: 4) {
-                Text(Self.change)
+                Text(Self.change(sample))
                     .font(.story)
-                Text(Sample.checkedSentence)
+                Text(sample.checkedSentence)
                     .font(.subheadline)
                     .foregroundStyle(Color.muted)
             }
@@ -654,11 +673,11 @@ private struct PracticePicture: View {
         return text
     }
 
-    private static var change: AttributedString {
-        var from = AttributedString(Sample.checkFrom)
+    private static func change(_ sample: Sample) -> AttributedString {
+        var from = AttributedString(sample.checkFrom)
         from.strikethroughStyle = .single
         from.foregroundColor = Color.muted
-        var to = AttributedString(Sample.checkTo)
+        var to = AttributedString(sample.checkTo)
         to.foregroundColor = Color.ink
         return from + AttributedString("  →  ") + to
     }
@@ -670,12 +689,13 @@ private struct KeepPicture: View {
 
     var body: some View {
         let knots = library.knots.filter { !$0.needsMeaning }.prefix(3)
+        let sample = Sample.of(library.preferences.learningLanguage)
         let rows: [(String, String)] = knots.count == 3
             ? knots.map { ($0.displayWord, $0.translation) }
             : [
-                (Sample.word, Sample.meaning),
-                (Sample.wordCozy, Sample.meaningCozy),
-                (Sample.wordWalk, Sample.meaningWalk),
+                (sample.word, Sample.meaning),
+                (sample.wordCozy, Sample.meaningCozy),
+                (sample.wordWalk, Sample.meaningWalk),
             ]
         VStack(spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
@@ -746,22 +766,90 @@ struct TrialTimeline: View {
     }
 }
 
-/// Stand-ins until the learner has stories and knots of their own: the page then shows theirs.
-private enum Sample {
-    static let wordCozy = "cozy"
-    static let word = "the bike"
-    static let meaning = "a bicycle"
-    static let plural = "bikes"
-    static let phrase = "by bike"
-    static let meaningCozy = "warm and pleasant"
-    static let wordWalk = "to walk"
-    static let meaningWalk = "to go on foot"
-    static let practiceBefore = "I ride my "
-    static let practiceAnswer = "bike"
-    static let practiceAfter = " to the station."
-    static let checkFrom = "She go"
-    static let checkTo = "She goes"
-    static let checkedSentence = "She goes to work by bike."
+/// Stand-ins until the learner has knots of their own (the page then shows theirs), in the
+/// language they learn. Meanings follow the interface language.
+private struct Sample {
+    let word: String
+    let forms: [(String, String)]
+    let wordCozy: String
+    let wordWalk: String
+    let practiceBefore: String
+    let practiceAnswer: String
+    let practiceAfter: String
+    let checkFrom: String
+    let checkTo: String
+    let checkedSentence: String
+
+    static var meaning: String { String(localized: "a bicycle") }
+    static var meaningCozy: String { String(localized: "warm and pleasant") }
+    static var meaningWalk: String { String(localized: "to go on foot") }
+
+    static func of(_ language: LearningLanguage) -> Sample {
+        let plural = String(localized: "Plural")
+        let phrases = String(localized: "Phrases")
+        return switch language {
+        case .dutch: Sample(
+            word: "de fiets", forms: [(plural, "fietsen"), (phrases, "met de fiets")],
+            wordCozy: "gezellig", wordWalk: "lopen",
+            practiceBefore: "Ik ga met de ", practiceAnswer: "fiets", practiceAfter: " naar het station.",
+            checkFrom: "Zij gaan", checkTo: "Zij gaat", checkedSentence: "Zij gaat met de fiets naar haar werk.")
+        case .spanish: Sample(
+            word: "la bicicleta", forms: [(plural, "las bicicletas"), (phrases, "en bicicleta")],
+            wordCozy: "acogedor", wordWalk: "caminar",
+            practiceBefore: "Voy a la estación en ", practiceAnswer: "bicicleta", practiceAfter: ".",
+            checkFrom: "Ella ir", checkTo: "Ella va", checkedSentence: "Ella va al trabajo en bicicleta.")
+        case .french: Sample(
+            word: "le vélo", forms: [(plural, "les vélos"), (phrases, "à vélo")],
+            wordCozy: "douillet", wordWalk: "marcher",
+            practiceBefore: "Je vais à la gare à ", practiceAnswer: "vélo", practiceAfter: ".",
+            checkFrom: "Elle aller", checkTo: "Elle va", checkedSentence: "Elle va au travail à vélo.")
+        case .german: Sample(
+            word: "das Fahrrad", forms: [(plural, "die Fahrräder"), (phrases, "mit dem Fahrrad")],
+            wordCozy: "gemütlich", wordWalk: "gehen",
+            practiceBefore: "Ich fahre mit dem ", practiceAnswer: "Fahrrad", practiceAfter: " zum Bahnhof.",
+            checkFrom: "Sie fahren", checkTo: "Sie fährt", checkedSentence: "Sie fährt mit dem Fahrrad zur Arbeit.")
+        case .japanese: Sample(
+            word: "自転車", forms: [(phrases, "自転車で")],
+            wordCozy: "居心地がいい", wordWalk: "歩く",
+            practiceBefore: "駅まで", practiceAnswer: "自転車", practiceAfter: "で行きます。",
+            checkFrom: "自転車を", checkTo: "自転車で", checkedSentence: "彼女は自転車で仕事に行きます。")
+        case .korean: Sample(
+            word: "자전거", forms: [(phrases, "자전거로")],
+            wordCozy: "아늑하다", wordWalk: "걷다",
+            practiceBefore: "저는 ", practiceAnswer: "자전거", practiceAfter: "로 역에 가요.",
+            checkFrom: "자전거를", checkTo: "자전거로", checkedSentence: "그녀는 자전거로 출근해요.")
+        case .italian: Sample(
+            word: "la bicicletta", forms: [(plural, "le biciclette"), (phrases, "in bicicletta")],
+            wordCozy: "accogliente", wordWalk: "camminare",
+            practiceBefore: "Vado alla stazione in ", practiceAnswer: "bicicletta", practiceAfter: ".",
+            checkFrom: "Lei andare", checkTo: "Lei va", checkedSentence: "Lei va al lavoro in bicicletta.")
+        case .portuguese: Sample(
+            word: "a bicicleta", forms: [(plural, "as bicicletas"), (phrases, "de bicicleta")],
+            wordCozy: "acolhedor", wordWalk: "caminhar",
+            practiceBefore: "Vou para a estação de ", practiceAnswer: "bicicleta", practiceAfter: ".",
+            checkFrom: "Ela ir", checkTo: "Ela vai", checkedSentence: "Ela vai para o trabalho de bicicleta.")
+        case .chinese: Sample(
+            word: "自行车", forms: [(phrases, "骑自行车")],
+            wordCozy: "温馨", wordWalk: "走路",
+            practiceBefore: "我骑", practiceAnswer: "自行车", practiceAfter: "去车站。",
+            checkFrom: "去上班骑自行车", checkTo: "骑自行车去上班", checkedSentence: "她骑自行车去上班。")
+        case .norwegian: Sample(
+            word: "en sykkel", forms: [(plural, "sykler"), (phrases, "på sykkel")],
+            wordCozy: "koselig", wordWalk: "gå",
+            practiceBefore: "Jeg tar ", practiceAnswer: "sykkelen", practiceAfter: " til stasjonen.",
+            checkFrom: "Hun sykle", checkTo: "Hun sykler", checkedSentence: "Hun sykler til jobben.")
+        case .swedish: Sample(
+            word: "en cykel", forms: [(plural, "cyklar"), (phrases, "på cykel")],
+            wordCozy: "mysig", wordWalk: "gå",
+            practiceBefore: "Jag tar ", practiceAnswer: "cykeln", practiceAfter: " till stationen.",
+            checkFrom: "Hon cykla", checkTo: "Hon cyklar", checkedSentence: "Hon cyklar till jobbet.")
+        case .english: Sample(
+            word: "the bike", forms: [(plural, "bikes"), (phrases, "by bike")],
+            wordCozy: "cozy", wordWalk: "to walk",
+            practiceBefore: "I ride my ", practiceAnswer: "bike", practiceAfter: " to the station.",
+            checkFrom: "She go", checkTo: "She goes", checkedSentence: "She goes to work by bike.")
+        }
+    }
 }
 
 // MARK: - After the purchase

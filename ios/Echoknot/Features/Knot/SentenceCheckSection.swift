@@ -27,47 +27,16 @@ struct SentenceCheckSection: View {
             GroupTitle("Your sentence")
                 .padding(.leading, Metrics.margin)
             VStack(alignment: .leading, spacing: 14) {
-                TextField(text: $sentence, prompt: Text(verbatim: knot.displayWord), axis: .vertical) {
-                    Text("Your sentence")
-                }
-                .font(.system(.body, design: .serif))
-                .lineLimit(1...5)
-                .keyboardType(knot.language.usesLatinScript ? .asciiCapable : .default)
-                .focused($focused)
-                .submitLabel(.done)
-                // Return checks: the field is several lines tall but a sentence is one.
-                .onSubmit(check)
-                .onChange(of: sentence) { _, new in
-                    if new.contains("\n") {
-                        // Next turn of the run loop: changed in this edit, the field keeps the line.
-                        Task { @MainActor in
-                            sentence = new.replacingOccurrences(of: "\n", with: "")
-                            check()
-                        }
-                    } else if new.count > Self.maximumLength {
-                        sentence = String(new.prefix(Self.maximumLength))
+                if account.allows(.sentenceCheck) {
+                    checker
+                } else {
+                    // Without Premium there's nothing to type into: one button, and it says why.
+                    Button { showPaywall(.sentenceCheck) } label: {
+                        Label("Check a sentence", systemImage: "checkmark.bubble")
                     }
-                }
-                .inputField(focused: focused)
-
-                Button(action: check) {
-                    HStack(spacing: 8) {
-                        if isChecking {
-                            ProgressView()
-                        } else {
-                            Image(systemName: "checkmark.bubble")
-                        }
-                        Text("Check")
-                    }
-                }
-                .secondaryAction()
-                .buttonBorderShape(.capsule)
-                .disabled(trimmed.isEmpty || isChecking || trimmed == checkedSentence)
-                .premiumLock(!account.allows(.sentenceCheck))
-
-                if let result {
-                    feedback(result)
-                        .transition(.settle)
+                    .secondaryAction()
+                    .buttonBorderShape(.capsule)
+                    .premiumLock(true)
                 }
             }
             .padding(Metrics.margin)
@@ -84,6 +53,51 @@ struct SentenceCheckSection: View {
             }
         } message: {
             Text(errorMessage ?? "")
+        }
+    }
+
+    @ViewBuilder private var checker: some View {
+        TextField(text: $sentence, prompt: Text(verbatim: knot.displayWord), axis: .vertical) {
+            Text("Your sentence")
+        }
+        .font(.system(.body, design: .serif))
+        .lineLimit(1...5)
+        .keyboardType(knot.language.usesLatinScript ? .asciiCapable : .default)
+        .focused($focused)
+        .submitLabel(.done)
+        // Return checks: the field is several lines tall but a sentence is one.
+        .onSubmit(check)
+        .onChange(of: sentence) { _, new in
+            if new.contains("\n") {
+                // Next turn of the run loop: changed in this edit, the field keeps the line.
+                Task { @MainActor in
+                    sentence = new.replacingOccurrences(of: "\n", with: "")
+                    check()
+                }
+            } else if new.count > Self.maximumLength {
+                sentence = String(new.prefix(Self.maximumLength))
+            }
+        }
+        .inputField(focused: focused)
+
+        Button(action: check) {
+            HStack(spacing: 8) {
+                // The spinner takes the symbol's place and size, so nothing moves.
+                Image(systemName: "checkmark.bubble")
+                    .opacity(isChecking ? 0 : 1)
+                    .overlay {
+                        if isChecking { ProgressView().controlSize(.small) }
+                    }
+                Text("Check")
+            }
+        }
+        .secondaryAction()
+        .buttonBorderShape(.capsule)
+        .disabled(trimmed.isEmpty || isChecking || trimmed == checkedSentence)
+
+        if let result {
+            feedback(result)
+                .transition(.settle)
         }
     }
 

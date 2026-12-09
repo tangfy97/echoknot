@@ -13,6 +13,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.showPaywall) private var showPaywall
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var showManageSubscription = false
     @State private var exportDocument: ExportDocument?
@@ -29,7 +30,7 @@ struct SettingsView: View {
                 premiumSection
                 backupSection
                 dataSection
-                appearanceSection
+                languageSection
                 aboutSection
             }
             .paperBackground()
@@ -90,10 +91,11 @@ struct SettingsView: View {
                     title("Voice", systemImage: "waveform")
                 }
             }
-            Picker(selection: preference(\.level)) {
-                ForEach(ProficiencyLevel.allCases, id: \.self) { Text($0.label).tag($0) }
-            } label: {
-                title("Level", systemImage: "chart.bar")
+            // A menu cuts its value short at accessibility sizes; three levels fit as rows.
+            if dynamicTypeSize.isAccessibilitySize {
+                levelPicker.pickerStyle(.inline)
+            } else {
+                levelPicker
             }
             Stepper(value: preference(\.echoSentences), in: Preferences.echoSentenceRange) {
                 Label {
@@ -139,6 +141,13 @@ struct SettingsView: View {
                 } label: {
                     title("Word fills today", systemImage: "character.cursor.ibeam")
                 }
+                if let left = ai.fullEntriesLeft {
+                    LabeledContent {
+                        Text("\(left) of \(ai.fullEntryLimit) left").monospacedDigit()
+                    } label: {
+                        title("Full entries today", systemImage: "text.book.closed")
+                    }
+                }
                 LabeledContent {
                     Text("\(ai.storiesLeft) of \(ai.storyLimit) left").monospacedDigit()
                 } label: {
@@ -167,26 +176,26 @@ struct SettingsView: View {
                     showPaywall(nil)
                 } label: {
                     HStack {
+                        // At accessibility sizes the trial tag moves under the title (and the
+                        // icon column drops its symbol), so the name keeps whole words.
                         Label {
-                            VStack(alignment: .leading, spacing: 2) {
+                            if dynamicTypeSize.isAccessibilitySize {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Echoknot Premium")
+                                        .foregroundStyle(Color.ink)
+                                    trialTag
+                                }
+                            } else {
                                 Text("Echoknot Premium")
                                     .foregroundStyle(Color.ink)
-                                Text("Natural voices, full entries, backup")
-                                    .font(.subheadline)
-                                    .foregroundStyle(Color.muted)
                             }
                         } icon: {
                             Image(systemName: "sparkles")
                         }
                         .labelStyle(.iconColumn)
                         Spacer(minLength: 8)
-                        if account.isEligibleForTrial {
-                            Text("Try free")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Color.onAccent)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .background(Color.clay, in: .capsule)
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            trialTag
                         }
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
@@ -269,13 +278,8 @@ struct SettingsView: View {
         .listRowBackground(Color.card)
     }
 
-    private var appearanceSection: some View {
-        Section(titled: "Appearance") {
-            Picker(selection: preference(\.theme)) {
-                ForEach(ThemeMode.allCases, id: \.self) { Text($0.label).tag($0) }
-            } label: {
-                title("Theme", systemImage: "circle.lefthalf.filled")
-            }
+    private var languageSection: some View {
+        Section {
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             } label: {
@@ -294,6 +298,25 @@ struct SettingsView: View {
             Text(versionText)
         }
         .listRowBackground(Color.card)
+    }
+
+    private var levelPicker: some View {
+        Picker(selection: preference(\.level)) {
+            ForEach(ProficiencyLevel.allCases, id: \.self) { Text($0.label).tag($0) }
+        } label: {
+            title("Level", systemImage: "chart.bar")
+        }
+    }
+
+    @ViewBuilder private var trialTag: some View {
+        if account.isEligibleForTrial {
+            Text("Try free")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.onAccent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Color.clay, in: .capsule)
+        }
     }
 
     /// A row title with its symbol in the icon column.

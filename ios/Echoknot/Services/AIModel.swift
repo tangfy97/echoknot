@@ -36,6 +36,9 @@ final class AIModel {
 
     /// Full entries left today, when the server counts them apart.
     var fullEntriesLeft: Int? { quota?.full?.remaining }
+    var fullEntryLimit: Int {
+        quota?.full?.limit ?? (isPremium() ? AILimits.premiumFullEntries : AILimits.freeFullEntries)
+    }
     var storiesLeft: Int { quota?.echo.remaining ?? storyLimit }
     var practiceLeft: Int { quota?.practice?.remaining ?? AILimits.premiumPractice }
     var checksLeft: Int { quota?.check?.remaining ?? AILimits.premiumChecks }

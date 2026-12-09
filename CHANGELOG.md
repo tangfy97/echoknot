@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.2 (25)
+
+UI/UX audit fixes.
+
+- Accessibility text sizes: the paywall's plans, terms and links join the page instead of a bar
+  that covered the screen; Settings rows drop their symbols so titles keep whole words, and Level
+  lists its three choices instead of a cut-short menu; Today puts the field first; Wordbook
+  stacks a word's meaning under it only at these sizes, every row alike.
+- The app follows the system appearance; the in-app Theme setting and its Appearance heading are
+  gone.
+- Echo counts only words with a meaning toward a story, so it never opens on a disabled button.
+- Without Premium, a knot's page offers one locked "Check a sentence" button instead of a field.
+- Spinners take their symbol's place, so "Add grammar and more" and Check no longer grow.
+- The streak's place on Today is kept, so the saying doesn't rewrap when it first appears.
+- Settings → AI shows full entries left today beside fills and stories; the Premium row drops its
+  subtitle.
+- Onboarding ends on Today with the cursor in the field.
+- Phrases have a listen button. Usage, notes and origin show typographic quotes.
+- The paywall's examples are in the learning language, their meanings in the interface language.
+- Wordbook's day titles leave out the current year. "Practice" in US spelling.
+
 ## 2.2 (24)
 
 - Listening to stories is free, in the device's voice. Premium reads words, examples and stories
