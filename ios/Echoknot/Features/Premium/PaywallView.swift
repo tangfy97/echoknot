@@ -452,7 +452,8 @@ private struct ListenDemo: View {
         let text = echo.map { Self.preview(of: $0.story) } ?? language.voicePreviewLine
         let playing = speaker.speakingID?.hasPrefix(Self.idPrefix) == true
         VStack(alignment: .leading, spacing: 16) {
-            Text(Highlight.attributed(text, terms: echo?.words ?? [], spoken: playing ? speaker.spokenRange : nil))
+            Highlight.text(text, terms: echo?.words ?? [], spoken: playing ? speaker.spokenRange : nil)
+                .markedWords()
                 .font(.story)
                 .foregroundStyle(Color.ink)
                 .lineSpacing(5)

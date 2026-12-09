@@ -32,6 +32,7 @@ struct PracticeView: View {
                             .secondaryAction()
                             .buttonBorderShape(.capsule)
                     }
+                    .emptyStateStyle()
                 } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

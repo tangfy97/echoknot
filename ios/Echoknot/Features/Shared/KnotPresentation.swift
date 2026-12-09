@@ -121,6 +121,85 @@ enum Highlight {
         }
         return result
     }
+
+    /// `text` with its marks as a `Text` that `.markedWords()` draws with rounded corners. A term
+    /// in `links` opens that knot: through `.markedWords(frames:open:)` from iOS 18, as a link
+    /// (`Highlight.knotURL`) before.
+    static func text(_ text: String, terms: [String], spoken: NSRange? = nil, links: [String: String] = [:]) -> Text {
+        guard #available(iOS 18.0, *) else {
+            var attributed = attributed(text, terms: terms, spoken: spoken)
+            for (range, term) in termRanges(in: text, terms: terms) {
+                guard let id = links[term], let lower = AttributedString.Index(range.lowerBound, within: attributed),
+                      let upper = AttributedString.Index(range.upperBound, within: attributed) else { continue }
+                attributed[lower..<upper].link = knotURL(id)
+            }
+            return Text(attributed)
+        }
+        // Cut the text into plain and marked pieces; the spoken word wins where they overlap.
+        var marks: [(range: Range<String.Index>, mark: WordMark, link: String?)] = termRanges(in: text, terms: terms)
+            .map { ($0.range, .knot, links[$0.term]) }
+        if let spoken, let range = Range(spoken, in: text) {
+            marks = marks.flatMap { piece -> [(range: Range<String.Index>, mark: WordMark, link: String?)] in
+                guard piece.range.overlaps(range) else { return [piece] }
+                var kept: [(range: Range<String.Index>, mark: WordMark, link: String?)] = []
+                if piece.range.lowerBound < range.lowerBound { kept.append((piece.range.lowerBound..<range.lowerBound, .knot, piece.link)) }
+                if range.upperBound < piece.range.upperBound { kept.append((range.upperBound..<piece.range.upperBound, .knot, piece.link)) }
+                return kept
+            }
+            marks.append((range, .spoken, nil))
+        }
+        marks.sort { $0.range.lowerBound < $1.range.lowerBound }
+
+        var result = Text(verbatim: "")
+        var cursor = text.startIndex
+        for piece in marks where piece.range.lowerBound >= cursor {
+            if cursor < piece.range.lowerBound {
+                result = result + Text(verbatim: String(text[cursor..<piece.range.lowerBound]))
+            }
+            var word = Text(verbatim: String(text[piece.range]))
+                .foregroundStyle(piece.mark == .spoken ? Color.onAccent : Color.highlightInk)
+                .customAttribute(piece.mark)
+            if let id = piece.link {
+                word = word.customAttribute(WordLink(knotID: id))
+            }
+            result = result + word
+            cursor = piece.range.upperBound
+        }
+        if cursor < text.endIndex {
+            result = result + Text(verbatim: String(text[cursor...]))
+        }
+        return result
+    }
+
+    /// Where each term (and its short inflections) appears in `text`, longest terms first.
+    private static func termRanges(in text: String, terms: [String]) -> [(range: Range<String.Index>, term: String)] {
+        let sortedTerms = Set(terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+            .filter { !$0.isEmpty }
+            .sorted { $0.count > $1.count }
+        var found: [(range: Range<String.Index>, term: String)] = []
+        for term in sortedTerms {
+            let pattern = "(?<![\\p{L}\\p{M}])\(NSRegularExpression.escapedPattern(for: term))[\\p{L}\\p{M}'’-]{0,4}(?![\\p{L}\\p{M}])"
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
+            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                guard let range = Range(match.range, in: text), !found.contains(where: { $0.range.overlaps(range) }) else { continue }
+                found.append((range, term))
+            }
+        }
+        return found
+    }
+
+    /// The link a marked word in a story carries.
+    static func knotURL(_ id: String) -> URL {
+        var components = URLComponents()
+        components.scheme = "echoknot-knot"
+        components.path = id
+        return components.url ?? URL(fileURLWithPath: "/")
+    }
+
+    /// The knot a marked word's link names.
+    static func knotID(from url: URL) -> String? {
+        url.scheme == "echoknot-knot" ? url.path(percentEncoded: false) : nil
+    }
 }
 
 // MARK: Streak

@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.2 (26)
+
+Today, the story reader and one visual signature.
+
+- Today teaches: the knot of the day hides its meaning until you tap, so you try to recall it
+  first, and a new Recall group brings back up to three earlier words, those saved 1, 3, 7, 14 or
+  30 days ago first. A knot mark divides what you captured from what to learn; the saying is
+  larger.
+- Stories open on their own page, set larger with the words marked. Tap a marked word to see its
+  knot without leaving the story; the player sits at the bottom, and the word being read is marked
+  as it's spoken. A new story opens here as soon as it's written.
+- Marked words have rounded marks instead of square ones (iOS 18 and later).
+- The app's two linked rings appear where a book would put an ornament: empty states, Today's
+  section break and the end of a story.
+- A new app icon: the same two linked rings, in light, dark and tinted.
+- Dark mode: cards stand clearly off the page, sheets sit a step lighter than the page behind,
+  and footers and empty states use the app's warm gray instead of the system's. The knot editor's
+  fields sit on the app's warm cards in both appearances instead of the system's gray.
+
 ## 2.2 (25)
 
 UI/UX audit fixes.

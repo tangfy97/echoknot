@@ -158,6 +158,7 @@ struct SettingsView: View {
             GroupTitle("AI")
         } footer: {
             Text("Words you ask about are sent to Echoknot's server and Alibaba Cloud's Qwen model. What you play in a natural voice is read by Microsoft Azure. Limits reset at midnight.")
+                .foregroundStyle(Color.muted)
         }
         .listRowBackground(Color.card)
     }
@@ -249,6 +250,7 @@ struct SettingsView: View {
             } footer: {
                 if !account.isSignedIn {
                     Text("Sign in to back up your knots and keep them in step across your devices.")
+                        .foregroundStyle(Color.muted)
                 }
             }
             .listRowBackground(Color.card)
@@ -296,6 +298,7 @@ struct SettingsView: View {
             Link(destination: Links.support) { row("Help and support", systemImage: "questionmark.circle", opensElsewhere: true) }
         } footer: {
             Text(versionText)
+                .foregroundStyle(Color.muted)
         }
         .listRowBackground(Color.card)
     }

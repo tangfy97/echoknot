@@ -71,6 +71,7 @@ struct KnotEditorView: View {
                         }
                     }
                 }
+                .listRowBackground(Color.card)
 
                 Section {
                     LabeledField("Meaning") {
@@ -86,8 +87,10 @@ struct KnotEditorView: View {
                 } footer: {
                     if isCreating && draft.needsMeaning && ai.isAllowed {
                         Text("Leave these empty and AI fills them after you save.")
+                            .foregroundStyle(Color.muted)
                     }
                 }
+                .listRowBackground(Color.card)
 
                 Section {
                     Button {
@@ -106,8 +109,10 @@ struct KnotEditorView: View {
                 } footer: {
                     if ai.isAllowed, ai.fillsLeft <= 5 {
                         Text("^[\(ai.fillsLeft) AI fill](inflect: true) left today")
+                            .foregroundStyle(Color.muted)
                     }
                 }
+                .listRowBackground(Color.card)
 
                 Section(titled: "Where you met it") {
                     TextField("Where you met it", text: optional(\.context), prompt: Text("A podcast, a menu, a friend…"), axis: .vertical)
@@ -116,12 +121,14 @@ struct KnotEditorView: View {
                             .textInputAutocapitalization(.never)
                     }
                 }
+                .listRowBackground(Color.card)
 
                 Section {
                     DisclosureGroup("Grammar", isExpanded: $showGrammar) {
                         GrammarEditor(grammar: grammarBinding, language: draft.language)
                     }
                 }
+                .listRowBackground(Color.card)
             }
             .paperBackground()
             .navigationTitle(isCreating ? "New knot" : "Edit knot")

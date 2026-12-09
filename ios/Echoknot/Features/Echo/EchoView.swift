@@ -18,6 +18,8 @@ struct EchoView: View {
     @State private var errorMessage: String?
     @State private var showLimitAlert = false
     @State private var echoToDelete: Echo?
+    /// The story being read; a new story opens here as soon as it's written.
+    @State private var path: [Echo.ID] = []
 
     private var chosen: [Knot] { chosenIDs.compactMap { library.knot(id: $0) } }
 
@@ -36,18 +38,20 @@ struct EchoView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if !hasEnoughWords {
                     ContentUnavailableView {
-                        Label("Save a few more words", systemImage: "quote.bubble")
+                        Label { Text("Save a few more words") } icon: { KnotMark(height: 44) }
                     } description: {
                         Text("A story needs at least 3 knots in one language.")
+                            .foregroundStyle(Color.muted)
                     } actions: {
                         Button("Capture a word", action: openCapture)
                             .primaryAction()
                             .controlSize(.large)
                     }
+                    .emptyStateStyle()
                     .background(Color.paper.ignoresSafeArea())
                 } else {
                     list
@@ -57,7 +61,7 @@ struct EchoView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Echo.ID.self) { id in
-                EchoDetailView(echoID: id)
+                StoryReaderView(echoID: id)
             }
             .onAppear(perform: chooseDefaultWords)
             .onChange(of: library.knots.map(\.id)) { _, ids in
@@ -115,23 +119,24 @@ struct EchoView: View {
             } footer: {
                 if chosen.count < Self.minimumWords {
                     Text("Choose at least 3.")
+                        .foregroundStyle(Color.muted)
                 }
             }
 
             if let latest {
                 Section(titled: "Latest story") {
-                    StoryCard(echo: latest)
-                        .id(latest.id)
-                        .listRowBackground(Color.card)
-                        .swipeActions {
-                            Button(role: .destructive) {
-                                echoToDelete = latest
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
+                    NavigationLink(value: latest.id) {
+                        EchoRow(echo: latest, isLatest: true)
+                    }
+                    .id(latest.id)
+                    .listRowBackground(Color.card)
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            echoToDelete = latest
+                        } label: {
+                            Label("Delete", systemImage: "trash")
                         }
-                    PracticeRow(echo: latest)
-                        .listRowBackground(Color.card)
+                    }
                 }
             }
 
@@ -215,7 +220,8 @@ struct EchoView: View {
         Task {
             defer { isWriting = false }
             do {
-                _ = try await ai.writeStory(from: chosen)
+                let echo = try await ai.writeStory(from: chosen)
+                path = [echo.id]
             } catch {
                 if case .quotaExceeded = error as? AIRequestError {
                     showLimitAlert = true
@@ -254,112 +260,8 @@ private struct WordChip: View {
     }
 }
 
-/// A story with its words marked, a translation to reveal, and actions.
-struct StoryCard: View {
-    let echo: Echo
-
-    @Environment(LibraryStore.self) private var library
-    @Environment(AccountModel.self) private var account
-    @Environment(\.showPaywall) private var showPaywall
-    @State private var showTranslation = false
-    /// After a free listen in the device's voice: the same story in a natural voice is one tap away.
-    @State private var offersNaturalVoice = false
-    private var speaker: Speaker { .shared }
-
-    var body: some View {
-        let isPlaying = speaker.isSpeaking(echo.id)
-        VStack(alignment: .leading, spacing: 12) {
-            Text(Highlight.attributed(echo.story, terms: echo.words, spoken: isPlaying ? speaker.spokenRange : nil))
-                .font(.story)
-                .foregroundStyle(Color.ink)
-                .lineSpacing(5)
-                .textSelection(.enabled)
-
-            if !echo.translation.isEmpty {
-                DisclosureGroup("Translation", isExpanded: $showTranslation) {
-                    Text(echo.translation)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.muted)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 4)
-                }
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Color.muted)
-                .disclosureGroupStyle(QuietDisclosureStyle())
-            }
-
-            HStack(spacing: 20) {
-                Button(action: listen) {
-                    ListenLabel(
-                        title: isPlaying && !speaker.isPaused && !speaker.isPreparing ? "Pause" : "Listen",
-                        systemImage: isPlaying && !speaker.isPaused ? "pause.fill" : "play.fill",
-                        isLoading: isPlaying && speaker.isPreparing
-                    )
-                }
-                .secondaryAction()
-                .buttonBorderShape(.capsule)
-
-                Group {
-                    if isPlaying {
-                        Button {
-                            speaker.isSlow.toggle()
-                            speaker.speak(echo.story, language: echo.language, id: echo.id)
-                        } label: {
-                            Label(speaker.isSlow ? "Normal speed" : "Slow", systemImage: speaker.isSlow ? "hare" : "tortoise")
-                                .tapTarget()
-                        }
-                        Button { speaker.stop() } label: {
-                            Label("Stop", systemImage: "stop.circle")
-                                .tapTarget()
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    Button {
-                        library.setFavorite(!echo.isFavorite, echoID: echo.id)
-                    } label: {
-                        Label(echo.isFavorite ? "Unfavorite" : "Favorite", systemImage: echo.isFavorite ? "heart.fill" : "heart")
-                            .tapTarget()
-                    }
-                    ShareLink(item: echo.translation.isEmpty ? echo.story : "\(echo.story)\n\n\(echo.translation)") {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                            .tapTarget()
-                    }
-                }
-                .labelStyle(.iconOnly)
-                .font(.title3)
-                .buttonStyle(.borderless)
-            }
-
-            if offersNaturalVoice && !account.allows(.listen) {
-                Button { showPaywall(.listen) } label: {
-                    HStack(spacing: 8) {
-                        Label("Hear it in a natural voice", systemImage: "waveform")
-                        PremiumLockBadge()
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.clay)
-                    .frame(minHeight: 44)
-                }
-                .buttonStyle(.borderless)
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .padding(.vertical, 6)
-        .onChange(of: isPlaying) { wasPlaying, playing in
-            guard wasPlaying, !playing, !account.allows(.listen) else { return }
-            withAnimation(FlowMotion.change) { offersNaturalVoice = true }
-        }
-        .onDisappear { if speaker.isSpeaking(echo.id) { speaker.stop() } }
-    }
-
-    private func listen() {
-        speaker.toggle(echo.story, language: echo.language, id: echo.id)
-    }
-}
-
 /// Opens recall practice for a story's words. Premium; asks for AI consent first.
-private struct PracticeRow: View {
+struct PracticeRow: View {
     let echo: Echo
 
     @Environment(AIModel.self) private var ai
@@ -404,14 +306,26 @@ private struct PracticeRow: View {
     }
 }
 
+/// A story in the list: the latest shows its opening with the words marked, earlier ones a line or two.
 private struct EchoRow: View {
     let echo: Echo
+    var isLatest = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(echo.story)
-                .font(.story)
-                .lineLimit(2)
+        VStack(alignment: .leading, spacing: isLatest ? 10 : 4) {
+            Group {
+                if isLatest {
+                    Highlight.text(echo.story, terms: echo.words)
+                        .markedWords()
+                        .lineSpacing(5)
+                        .lineLimit(6)
+                } else {
+                    Text(echo.story)
+                        .lineLimit(2)
+                }
+            }
+            .font(.story)
+            .foregroundStyle(Color.ink)
             HStack(spacing: 6) {
                 if echo.isFavorite {
                     Image(systemName: "heart.fill")
@@ -423,49 +337,7 @@ private struct EchoRow: View {
             .font(.caption)
             .foregroundStyle(Color.muted)
         }
-        .padding(.vertical, 2)
-    }
-}
-
-struct EchoDetailView: View {
-    let echoID: String
-
-    @Environment(LibraryStore.self) private var library
-    @Environment(\.dismiss) private var dismiss
-    @State private var confirmDelete = false
-
-    var body: some View {
-        Group {
-            if let echo = library.echoes.first(where: { $0.id == echoID }) {
-                List {
-                    Section {
-                        StoryCard(echo: echo)
-                            .listRowBackground(Color.card)
-                        PracticeRow(echo: echo)
-                            .listRowBackground(Color.card)
-                    } footer: {
-                        Text(echo.createdAt.formatted(date: .long, time: .shortened))
-                    }
-                }
-                .paperBackground()
-                .toolbar {
-                    Button(role: .destructive) {
-                        confirmDelete = true
-                    } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                }
-                .confirmationDialog("Delete this story?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                    Button("Delete story", role: .destructive) {
-                        library.deleteEchoes(ids: [echo.id])
-                        dismiss()
-                    }
-                }
-            } else {
-                ContentUnavailableView("This story was deleted", systemImage: "trash")
-            }
-        }
-        .navigationBarTitleDisplayMode(.inline)
+        .padding(.vertical, isLatest ? 8 : 2)
     }
 }
 

@@ -182,7 +182,8 @@ struct SentenceCheckSection: View {
     private func corrected(_ result: SentenceCheck) -> some View {
         let marked = result.changes.flatMap { $0.to.components(separatedBy: "...").flatMap { $0.components(separatedBy: "…") } }
         return HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(Highlight.attributed(result.corrected, terms: marked))
+            Highlight.text(result.corrected, terms: marked)
+                .markedWords()
                 .font(.system(.title3, design: .serif))
                 .foregroundStyle(Color.ink)
                 .lineSpacing(3)

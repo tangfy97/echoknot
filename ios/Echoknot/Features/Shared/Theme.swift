@@ -7,8 +7,10 @@ import UIKit
 /// A quiet palette: paper, ink and one warm clay. Everything else is the system's.
 /// Every text pair passes 4.5:1 in light, dark and both increased-contrast modes.
 extension Color {
-    static let paper = Color(light: 0xF7F3EC, dark: 0x17130F)
-    static let card = Color(light: 0xFFFDF9, dark: 0x231D18)
+    /// In dark mode a sheet sits a step lighter than the page behind it, as the system's own
+    /// backgrounds do, and a card a step lighter again.
+    static let paper = Color(light: 0xF7F3EC, dark: 0x17130F, darkElevated: 0x1E1914)
+    static let card = Color(light: 0xFFFDF9, dark: 0x2A231D, darkElevated: 0x302822)
     static let ink = Color(light: 0x231C17, dark: 0xF1EAE1, highContrastLight: 0x120D0A, highContrastDark: 0xFFFFFF)
     static let muted = Color(light: 0x6B5B4E, dark: 0xB3A597, highContrastLight: 0x4A3D33, highContrastDark: 0xDCD2C6)
     /// The outline of a text field: 3:1 against card and paper, as an input's edge needs.
@@ -32,12 +34,13 @@ extension Color {
         }
     }
 
-    init(light: UInt32, dark: UInt32, highContrastLight: UInt32? = nil, highContrastDark: UInt32? = nil) {
+    init(light: UInt32, dark: UInt32, darkElevated: UInt32? = nil, highContrastLight: UInt32? = nil, highContrastDark: UInt32? = nil) {
         self.init(uiColor: UIColor { traits in
             let isDark = traits.userInterfaceStyle == .dark
+            let darkValue = traits.userInterfaceLevel == .elevated ? darkElevated ?? dark : dark
             let value = traits.accessibilityContrast == .high
-                ? (isDark ? highContrastDark ?? dark : highContrastLight ?? light)
-                : (isDark ? dark : light)
+                ? (isDark ? highContrastDark ?? darkValue : highContrastLight ?? light)
+                : (isDark ? darkValue : light)
             return UIColor(
                 red: CGFloat((value >> 16) & 0xFF) / 255,
                 green: CGFloat((value >> 8) & 0xFF) / 255,
@@ -55,6 +58,8 @@ extension Font {
     static let knotWord = Font.system(.title3, design: .serif).weight(.semibold)
     /// Story and example text.
     static let story = Font.system(.body, design: .serif)
+    /// A story on its own page, set a step larger for reading.
+    static let reading = Font.system(.title3, design: .serif)
 }
 
 /// One inset for every screen's content, toolbars aside.
@@ -387,6 +392,150 @@ struct QuietDisclosureStyle: DisclosureGroupStyle {
                 configuration.content
                     .transition(.settle)
             }
+        }
+    }
+}
+
+// MARK: - The knot mark
+
+/// Echoknot's mark, from the app icon: two rings linked like a knot, the word in ink and its echo
+/// in clay, over at one crossing and under at the other. Decoration only; it sits where a page
+/// begins or ends and in empty states, never as a control.
+struct KnotMark: View {
+    /// What the mark sits on, so the gaps at the crossings read as space.
+    var background: Color = .paper
+    @ScaledMetric(relativeTo: .body) private var defaultHeight: CGFloat = 20
+    var height: CGFloat?
+
+    var body: some View {
+        let size = height ?? defaultHeight
+        Canvas { context, canvas in
+            let line = max(1.25, canvas.height * 0.09)
+            let radius = (canvas.height - line) / 2
+            let offset = radius * 0.95
+            let center = CGPoint(x: canvas.width / 2, y: canvas.height / 2)
+            let word = CGPoint(x: center.x - offset / 2, y: center.y)
+            let echo = CGPoint(x: center.x + offset / 2, y: center.y)
+            // Where the rings cross, as an angle on the word's ring.
+            let crossing = acos((offset / 2) / radius)
+
+            func arc(_ ring: CGPoint, from start: Double, to end: Double) -> Path {
+                Path { $0.addArc(center: ring, radius: radius, startAngle: .radians(start), endAngle: .radians(end), clockwise: false) }
+            }
+            func ring(_ point: CGPoint) -> Path { arc(point, from: 0, to: 2 * .pi) }
+            let stroke = StrokeStyle(lineWidth: line, lineCap: .round)
+            let gap = StrokeStyle(lineWidth: line * 2.6, lineCap: .butt)
+            let span = 0.32
+
+            context.stroke(ring(echo), with: .color(.clay), style: stroke)
+            context.stroke(ring(word), with: .color(.ink), style: stroke)
+            // Top crossing: the word passes over its echo.
+            let top = arc(word, from: -crossing - span, to: -crossing + span)
+            context.stroke(top, with: .color(background), style: gap)
+            context.stroke(top, with: .color(.ink), style: StrokeStyle(lineWidth: line, lineCap: .butt))
+            // Bottom crossing: the echo passes over the word.
+            let bottomAngle = Double.pi - crossing
+            let bottom = arc(echo, from: bottomAngle - span, to: bottomAngle + span)
+            context.stroke(bottom, with: .color(background), style: gap)
+            context.stroke(bottom, with: .color(.clay), style: StrokeStyle(lineWidth: line, lineCap: .butt))
+        }
+        .frame(width: size * 1.5, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A hairline with the knot mark at its middle: a section break, as in a book.
+struct KnotRule: View {
+    var background: Color = .paper
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Rectangle().fill(Color.hairline).frame(height: 1)
+            KnotMark(background: background)
+            Rectangle().fill(Color.hairline).frame(height: 1)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Marked words
+
+/// What a marked run of text is: a knot's word, or the word being read aloud.
+enum WordMark: TextAttribute {
+    case knot
+    case spoken
+}
+
+/// The knot a marked word opens when tapped.
+struct WordLink: TextAttribute {
+    let knotID: String
+}
+
+/// Where the renderer drew each linked word, so a tap on the text can find the word under it.
+final class WordFrames: @unchecked Sendable {
+    private var frames: [(rect: CGRect, knotID: String)] = []
+
+    func reset() { frames.removeAll() }
+
+    func record(_ rect: CGRect, knotID: String) { frames.append((rect, knotID)) }
+
+    /// The word at `point`, with a little slack around each so a fingertip finds it.
+    func knotID(at point: CGPoint) -> String? {
+        frames.first { $0.rect.insetBy(dx: -4, dy: -6).contains(point) }?.knotID
+    }
+}
+
+/// Draws a soft, rounded mark behind each marked run, like a highlighter, instead of the square
+/// background an attributed string gets (iOS 18 and later).
+@available(iOS 18.0, *)
+struct WordMarkRenderer: TextRenderer {
+    var frames: WordFrames?
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        frames?.reset()
+        for line in layout {
+            for run in line {
+                if let mark = run[WordMark.self] {
+                    let rect = run.typographicBounds.rect.insetBy(dx: -2.5, dy: 0.5)
+                    let shape = RoundedRectangle(cornerRadius: min(6, rect.height / 4), style: .continuous).path(in: rect)
+                    context.fill(shape, with: .color(mark == .spoken ? Color.clay : Color.highlight))
+                }
+                if let link = run[WordLink.self] {
+                    frames?.record(run.typographicBounds.rect, knotID: link.knotID)
+                }
+                context.draw(run)
+            }
+        }
+    }
+}
+
+extension View {
+    /// An empty state in the app's own ink and muted, not the system's gray.
+    func emptyStateStyle() -> some View {
+        foregroundStyle(Color.ink, Color.muted)
+    }
+
+    /// Rounds the marks `Highlight.text` sets (iOS 18 and later; square before).
+    @ViewBuilder
+    func markedWords() -> some View {
+        if #available(iOS 18.0, *) {
+            textRenderer(WordMarkRenderer())
+        } else {
+            self
+        }
+    }
+
+    /// Rounds the marks and opens a linked word's knot when it's tapped. Before iOS 18 the words
+    /// are plain links, which the `openURL` action handles.
+    @ViewBuilder
+    func markedWords(frames: WordFrames, open: @escaping (String) -> Void) -> some View {
+        if #available(iOS 18.0, *) {
+            textRenderer(WordMarkRenderer(frames: frames))
+                .onTapGesture(coordinateSpace: .local) { point in
+                    if let id = frames.knotID(at: point) { open(id) }
+                }
+        } else {
+            self
         }
     }
 }

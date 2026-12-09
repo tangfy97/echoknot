@@ -25,6 +25,7 @@ struct KnotDetailView: View {
                 content(knot)
             } else {
                 ContentUnavailableView("This knot was deleted", systemImage: "trash")
+                    .emptyStateStyle()
             }
         }
         .background(Color.paper.ignoresSafeArea())
@@ -49,7 +50,8 @@ struct KnotDetailView: View {
                                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
                                 : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
                             layout {
-                                Text(Highlight.attributed(example, terms: [knot.word]))
+                                Highlight.text(example, terms: [knot.word])
+                                    .markedWords()
                                     .font(.system(.title3, design: .serif))
                                     .foregroundStyle(Color.ink)
                                     .lineSpacing(3)

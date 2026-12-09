@@ -19,6 +19,7 @@
 		2D67D441A72F885E89299678 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 956B230336D238E2C46C1A03 /* Theme.swift */; };
 		2FA8F9D9B5BBDA4EFFDA0833 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADBAC4CCE39694F1E6A80540 /* LibraryStore.swift */; };
 		32947ADE8C13F2C14D80D092 /* FirestoreRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A4C77365C6977BD1F5B2E4 /* FirestoreRemote.swift */; };
+		32F2A119664AFC692E88583A /* StoryReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 908AF39246782A374F2ED066 /* StoryReaderView.swift */; };
 		37D0D5618C0FD800FEA36AD1 /* FirebaseAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C3435040C1270B1CB32F93D /* FirebaseAuthService.swift */; };
 		37D6ADDCBBA218954E621426 /* LegacySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD1ADBDA20DA8A42449C69FD /* LegacySettings.swift */; };
 		3F84E64EEEF90D24777FD4AB /* LegacyEchoStory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53E8A61C2D6A59D425A2B23A /* LegacyEchoStory.swift */; };
@@ -116,6 +117,7 @@
 		8DDC68C8745772AC3406A58B /* EchoknotAPIClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoknotAPIClientTests.swift; sourceTree = "<group>"; };
 		8EDBE5F9210A97685D5D15BC /* SentenceCheckSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentenceCheckSection.swift; sourceTree = "<group>"; };
 		906886410E3C3669A1CE7E2B /* LibraryDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryDatabase.swift; sourceTree = "<group>"; };
+		908AF39246782A374F2ED066 /* StoryReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryReaderView.swift; sourceTree = "<group>"; };
 		93E4CCA0A3348123B5AD6E70 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9501C4970EBEF528BC9EF8C9 /* Practice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Practice.swift; sourceTree = "<group>"; };
 		956B230336D238E2C46C1A03 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -264,6 +266,7 @@
 			children = (
 				9C07924258537E117807EA2C /* EchoView.swift */,
 				269751B14E86CD56F390B1C3 /* PracticeView.swift */,
+				908AF39246782A374F2ED066 /* StoryReaderView.swift */,
 			);
 			path = Echo;
 			sourceTree = "<group>";
@@ -526,6 +529,7 @@
 				753578210E01C15F79098756 /* SentenceCheckSection.swift in Sources */,
 				FDB02B13DE84D7AD2239DF2C /* SettingsView.swift in Sources */,
 				F5063FA7B7E3690A39156389 /* Speaker.swift in Sources */,
+				32F2A119664AFC692E88583A /* StoryReaderView.swift in Sources */,
 				A736F45B5359AD65CE8D4CE4 /* SyncEngine.swift in Sources */,
 				2D67D441A72F885E89299678 /* Theme.swift in Sources */,
 				E99F2474125EBC240ED22EF9 /* TodayView.swift in Sources */,
@@ -639,7 +643,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 25;
+				CURRENT_PROJECT_VERSION = 26;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = X933P26489;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -705,7 +709,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 25;
+				CURRENT_PROJECT_VERSION = 26;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = X933P26489;
 				ENABLE_NS_ASSERTIONS = NO;

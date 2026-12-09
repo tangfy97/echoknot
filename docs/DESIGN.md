@@ -9,6 +9,11 @@ something this file doesn't cover, add the rule here in the same change.
 
 Paper, ink and one warm accent (clay). Everything else is the system's. Every colour has a
 light, dark and increased-contrast value in `Theme.swift`; text pairs pass 4.5:1 in all four.
+In dark mode a card sits a clear step above paper, and a sheet (elevated) a step above the page
+behind it, with its cards a step above again (`darkElevated`). Secondary text that the system
+would draw gray (list footers, empty states) takes `muted`: footers set it on their text, empty
+states through `emptyStateStyle()`. Never set it as a page-wide foreground style: system controls
+such as steppers draw their fills from it.
 
 | Role | Use |
 |---|---|
@@ -19,7 +24,7 @@ light, dark and increased-contrast value in `Theme.swift`; text pairs pass 4.5:1
 | `hairline` | Separators and outlines |
 | `clay` | The accent: tint, the prominent action, the selected tab |
 | `onAccent` | Text and symbols on a clay fill |
-| `highlight`, `highlightInk` | A knot's word inside an example or story |
+| `highlight`, `highlightInk` | A knot's word inside an example or story: a rounded mark, like a highlighter (`Highlight.text` + `.markedWords()`), the word being read aloud in clay |
 | part-of-speech hues | Only next to the part-of-speech label, never alone |
 
 ## Material and controls
@@ -37,10 +42,19 @@ light, dark and increased-contrast value in `Theme.swift`; text pairs pass 4.5:1
 - A field whose value is longer than a word stacks under its title (`FieldBlock`); word forms sit
   beside their title, in serif `ink`.
 
+## The knot mark
+
+The app's signature is the icon's two linked rings, drawn in code (`KnotMark`): the word in ink,
+its echo in clay, over at the top crossing and under at the bottom, with paper gaps. It is used
+sparingly, only where a book would put an ornament: the empty states that ask for words (in place
+of a symbol), `KnotRule` (hairline, mark, hairline) as a section break on Today, and the end of a
+story. Never as a bullet, button or badge, and never more than once on a screen.
+
 ## Type
 
 System text styles only, so Dynamic Type works everywhere; no fixed sizes and no in-app text size.
-A knot's word and story text use the serif design (`Font.knotWord`, `.knotTitle`, `.story`).
+A knot's word and story text use the serif design (`Font.knotWord`, `.knotTitle`, `.story`); a
+story on its own page is set a step larger (`.reading`, title3) with open leading.
 Screen titles are compact and inline; onboarding and the consent page keep a leading title, as
 key moments.
 
@@ -50,14 +64,19 @@ key moments.
   bar; Wordbook keeps it only for its filter and + buttons.
 - **Today**: no date. The head is the day's saying, built in per learning language
   (`Domain/Sayings.swift`, no AI): serif italic title3 with its opening quote hung in the margin in
-  clay, the meaning under it in footnote `muted`, and the streak (flame and number, headline, clay)
+  clay (title2), the meaning under it in subheadline `muted`, and the streak (flame and number, headline, clay)
   at the top right (its place kept while it's 0, so the saying never rewraps). Then the one entry point: a capsule field (card fill, soft shadow, clay outline
   when focused) with a magnifier, an everyday word as placeholder, the language menu and a glass
   send button. Typing looks the word up: its matches replace the rest of the page. Return adds it
   (or opens it if it's already saved); the field clears and keeps focus, and AI fills the basics.
-  Below: today's new words as capsules (Wordbook has the full history) and the knot of the day
-  (from knots saved before today, so it holds all day), stacked from the top with 24 pt between
-  groups. Scrolling dismisses the keyboard. At accessibility sizes the field comes first and the
+  Below: today's new words as capsules (Wordbook has the full history), then a `KnotRule` and what
+  to learn. The knot of the day (from knots saved before today, so it holds all day): the word in
+  `knotTitle` with a listen button, its part of speech and its example in the open; its meaning and
+  the example's translation blurred until the learner has tried to recall them. Recall: up to three
+  earlier words, those saved 1, 3, 7, 14, 30… days ago first (spaced, from save dates alone), each
+  with when it was saved and its meaning blurred. The first tap reveals, the next opens the knot;
+  VoiceOver hears neither hidden text and gets "Show meaning" as the hint. 28 pt between groups.
+  Scrolling dismisses the keyboard. At accessibility sizes the field comes first and the
   saying ends the page. Onboarding ends here, with the cursor in the field.
 - **Wordbook**: a plain list on paper, like a book's index: one line per word (serif word, meaning
   at the end of the line, cut short; stacked at accessibility sizes), hairline separators, sticky
@@ -71,8 +90,15 @@ key moments.
   asks for the rest. Edit in the toolbar; Refill and Delete in its menu.
 - **Capture**: a form; Save (or Return) saves, AI fills empty fields afterwards. Fill with AI fills
   the form before saving.
-- **Echo**: the chosen words as capsules, then the latest story and earlier stories. Write a story
-  is the bottom action.
+- **Echo**: the chosen words as capsules, then the latest story (its opening, words marked) and
+  earlier stories; each opens the reader. Write a story is the bottom action, and the new story
+  opens in the reader as soon as it's written.
+- **Story reader**: a page of a book on paper at reading width. The story in `.reading` with its
+  words marked; tapping a marked word opens a glance at its knot (a medium sheet: word, listen,
+  part of speech, meaning, example, Open word), and VoiceOver gets each word as an action. Then the
+  translation behind a quiet disclosure, the knot mark with the date under it, and Practice. The
+  player is the bottom bar: Listen (prominent), and while it plays, Slow and Stop as glass circles;
+  the word being read is marked in clay. Favorite in the toolbar; Share and Delete in its menu.
 - **Settings**: a native form, a symbol on every row; links out end in an arrow. No appearance
   setting: the app follows the system's light and dark.
 - **Voice** (Settings → Voice): a ringtone list. The natural voices by first name, then the
@@ -82,7 +108,7 @@ key moments.
   voice that reads now, so without Premium or AI the check stays on the device. Without Premium the
   header carries the lock badge and the footer one Unlock button. No descriptions of voices.
 - **Selling a voice**: no pop-ups and no autoplay. After a free listen in the device's voice ends,
-  the story card fades in one clay row, "Hear it in a natural voice" with the lock badge, which
+  the reader fades in one clay row, "Hear it in a natural voice" with the lock badge, which
   opens the paywall. The paywall's preview card reads the same lines in each voice, one capsule per
   voice (the device's first); the one playing is filled and its icon is Stop.
 - **Loading a reading**: a natural voice takes about a second the first time. The play control
@@ -97,12 +123,15 @@ key moments.
 
 ## App icon
 
-Drawn in code by `scripts/icon.swift` (light, dark and tinted), in the TangSpark style MaskCopy
-and ReceiptPack share: everyday objects outlined in ink, text as gray bars, one clay accent, and
-paper gaps where shapes cross. Echoknot's icon is echo + knot: two speech bubbles, the word (ink,
-"Aa") and its echo (clay, a line of story with the word marked), linked like rings, over at one
-crossing and under at the other. Change the script, not the PNGs;
-`docs/design/app-icon-options.png` compares it with the looped tail, tied card and wordbook.
+Drawn in code by `scripts/icon.swift` (`drawKnot`; light, dark and tinted): the knot mark itself,
+the same two linked rings as `KnotMark` in the app, so the Home Screen and every empty state carry
+one sign. The word ring in ink, its echo in clay, horizontal, each passing over the other once.
+Line weight is 0.3 of the radius, the heaviest that keeps both crossings readable at 58 px; the
+gaps at the crossings are cleared, not painted, so they read on any background, including the
+tinted icon's. The paper has a faint top-to-bottom light, since the system draws icons as
+objects. It stays in the TangSpark family with MaskCopy and ReceiptPack:
+ink, one clay accent, paper gaps where shapes cross. Change the script, not the PNGs;
+`docs/design/app-icon-options.png` compares it with the earlier linked speech bubbles.
 
 ## Motion
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Home: the day's saying and the streak, one field to look up or add a word, today's new words,
-/// and the knot of the day.
+/// then what to learn: the knot of the day and earlier words to recall, meanings hidden until tapped.
 struct TodayView: View {
     /// Each change puts the cursor in the field.
     var fieldRequest = 0
@@ -49,6 +49,8 @@ private struct TodayPage: View {
     @Namespace private var capture
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Knots whose meaning the learner has shown today.
+    @State private var revealed: Set<String> = []
 
     private var streak: Int { Streak.days(for: library.knots) }
 
@@ -69,9 +71,27 @@ private struct TodayPage: View {
         library.knots.filter { Calendar.current.isDateInToday($0.createdAt) && $0.id != knotOfTheDay?.id }
     }
 
+    /// Up to three earlier words to recall: those saved 1, 3, 7, 14, 30… days ago come first, as
+    /// spaced practice would bring them back; the day's own pick of the rest fills the gaps. Fixed
+    /// for the day, worked out from save dates alone.
+    private var recall: [Knot] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let day = calendar.ordinality(of: .day, in: .era, for: .now) ?? 0
+        let older = library.knots.filter { !$0.needsMeaning && $0.id != knotOfTheDay?.id && $0.createdAt < today }
+        func age(_ knot: Knot) -> Int {
+            calendar.dateComponents([.day], from: calendar.startOfDay(for: knot.createdAt), to: today).day ?? 0
+        }
+        let due = older.filter { Self.recallDays.contains(age($0)) }.sorted { age($0) < age($1) }
+        let rest = older.filter { !Self.recallDays.contains(age($0)) }.sorted { $0.dailyOrder(day) < $1.dailyOrder(day) }
+        return Array((due + rest).prefix(3))
+    }
+
+    private static let recallDays: Set<Int> = [1, 3, 7, 14, 30, 60, 120, 240, 365]
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 28) {
                 // At accessibility sizes the saying fills the first screen, so it ends the page instead.
                 if dynamicTypeSize.isAccessibilitySize {
                     WordEntryField(word: $query, focused: entryFocused, open: { open($0, false) }, capture: reduceMotion ? nil : capture)
@@ -93,19 +113,36 @@ private struct TodayPage: View {
                             }
                         }
                     }
+                    if knotOfTheDay != nil || !recall.isEmpty {
+                        // A section break, as in a book: what was captured above, what to learn below.
+                        KnotRule()
+                            .padding(.horizontal, Metrics.margin)
+                    }
                     if let knot = knotOfTheDay {
                         VStack(alignment: .leading, spacing: 8) {
                             GroupTitle("Knot of the day")
                                 .padding(.leading, Metrics.margin)
-                            Button { open(knot.id, true) } label: {
-                                KnotCard(knot: knot)
-                                    .padding(Metrics.margin)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(.rect)
+                            DayKnotCard(knot: knot, isRevealed: revealed.contains(knot.id)) {
+                                tap(knot, zoom: true)
                             }
-                            .buttonStyle(.plain)
-                            .contentGroup()
                             .zoomSource(id: knot.id, in: zoom, cornerRadius: Metrics.groupRadius)
+                        }
+                    }
+                    if !recall.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            GroupTitle("Recall")
+                                .padding(.leading, Metrics.margin)
+                            VStack(spacing: 0) {
+                                ForEach(Array(recall.enumerated()), id: \.element.id) { index, knot in
+                                    if index > 0 {
+                                        Divider().overlay(Color.hairline).padding(.leading, Metrics.margin)
+                                    }
+                                    RecallRow(knot: knot, isRevealed: revealed.contains(knot.id)) {
+                                        tap(knot, zoom: false)
+                                    }
+                                }
+                            }
+                            .contentGroup()
                         }
                     }
                     if dynamicTypeSize.isAccessibilitySize {
@@ -115,6 +152,7 @@ private struct TodayPage: View {
             }
             .animation(FlowMotion.travel, value: library.knots.map(\.id))
             .animation(FlowMotion.change, value: query.isEmpty)
+            .animation(FlowMotion.change, value: revealed)
             // A chip narrows as its spinner leaves; the chips after it close up with it.
             .animation(FlowMotion.change, value: ai.fillingKnotIDs)
             .padding(.horizontal, Metrics.margin)
@@ -127,6 +165,26 @@ private struct TodayPage: View {
         .scrollDismissesKeyboard(.immediately)
         .background { TodayBackground() }
         .toolbar(.hidden, for: .navigationBar)
+        .sensoryFeedback(.selection, trigger: revealed)
+    }
+
+    /// The first tap shows a hidden meaning, once the learner has tried to recall it; the next
+    /// opens the knot.
+    private func tap(_ knot: Knot, zoom: Bool) {
+        if revealed.contains(knot.id) {
+            open(knot.id, zoom)
+        } else {
+            revealed.insert(knot.id)
+        }
+    }
+}
+
+private extension Knot {
+    /// A stable place for this knot in the day's order: the same all day, shuffled tomorrow.
+    func dailyOrder(_ day: Int) -> UInt64 {
+        var hash: UInt64 = 5381 &+ UInt64(truncatingIfNeeded: day)
+        for byte in id.utf8 { hash = (hash << 5) &+ hash &+ UInt64(byte) }
+        return hash
     }
 }
 
@@ -193,21 +251,21 @@ private struct TodayHeader: View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(saying.text)
-                    .font(.system(.title3, design: .serif).italic())
+                    .font(.system(.title2, design: .serif).italic())
                     .foregroundStyle(Color.ink)
                     .typesettingLanguage(Locale.Language(identifier: language.rawValue))
                     .fixedSize(horizontal: false, vertical: true)
                     // Hanging punctuation: the quote sits outside the text's edge.
                     .overlay(alignment: .topLeading) {
                         Text(verbatim: "“")
-                            .font(.system(.title3, design: .serif).italic())
+                            .font(.system(.title2, design: .serif).italic())
                             .foregroundStyle(Color.clay)
                             .alignmentGuide(.leading) { $0[.trailing] + 2 }
                             .accessibilityHidden(true)
                     }
                 if saying.text != saying.meaning(for: .current) {
                     Text(saying.meaning(for: .current))
-                        .font(.footnote)
+                        .font(.subheadline)
                         .foregroundStyle(Color.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -261,47 +319,121 @@ private struct TodayWordChip: View {
     }
 }
 
-/// A knot with its example, for the knot of the day.
-struct KnotCard: View {
+/// The knot of the day, to learn by recalling: the word, its sound and its example in the open,
+/// its meaning and the example's translation softly hidden until the learner taps.
+private struct DayKnotCard: View {
     let knot: Knot
+    let isRevealed: Bool
+    let action: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) {
-                    word
-                    Spacer(minLength: 12)
-                    partOfSpeech
-                }
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
-                    word
-                    partOfSpeech
+                    Text(knot.displayWord)
+                        .font(.knotTitle)
+                        .foregroundStyle(Color.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        // Room for the listen button that sits over the corner.
+                        .padding(.trailing, 44)
+                    if let partOfSpeech = knot.partOfSpeech {
+                        PartOfSpeechLabel(partOfSpeech: partOfSpeech)
+                    }
+                }
+                HiddenText(knot.translation, isRevealed: isRevealed)
+                    .font(.title3)
+                    .foregroundStyle(Color.ink)
+                if let example = knot.example {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Highlight.text(example, terms: [knot.word])
+                            .markedWords()
+                            .font(.story)
+                            .foregroundStyle(Color.ink)
+                            .lineSpacing(4)
+                        if let translation = knot.exampleTranslation, !translation.isEmpty {
+                            HiddenText(translation, isRevealed: isRevealed)
+                                .font(.subheadline)
+                                .foregroundStyle(Color.muted)
+                        }
+                    }
+                    .padding(.top, 8)
                 }
             }
-            Text(knot.translation)
-                .font(.headline)
-                .foregroundStyle(Color.muted)
-            if let example = knot.example {
-                Text(Highlight.attributed(example, terms: [knot.word]))
-                    .font(.story)
-                    .foregroundStyle(Color.ink)
-                    .padding(.top, 4)
-            }
+            .padding(Metrics.margin)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .contentGroup()
+        .overlay(alignment: .topTrailing) {
+            SpeakButton(text: knot.word, language: knot.language, id: "today:\(knot.id)")
+                .padding(.top, 12)
+                .padding(.trailing, 8)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityHint(isRevealed ? Text(verbatim: "") : Text("Show meaning"))
     }
+}
 
-    private var word: some View {
-        Text(knot.displayWord)
-            .font(.system(.title, design: .serif).weight(.semibold))
-            .foregroundStyle(Color.ink)
-    }
+/// An earlier word to recall: the word and when it was saved; its meaning hidden until tapped.
+private struct RecallRow: View {
+    let knot: Knot
+    let isRevealed: Bool
+    let action: () -> Void
 
-    @ViewBuilder
-    private var partOfSpeech: some View {
-        if let partOfSpeech = knot.partOfSpeech {
-            PartOfSpeechLabel(partOfSpeech: partOfSpeech)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Button(action: action) {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            layout {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(knot.displayWord)
+                        .font(.knotWord)
+                        .foregroundStyle(Color.ink)
+                    Text(knot.createdAt, format: .relative(presentation: .named))
+                        .font(.footnote)
+                        .foregroundStyle(Color.muted)
+                }
+                .layoutPriority(1)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: 12)
+                }
+                HiddenText(knot.translation, isRevealed: isRevealed)
+                    .font(.body)
+                    .foregroundStyle(Color.muted)
+                    .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+                    .lineLimit(isRevealed ? 3 : 1)
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(isRevealed ? Text(verbatim: "") : Text("Show meaning"))
+    }
+}
+
+/// Text the learner tries to recall first: blurred and silent to VoiceOver until revealed.
+private struct HiddenText: View {
+    let text: String
+    let isRevealed: Bool
+
+    init(_ text: String, isRevealed: Bool) {
+        self.text = text
+        self.isRevealed = isRevealed
+    }
+
+    var body: some View {
+        Text(text)
+            .fixedSize(horizontal: false, vertical: true)
+            .blur(radius: isRevealed ? 0 : 7, opaque: false)
+            .opacity(isRevealed ? 1 : 0.7)
+            .accessibilityHidden(!isRevealed)
     }
 }
 

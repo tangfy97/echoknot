@@ -115,12 +115,13 @@ struct WordbookView: View {
     private var content: some View {
         if library.knots.isEmpty {
             ContentUnavailableView {
-                Label("No knots yet", systemImage: "character.book.closed")
+                Label { Text("No knots yet") } icon: { KnotMark(height: 44) }
             } actions: {
                 Button("Capture a word", action: openCapture)
                     .primaryAction()
                     .controlSize(.large)
             }
+            .emptyStateStyle()
             .background(Color.paper.ignoresSafeArea())
         } else {
             // A book's index, not a stack of cards: rows sit on paper, divided by hairlines, under
@@ -173,8 +174,10 @@ struct WordbookView: View {
                                 partOfSpeech = nil
                             }
                         }
+                        .emptyStateStyle()
                     } else {
                         ContentUnavailableView.search(text: query)
+                            .emptyStateStyle()
                     }
                 }
             }

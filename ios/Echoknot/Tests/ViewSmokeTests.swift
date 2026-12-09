@@ -85,6 +85,12 @@ final class ViewSmokeTests: XCTestCase {
 
     func testEcho() { render(EchoView(), environment: environment()) }
     func testEchoNotEnoughWords() { render(EchoView(), environment: environment(seed: false)) }
+    func testStoryReader() {
+        let env = environment()
+        let knots = Array(env.library.knots.prefix(2))
+        env.library.addEcho(Echo(language: .dutch, story: "De fiets is gezellig, echt gezellig.", translation: "The bike is cozy.", knotIDs: knots.map(\.id), words: knots.map(\.word)))
+        render(NavigationStack { StoryReaderView(echoID: env.library.echoes[0].id) }, environment: env)
+    }
 
     func testWordPicker() {
         let env = environment()

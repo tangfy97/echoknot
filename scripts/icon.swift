@@ -1,12 +1,13 @@
 #!/usr/bin/env swift
-// Renders the Echoknot app icon in the TangSpark style (MaskCopy, ReceiptPack): one everyday object
-// outlined in ink, text as gray bars, and one clay detail laid over the outline.
-// Echo + knot:
+// Renders the Echoknot app icon. Now: the knot mark (two linked rings, the word in ink and its echo
+// in clay), the same sign the app draws in code (`KnotMark`).
+// Earlier, in the TangSpark style (MaskCopy, ReceiptPack): one everyday object outlined in ink, text
+// as gray bars, and one clay detail laid over the outline. Echo + knot:
 //   links: two speech bubbles, a word and its echo, linked like rings (over and under).
 //   loop:  one speech bubble whose tail is a rope tied in a loop.
 //   tied:  a word card with a ribbon tied around it in a bow, to remember it.
 // Earlier: book (a wordbook with a bookmark), card (a word card with a speech bubble).
-// Usage: swift scripts/icon.swift [variant] [out-dir]   (default: links, into the app icon set)
+// Usage: swift scripts/icon.swift [variant] [out-dir]   (default: knot, into the app icon set)
 import AppKit
 import CoreGraphics
 import CoreText
@@ -22,13 +23,15 @@ struct Palette {
     let bar: CGColor
     let clay: CGColor
     let transparentBackground: Bool
+    /// The top of the knot icon's background, when it falls off toward `paper`.
+    var paperTop: CGColor? = nil
 
     static func of(_ appearance: Appearance) -> Palette {
         switch appearance {
         case .light:
-            Palette(paper: rgb(0xF7F3EC), ink: rgb(0x231C17), bar: rgb(0x231C17, 0.3), clay: rgb(0x9A6B58), transparentBackground: false)
+            Palette(paper: rgb(0xF2EBE1), ink: rgb(0x231C17), bar: rgb(0x231C17, 0.3), clay: rgb(0x9A6B58), transparentBackground: false, paperTop: rgb(0xFBF8F3))
         case .dark:
-            Palette(paper: rgb(0x1E1814), ink: rgb(0xF1EAE1), bar: rgb(0xF1EAE1, 0.32), clay: rgb(0xD1A68C), transparentBackground: false)
+            Palette(paper: rgb(0x18130F), ink: rgb(0xF1EAE1), bar: rgb(0xF1EAE1, 0.32), clay: rgb(0xD1A68C), transparentBackground: false, paperTop: rgb(0x2A221C))
         case .tinted:
             Palette(paper: rgb(0x000000), ink: rgb(0xFFFFFF), bar: rgb(0xFFFFFF, 0.4), clay: rgb(0xBDBDBD), transparentBackground: false)
         }
@@ -270,6 +273,76 @@ func drawTied(_ c: Canvas) {
     c.ctx.fillEllipse(in: CGRect(x: x - 30, y: knot.y - 28, width: 60, height: 56))
 }
 
+/// The knot mark from the app (`KnotMark` in Theme.swift), as the icon: two linked rings, the word
+/// (ink) and its echo (clay). The word passes over at the top crossing, the echo at the bottom, with
+/// a real gap (cleared, not painted) so it reads on any background. `weight` is the line width as
+/// a share of the ring's radius; `tilt` turns the pair, in degrees.
+func drawKnot(_ c: Canvas, weight: CGFloat = 0.3, radius: CGFloat = 214, tilt: CGFloat = 0) {
+    let p = c.palette
+    // Paper with a faint fall of light from the top; the tinted icon stays flat for the system.
+    if let top = p.paperTop {
+        let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [top, p.paper] as CFArray, locations: [0, 1])!
+        c.ctx.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 0), end: CGPoint(x: 512, y: 1024), options: [])
+    }
+    let line = radius * weight
+    let offset = radius * 0.95
+    let margin = line * 0.42
+    // The rings on their own transparent layer, so the gaps can be cut out of it.
+    let layer = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0,
+                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    layer.translateBy(x: 512, y: 512)
+    layer.rotate(by: tilt * .pi / 180)
+    layer.setLineCap(.butt)
+    let word = CGPoint(x: -offset / 2, y: 0)
+    let echo = CGPoint(x: offset / 2, y: 0)
+    // Where the rings cross, as an angle on the word's ring (y up in this layer).
+    let crossing = acos((offset / 2) / radius)
+    // The angle between the rings where they cross decides how long a gap must run.
+    let between = acos(1 - (offset * offset) / (2 * radius * radius))
+    // Long enough that each gap's square ends lie well clear of the ring passing under.
+    let span = ((line / 2) / sin(between) + (line / 2 + margin) / tan(between) + line / 2) / radius
+
+    func arc(_ center: CGPoint, _ from: CGFloat, _ to: CGFloat) -> CGPath {
+        let path = CGMutablePath()
+        path.addArc(center: center, radius: radius, startAngle: from, endAngle: to, clockwise: false)
+        return path
+    }
+    func stroke(_ path: CGPath, _ color: CGColor) {
+        layer.setStrokeColor(color)
+        layer.setLineWidth(line)
+        layer.addPath(path)
+        layer.strokePath()
+    }
+    /// Clears a margin around the ring passing over (`over`), only inside the ring passing under,
+    /// so the over ring is never cut and redrawn: no seams.
+    func cut(around over: CGPath, inside under: CGPath) {
+        layer.saveGState()
+        layer.addPath(under.copy(strokingWithWidth: line + 2, lineCap: .butt, lineJoin: .round, miterLimit: 10))
+        layer.clip()
+        layer.setBlendMode(.clear)
+        layer.addPath(over.copy(strokingWithWidth: line + margin * 2, lineCap: .butt, lineJoin: .round, miterLimit: 10))
+        layer.fillPath()
+        layer.restoreGState()
+    }
+    let wordRing = arc(word, 0, 2 * .pi)
+    let echoRing = arc(echo, 0, 2 * .pi)
+    // Bottom crossing: the echo passes over the word.
+    stroke(wordRing, p.ink)
+    cut(around: arc(echo, .pi + crossing - span, .pi + crossing + span), inside: wordRing)
+    stroke(echoRing, p.clay)
+    // Top crossing: the word passes over its echo.
+    let top = arc(word, crossing - span, crossing + span)
+    cut(around: top, inside: echoRing)
+    stroke(top, p.ink)
+
+    // The canvas draws top-down; the layer is y-up, so it lands as drawn.
+    c.ctx.saveGState()
+    c.ctx.translateBy(x: 0, y: 1024)
+    c.ctx.scaleBy(x: 1, y: -1)
+    c.ctx.draw(layer.makeImage()!, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
+    c.ctx.restoreGState()
+}
+
 func write(_ image: CGImage, to path: String) {
     let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, UTType.png.identifier as CFString, 1, nil)!
     CGImageDestinationAddImage(dest, image, nil)
@@ -277,7 +350,7 @@ func write(_ image: CGImage, to path: String) {
 }
 
 let arguments = CommandLine.arguments
-let variant = arguments.count > 1 ? arguments[1] : "links"
+let variant = arguments.count > 1 ? arguments[1] : "knot"
 let outDir = arguments.count > 2 ? arguments[2] : "ios/Echoknot/Assets.xcassets/AppIcon.appiconset"
 for appearance in Appearance.allCases {
     let canvas = Canvas(palette: .of(appearance))
@@ -286,7 +359,11 @@ for appearance in Appearance.allCases {
     case "card": drawCard(canvas)
     case "loop": drawLoop(canvas)
     case "tied": drawTied(canvas)
-    default: drawLinks(canvas)
+    case "links": drawLinks(canvas)
+    case "knot-light": drawKnot(canvas, weight: 0.2)
+    case "knot-heavy": drawKnot(canvas, weight: 0.4, radius: 200)
+    case "knot-tilt": drawKnot(canvas, tilt: 30)
+    default: drawKnot(canvas)
     }
     write(canvas.ctx.makeImage()!, to: "\(outDir)/AppIcon-\(appearance.rawValue).png")
 }
