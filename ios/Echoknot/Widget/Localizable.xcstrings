@@ -7,6 +7,22 @@
     "Echoknot": {
       "shouldTranslate": false
     },
+    "I cycle to work every day.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我每天骑自行车去上班。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我每天騎腳踏車去上班。"
+          }
+        }
+      }
+    },
     "Knot of the day": {
       "localizations": {
         "zh-Hans": {

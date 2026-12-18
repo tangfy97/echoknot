@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2 (29)
+
+Save words from any app, and widgets that use their space.
+
+- Share to Echoknot: select text in Safari, Notes or any app → Share → Echoknot. One word goes
+  straight in; from a sentence, tap the word to keep and the sentence becomes where you met it.
+  The word joins Today, filled by AI, the next time Echoknot opens. Free.
+- Widgets: the small one is the day's word alone, set as large as it fits; the medium one is a
+  sentence, the word's example with the word marked (or the day's saying); a new large one holds
+  both the example and the saying.
+
 ## 2.2 (28)
 
 A Home Screen widget.

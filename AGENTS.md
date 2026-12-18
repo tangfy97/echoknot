@@ -32,7 +32,10 @@ Services/   EchoknotAPI (API v1 client), AIModel, AccountModel, FirebaseAuthServ
 Features/   Today, Wordbook, Knot (detail, editor), Echo, Settings, Premium (paywall), Onboarding, Shared
 Shared/     In the app and the widgets: Palette (colors, fonts, knot mark), WidgetSnapshot (the
             day's picks, the file in the App Group)
-Widget/     EchoknotWidgets: Knot of the day (small, medium, Lock Screen), tap opens the knot
+Shared/     (also) ShareInbox, Highlight (word marks), FlowLayout
+Widget/     EchoknotWidgets: the day's word (small, Lock Screen), its example and the saying
+            (medium, large); tap opens the knot
+Share/      EchoknotShare: text shared from any app becomes a knot (tap the word in the sentence)
 Legacy/     1.x models and storage, read only, for migration. Remove once 1.x is gone.
 Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
 ```
@@ -60,6 +63,10 @@ Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
   background, and reloads the widget only if it changed. The widget picks the day's word and saying
   with `DailyPick`, as Today does, with entries for the next three midnights.
   `echoknot://knot/<id>` opens a knot.
+- **Share extension**: it can't open the library, so it appends `{word, context}` to
+  `share-inbox.json` in the App Group. The app takes the inbox at launch and on every return,
+  adds new words in the learning language and fills them with AI; a word already saved only gains
+  the sentence as where it was met. Only the word goes to AI, as with any capture.
 - **Migration**: on first launch, 1.x `state.json` is converted into records; the 1.x files are
   erased once every knot is confirmed in SQLite.
 

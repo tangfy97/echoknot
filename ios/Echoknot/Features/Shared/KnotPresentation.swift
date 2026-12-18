@@ -93,35 +93,7 @@ extension String {
 
 // MARK: Highlighting
 
-enum Highlight {
-    /// `text` with each word in `terms` marked, including short inflections that start with it
-    /// (fiets → fietsen, fietsje) but not longer words built on it (regen → regenachtige).
-    static func attributed(_ text: String, terms: [String], spoken: NSRange? = nil) -> AttributedString {
-        var result = AttributedString(text)
-        let sortedTerms = Set(terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
-            .filter { !$0.isEmpty }
-            .sorted { $0.count > $1.count }
-        for term in sortedTerms {
-            let pattern = "(?<![\\p{L}\\p{M}])\(NSRegularExpression.escapedPattern(for: term))[\\p{L}\\p{M}'’-]{0,4}(?![\\p{L}\\p{M}])"
-            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
-            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-                guard let range = Range(match.range, in: text),
-                      let lower = AttributedString.Index(range.lowerBound, within: result),
-                      let upper = AttributedString.Index(range.upperBound, within: result) else { continue }
-                result[lower..<upper].backgroundColor = Color.highlight
-                result[lower..<upper].foregroundColor = Color.highlightInk
-            }
-        }
-        // The word being read aloud, on top of the knots' marks.
-        if let spoken, let range = Range(spoken, in: text),
-           let lower = AttributedString.Index(range.lowerBound, within: result),
-           let upper = AttributedString.Index(range.upperBound, within: result) {
-            result[lower..<upper].backgroundColor = Color.clay
-            result[lower..<upper].foregroundColor = Color.onAccent
-        }
-        return result
-    }
-
+extension Highlight {
     /// `text` with its marks as a `Text` that `.markedWords()` draws with rounded corners. A term
     /// in `links` opens that knot: through `.markedWords(frames:open:)` from iOS 18, as a link
     /// (`Highlight.knotURL`) before.
@@ -275,56 +247,6 @@ struct KnotRow: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Lays children out in rows, wrapping when a row is full.
-struct FlowLayout: Layout {
-    var spacing: CGFloat = 8
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = arrange(subviews, width: proposal.width ?? .infinity)
-        let height = rows.last.map { $0.y + $0.height } ?? 0
-        let width = rows.map(\.width).max() ?? 0
-        return CGSize(width: proposal.width ?? width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for row in arrange(subviews, width: bounds.width) {
-            var x = bounds.minX
-            for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
-                // Centered in the row, so a control beside capsules of another height lines up.
-                let y = bounds.minY + row.y + (row.height - size.height) / 2
-                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
-                x += size.width + spacing
-            }
-        }
-    }
-
-    private struct Row {
-        var indices: [Int] = []
-        var y: CGFloat
-        var width: CGFloat = 0
-        var height: CGFloat = 0
-    }
-
-    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
-        var rows = [Row(y: 0)]
-        for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
-            var row = rows[rows.count - 1]
-            if !row.indices.isEmpty, row.width + spacing + size.width > width {
-                let y = row.y + row.height + spacing
-                rows.append(Row(y: y))
-                row = rows[rows.count - 1]
-            }
-            row.width += (row.indices.isEmpty ? 0 : spacing) + size.width
-            row.height = max(row.height, size.height)
-            row.indices.append(index)
-            rows[rows.count - 1] = row
-        }
-        return rows
     }
 }
 

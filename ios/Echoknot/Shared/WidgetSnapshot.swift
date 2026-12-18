@@ -24,9 +24,14 @@ enum DailyPick {
 struct WidgetSnapshot: Codable, Equatable, Sendable {
     struct Word: Codable, Equatable, Sendable {
         var id: String
+        /// As shown, with its article: "de fiets".
         var word: String
         var meaning: String
         var createdAt: Date
+        /// The bare word, to mark in the example.
+        var term: String?
+        var example: String?
+        var exampleMeaning: String?
     }
 
     struct Line: Codable, Equatable, Sendable {

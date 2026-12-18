@@ -63,6 +63,7 @@ struct RootView: View {
         .tint(Color.clay)
         .task {
             await environment.start()
+            importSharedWords()
             library.updateWidgets()
             // 1.x users never answered the AI question; ask once.
             if library.preferences.onboardingCompleted, library.preferences.aiConsent == .undecided {
@@ -75,6 +76,7 @@ struct RootView: View {
                 return
             }
             environment.ai.refreshQuota()
+            importSharedWords()
             environment.ai.resumePendingFills()
             Task { await environment.account.refreshPremium() }
             environment.sync.scheduleSync()
@@ -88,6 +90,13 @@ struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             environment.ai.refreshQuota()
+        }
+    }
+
+    /// Words saved from other apps' share sheets join the library and get their meanings.
+    private func importSharedWords() {
+        for knot in library.importSharedWords() {
+            environment.ai.fillAfterCapture(knotID: knot.id)
         }
     }
 }

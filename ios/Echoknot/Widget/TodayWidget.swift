@@ -17,7 +17,7 @@ struct TodayWidget: Widget {
         }
         .configurationDisplayName("Knot of the day")
         .description("Today's word and saying.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -29,7 +29,11 @@ struct TodayEntry: TimelineEntry {
     static var sample: TodayEntry {
         TodayEntry(
             date: .now,
-            word: .init(id: "", word: "de fiets", meaning: String(localized: "bicycle"), createdAt: .now),
+            word: .init(
+                id: "", word: "de fiets", meaning: String(localized: "bicycle"), createdAt: .now,
+                term: "fiets", example: "Ik ga elke dag met de fiets naar mijn werk.",
+                exampleMeaning: String(localized: "I cycle to work every day.")
+            ),
             saying: .init(text: "Oefening baart kunst.", meaning: String(localized: "Practice makes perfect."))
         )
     }
@@ -70,6 +74,19 @@ struct TodayWidgetView: View {
             .widgetURL(entry.word.flatMap { URL(string: "echoknot://knot/\($0.id)") })
     }
 
+    /// The word's example when it has one: the sentence the bigger widgets lead with.
+    private var example: (text: AttributedString, meaning: String?)? {
+        guard let word = entry.word, let example = word.example else { return nil }
+        // Widgets don't draw a run's background, so the word is marked in clay and bold instead.
+        var text = Highlight.attributed(example, terms: [word.term ?? word.word])
+        for run in text.runs where run.backgroundColor != nil {
+            text[run.range].backgroundColor = nil
+            text[run.range].foregroundColor = .clay
+            text[run.range].inlinePresentationIntent = .stronglyEmphasized
+        }
+        return (text, word.exampleMeaning)
+    }
+
     @ViewBuilder private var content: some View {
         switch family {
         case .accessoryInline:
@@ -95,27 +112,59 @@ struct TodayWidgetView: View {
             .lineLimit(2)
             .frame(maxWidth: .infinity, alignment: .leading)
         case .systemMedium:
-            VStack(alignment: .leading, spacing: 12) {
-                if let word = entry.word {
-                    WordBlock(word: word)
-                    KnotRule(background: .card)
+            // One sentence, set large: the word's example, or the day's saying.
+            Group {
+                if let example {
+                    SentenceBlock(text: example.text, meaning: example.meaning)
+                } else if let saying = entry.saying {
+                    SentenceBlock(text: AttributedString(saying.text), meaning: saying.meaning)
                 } else {
-                    KnotMark(background: .card)
-                    Spacer(minLength: 0)
+                    EmptyMark()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        case .systemLarge:
+            VStack(alignment: .leading, spacing: 16) {
+                if let example {
+                    SentenceBlock(text: example.text, meaning: example.meaning)
+                        .frame(maxHeight: .infinity, alignment: .leading)
+                    KnotRule(background: .card)
                 }
                 if let saying = entry.saying {
-                    SayingBlock(saying: saying, lines: entry.word == nil ? 3 : 1)
+                    SentenceBlock(text: AttributedString(saying.text), meaning: saying.meaning)
+                        .frame(maxHeight: .infinity, alignment: .leading)
+                } else if example == nil {
+                    EmptyMark()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         default:
-            VStack(alignment: .leading, spacing: 0) {
+            // The day's word alone, as large as it fits.
+            VStack(alignment: .leading, spacing: 4) {
                 KnotMark(background: .card)
                 Spacer(minLength: 8)
                 if let word = entry.word {
-                    WordBlock(word: word)
+                    // Largest first; "de fiets" may take a line per word rather than shrink.
+                    let parts = word.word.split(separator: " ").map(String.init)
+                    ViewThatFits(in: .horizontal) {
+                        WordText(word.word, font: .knotTitle)
+                        if parts.count == 2 {
+                            VStack(alignment: .leading, spacing: 0) {
+                                ForEach(parts, id: \.self) { WordText($0, font: .knotTitle) }
+                            }
+                        }
+                        WordText(word.word, font: .system(.title, design: .serif).weight(.semibold))
+                        WordText(word.word, font: .knotWord, lines: 2)
+                    }
+                    Text(word.meaning)
+                        .font(.body)
+                        .foregroundStyle(Color.muted)
+                        .lineLimit(2)
                 } else if let saying = entry.saying {
-                    SayingBlock(saying: saying, lines: 3)
+                    Text(saying.text)
+                        .font(.story)
+                        .foregroundStyle(Color.ink)
+                        .lineLimit(4)
                 } else {
                     Text("Echoknot")
                         .font(.knotWord)
@@ -123,47 +172,68 @@ struct TodayWidgetView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
     }
 }
 
-private struct WordBlock: View {
-    let word: WidgetSnapshot.Word
+private struct WordText: View {
+    let word: String
+    let font: Font
+    var lines = 1
+
+    init(_ word: String, font: Font, lines: Int = 1) {
+        self.word = word
+        self.font = font
+        self.lines = lines
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(word.word)
-                .font(.knotWord)
-                .foregroundStyle(Color.ink)
-                .lineLimit(2)
-                .widgetAccentable()
-            Text(word.meaning)
-                .font(.subheadline)
-                .foregroundStyle(Color.muted)
-                .lineLimit(2)
-        }
-        .accessibilityElement(children: .combine)
+        Text(word)
+            .font(font)
+            .foregroundStyle(Color.ink)
+            .lineLimit(lines)
+            .fixedSize(horizontal: lines == 1, vertical: false)
+            .widgetAccentable()
     }
 }
 
-private struct SayingBlock: View {
-    let saying: WidgetSnapshot.Line
-    let lines: Int
+/// A sentence in serif with its meaning under it, as large as the space allows.
+private struct SentenceBlock: View {
+    let text: AttributedString
+    let meaning: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(saying.text)
-                .font(.story)
-                .foregroundStyle(Color.ink)
-                .lineLimit(lines)
-            if saying.text != saying.meaning {
-                Text(saying.meaning)
-                    .font(.footnote)
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .vertical) {
+                sentence(.system(.title2, design: .serif), lines: 3)
+                sentence(.reading, lines: 3)
+                sentence(.story, lines: 4)
+                sentence(.callout.leading(.tight), lines: 5)
+            }
+            if let meaning, !meaning.isEmpty, meaning != String(text.characters) {
+                Text(meaning)
+                    .font(.subheadline)
                     .foregroundStyle(Color.muted)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func sentence(_ font: Font, lines: Int) -> some View {
+        Text(text)
+            .font(font)
+            .foregroundStyle(Color.ink)
+            .lineLimit(lines)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct EmptyMark: View {
+    var body: some View {
+        KnotMark(background: .card, height: 32)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -174,6 +244,12 @@ private struct SayingBlock: View {
 }
 
 #Preview(as: .systemMedium) {
+    TodayWidget()
+} timeline: {
+    TodayEntry.sample
+}
+
+#Preview(as: .systemLarge) {
     TodayWidget()
 } timeline: {
     TodayEntry.sample

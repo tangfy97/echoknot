@@ -15,7 +15,7 @@ settings:
     SWIFT_VERSION: "5.9"
     DEVELOPMENT_TEAM: X933P26489
     MARKETING_VERSION: "2.2"
-    CURRENT_PROJECT_VERSION: "28"
+    CURRENT_PROJECT_VERSION: "29"
 targets:
   EchoknotIOS:
     type: application
@@ -57,6 +57,8 @@ targets:
       - package: GRDB
         product: GRDB
       - target: EchoknotWidgets
+        embed: true
+      - target: EchoknotShare
         embed: true
     settings:
       base:
@@ -122,6 +124,34 @@ targets:
         CFBundleDisplayName: Echoknot
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  EchoknotShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Share
+      - path: Shared
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Share/Share.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: com.tangspark.echoknot.ios.share
+        PRODUCT_NAME: EchoknotShare
+        INFOPLIST_FILE: Share/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDisplayName: Echoknot
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ShareViewController"
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
   EchoknotIOSTests:
     type: bundle.unit-test
     platform: iOS
