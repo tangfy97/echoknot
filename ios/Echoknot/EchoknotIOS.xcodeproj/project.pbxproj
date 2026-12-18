@@ -25,6 +25,7 @@
 		27351F4C26B9A38202F1249F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B694E22060B8183D67619F96 /* Assets.xcassets */; };
 		2D67D441A72F885E89299678 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 956B230336D238E2C46C1A03 /* Theme.swift */; };
 		2FA8F9D9B5BBDA4EFFDA0833 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADBAC4CCE39694F1E6A80540 /* LibraryStore.swift */; };
+		30D1E472CF47476B63AD949D /* CaptureIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3EA08B5613C3DE3EE8BA32E /* CaptureIntent.swift */; };
 		32947ADE8C13F2C14D80D092 /* FirestoreRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A4C77365C6977BD1F5B2E4 /* FirestoreRemote.swift */; };
 		32F2A119664AFC692E88583A /* StoryReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 908AF39246782A374F2ED066 /* StoryReaderView.swift */; };
 		3508741643E9B633863A9972 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4DE856EA7681B45E1E5CB33 /* Palette.swift */; };
@@ -33,6 +34,7 @@
 		3F84E64EEEF90D24777FD4AB /* LegacyEchoStory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53E8A61C2D6A59D425A2B23A /* LegacyEchoStory.swift */; };
 		40F3C1A416C2F50CF9A3D6AC /* Highlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2B629BE486E989B254DF07 /* Highlight.swift */; };
 		41E90F05AF0D3BF890632D2C /* LibraryTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E9699E9DC668124CCA3E57 /* LibraryTransfer.swift */; };
+		42934FD20AB7DFCAF72EE0B9 /* CaptureIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3EA08B5613C3DE3EE8BA32E /* CaptureIntent.swift */; };
 		499A0258E2D3BC61547A945C /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6598A7D69600672771772E77 /* FirebaseCore */; };
 		49C5F3812B96673FA6FE7A2D /* LegacyWordEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AE674843B23224F5D2775ED /* LegacyWordEntry.swift */; };
 		4E436E1BB7CEA03372698133 /* Sayings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11DBF4A6A3B8DCE0AE33C3F4 /* Sayings.swift */; };
@@ -208,6 +210,7 @@
 		B89ADE0314BB01CFACED2811 /* VoicePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicePickerView.swift; sourceTree = "<group>"; };
 		BD1ADBDA20DA8A42449C69FD /* LegacySettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacySettings.swift; sourceTree = "<group>"; };
 		C3A4C77365C6977BD1F5B2E4 /* FirestoreRemote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreRemote.swift; sourceTree = "<group>"; };
+		C3EA08B5613C3DE3EE8BA32E /* CaptureIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureIntent.swift; sourceTree = "<group>"; };
 		C88019637656717DB8F7CC83 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		CC38C7BD6683002022F26B50 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		CD84E06D09E04DE2D36D9433 /* MockURLProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockURLProtocol.swift; sourceTree = "<group>"; };
@@ -258,6 +261,7 @@
 		05A66B331F355971A8C76DF0 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				C3EA08B5613C3DE3EE8BA32E /* CaptureIntent.swift */,
 				210B464424819B5CD192EADB /* FlowLayout.swift */,
 				0D2B629BE486E989B254DF07 /* Highlight.swift */,
 				D4DE856EA7681B45E1E5CB33 /* Palette.swift */,
@@ -709,6 +713,7 @@
 				57DF3ECBDE54BF0C491882D5 /* Account.swift in Sources */,
 				B33D5F2A37F0FAF1D2C1A5CB /* AccountModel.swift in Sources */,
 				8BD7DA8AEE09FCD5555C4939 /* AppStateCrypto.swift in Sources */,
+				42934FD20AB7DFCAF72EE0B9 /* CaptureIntent.swift in Sources */,
 				C0CDA62119D41259B7AA25B3 /* EchoView.swift in Sources */,
 				EE086E2FD4B10D33C69469B6 /* EchoknotAPI.swift in Sources */,
 				823595B45EEC3F4D65AE92A8 /* EchoknotApp.swift in Sources */,
@@ -761,6 +766,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				30D1E472CF47476B63AD949D /* CaptureIntent.swift in Sources */,
 				0807F56422E1C030465157BA /* FlowLayout.swift in Sources */,
 				40F3C1A416C2F50CF9A3D6AC /* Highlight.swift in Sources */,
 				3508741643E9B633863A9972 /* Palette.swift in Sources */,
@@ -939,7 +945,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = X933P26489;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1005,7 +1011,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = X933P26489;
 				ENABLE_NS_ASSERTIONS = NO;

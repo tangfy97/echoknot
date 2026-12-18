@@ -67,6 +67,7 @@ struct PracticeView: View {
             }
         }
         .paperBackground()
+            .groupedMargins()
         .scrollDismissesKeyboard(.interactively)
         .floatingBar {
             ActionBar {

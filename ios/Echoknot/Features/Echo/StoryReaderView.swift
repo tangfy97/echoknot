@@ -216,6 +216,8 @@ private struct KnotGlance: View {
     let knotID: String
 
     @Environment(LibraryStore.self) private var library
+    /// The glance's own height, so the sheet opens just as tall as the word needs.
+    @State private var fittedHeight: CGFloat?
 
     var body: some View {
         NavigationStack {
@@ -239,7 +241,7 @@ private struct KnotGlance: View {
                                 .font(.title3)
                                 .foregroundStyle(Color.ink)
                                 .fixedSize(horizontal: false, vertical: true)
-                            if let example = knot.example {
+                            if let example = knot.example?.nilIfEmpty {
                                 VStack(alignment: .leading, spacing: 6) {
                                     Highlight.text(example, terms: [knot.word])
                                         .markedWords()
@@ -265,6 +267,9 @@ private struct KnotGlance: View {
                             .padding(.top, 16)
                         }
                         .padding(Metrics.margin)
+                        // Clear of the drag indicator.
+                        .padding(.top, 12)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fittedHeight = $0 }
                     }
                 } else {
                     ContentUnavailableView("This knot was deleted", systemImage: "trash")
@@ -274,7 +279,7 @@ private struct KnotGlance: View {
             .paperBackground()
             .toolbar(.hidden, for: .navigationBar)
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(fittedHeight.map { [.height($0), .large] } ?? [.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.paper)
     }

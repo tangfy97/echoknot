@@ -34,6 +34,7 @@ struct SettingsView: View {
                 aboutSection
             }
             .paperBackground()
+            .groupedMargins()
             // The tab bar names the screen; no title here.
             .toolbar(.hidden, for: .navigationBar)
             .manageSubscriptionsSheet(isPresented: $showManageSubscription)
@@ -87,6 +88,7 @@ struct SettingsView: View {
             } label: {
                 LabeledContent {
                     Text(verbatim: voiceName)
+                        .foregroundStyle(Color.muted)
                 } label: {
                     title("Voice", systemImage: "waveform")
                 }
@@ -137,19 +139,19 @@ struct SettingsView: View {
             }
             if ai.isAllowed {
                 LabeledContent {
-                    Text("\(ai.fillsLeft) of \(ai.fillLimit) left").monospacedDigit()
+                    Text("\(ai.fillsLeft) of \(ai.fillLimit) left").monospacedDigit().foregroundStyle(Color.muted)
                 } label: {
                     title("Word fills today", systemImage: "character.cursor.ibeam")
                 }
                 if let left = ai.fullEntriesLeft {
                     LabeledContent {
-                        Text("\(left) of \(ai.fullEntryLimit) left").monospacedDigit()
+                        Text("\(left) of \(ai.fullEntryLimit) left").monospacedDigit().foregroundStyle(Color.muted)
                     } label: {
                         title("Full entries today", systemImage: "text.book.closed")
                     }
                 }
                 LabeledContent {
-                    Text("\(ai.storiesLeft) of \(ai.storyLimit) left").monospacedDigit()
+                    Text("\(ai.storiesLeft) of \(ai.storyLimit) left").monospacedDigit().foregroundStyle(Color.muted)
                 } label: {
                     title("Stories today", systemImage: "book")
                 }
@@ -168,6 +170,7 @@ struct SettingsView: View {
             if account.hasPremium {
                 LabeledContent {
                     Text("Active")
+                        .foregroundStyle(Color.muted)
                 } label: {
                     title("Echoknot Premium", systemImage: "sparkles")
                 }
@@ -217,12 +220,14 @@ struct SettingsView: View {
                 if let profile = account.session.profile {
                     LabeledContent {
                         Text(profile.primaryLabel)
+                            .foregroundStyle(Color.muted)
                     } label: {
                         title("Apple account", systemImage: "person.crop.circle")
                     }
                     if account.hasPremium {
                         LabeledContent {
                             Text(syncStatus)
+                                .foregroundStyle(Color.muted)
                         } label: {
                             title("Backup", systemImage: "icloud")
                         }

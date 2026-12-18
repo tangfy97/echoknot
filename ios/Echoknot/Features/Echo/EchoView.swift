@@ -160,6 +160,7 @@ struct EchoView: View {
             }
         }
         .paperBackground()
+            .groupedMargins()
         // A new story takes the latest card; the one it replaces moves down into Earlier stories.
         .animation(FlowMotion.change, value: library.echoes.map(\.id))
         .floatingBar {
@@ -239,8 +240,9 @@ private struct WordChip: View {
 
     var body: some View {
         HStack(spacing: 6) {
+            // A knot's word is set in serif everywhere, as on Today's chips.
             Text(word)
-                .font(.subheadline.weight(.medium))
+                .font(.system(.callout, design: .serif).weight(.medium))
                 .fixedSize()
             Button(action: onRemove) {
                 Image(systemName: "xmark")
@@ -395,6 +397,7 @@ struct WordPickerView: View {
                 }
             }
             .paperBackground()
+            .groupedMargins()
             .searchable(text: $query)
             .navigationTitle("\(selection.count) of \(maximum)")
             .navigationBarTitleDisplayMode(.inline)

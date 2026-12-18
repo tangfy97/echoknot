@@ -64,6 +64,7 @@ struct RootView: View {
         .tint(Color.clay)
         .task {
             await environment.start()
+            if CaptureIntent.isPending { focusCapture() }
             importSharedWords()
             library.updateWidgets()
             // 1.x users never answered the AI question; ask once.
@@ -99,9 +100,22 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .sharedWordsWaiting).receive(on: RunLoop.main)) { _ in
             importSharedWords()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .captureRequested).receive(on: RunLoop.main)) { _ in
+            focusCapture()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             environment.ai.refreshQuota()
         }
+    }
+
+    /// The capture control: Today, with the cursor in its field.
+    private func focusCapture() {
+        CaptureIntent.isPending = false
+        guard !needsOnboarding else { return }
+        paywall = nil
+        showCapture = false
+        tab = .today
+        todayFieldRequest += 1
     }
 
     /// Words saved from other apps' share sheets join the library and get their meanings.

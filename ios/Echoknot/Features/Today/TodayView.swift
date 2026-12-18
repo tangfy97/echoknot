@@ -346,14 +346,14 @@ private struct DayKnotCard: View {
                 HiddenText(knot.translation, isRevealed: isRevealed)
                     .font(.title3)
                     .foregroundStyle(Color.ink)
-                if let example = knot.example {
+                if let example = knot.example?.nilIfEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         Highlight.text(example, terms: [knot.word])
                             .markedWords()
                             .font(.story)
                             .foregroundStyle(Color.ink)
                             .lineSpacing(4)
-                        if let translation = knot.exampleTranslation, !translation.isEmpty {
+                        if let translation = knot.exampleTranslation?.nilIfEmpty {
                             HiddenText(translation, isRevealed: isRevealed)
                                 .font(.subheadline)
                                 .foregroundStyle(Color.muted)
@@ -367,14 +367,15 @@ private struct DayKnotCard: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        // The card reads as one element; Listen stays its own, so VoiceOver can reach it.
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(isRevealed ? Text(verbatim: "") : Text("Show meaning"))
         .contentGroup()
         .overlay(alignment: .topTrailing) {
             SpeakButton(text: knot.word, language: knot.language, id: "today:\(knot.id)")
                 .padding(.top, 12)
                 .padding(.trailing, 8)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(isRevealed ? Text(verbatim: "") : Text("Show meaning"))
     }
 }
 

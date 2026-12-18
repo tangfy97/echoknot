@@ -34,7 +34,10 @@ such as steppers draw their fills from it.
   iOS 17–25: `.borderedProminent` / `.bordered` and a `.bar` background.
 - Controls are capsules or circles. Content groups have a 24 pt continuous radius.
 - Content (knots, examples, stories) sits on `card`, never on glass.
-- One inset for every screen: `Metrics.margin` (20 pt). Don't write the number.
+- One inset for every screen: `Metrics.margin` (20 pt). Don't write the number. Grouped lists
+  and forms take it with `.groupedMargins()`, so their cards share an edge with Today's.
+- Values beside a row title (counts, the chosen voice) are `muted`, never the system's gray, which
+  is under 4.5:1 on `card`.
 - Rows with symbols use `.labelStyle(.iconColumn)` so titles share one edge. In a group, every row
   has a symbol or none does.
 - Group titles are `GroupTitle` (subheadline, semibold, `muted`): `Section(titled:)` in lists, the
@@ -86,7 +89,9 @@ key moments.
   under it), Forms (a two-column grid, name in footnote over the form in serif; one column at
   accessibility sizes), Usage (the tip and notes as short paragraphs), Phrases (each with a listen
   button), Your sentence (without Premium, one locked button and no field), Origin, Where you
-  met it; similar words as capsules on paper. Capture fills only the basics; "Add grammar and more"
+  met it; similar words as capsules on paper: a saved one filled (it opens the word), the rest
+  outlined with a clay plus (a tap adds the word, which then fills like any capture). A section
+  with nothing in it is left out, never shown as an empty card. Capture fills only the basics; "Add grammar and more"
   asks for the rest. Edit in the toolbar; Refill and Delete in its menu.
 - **Capture**: a form; Save (or Return) saves, AI fills empty fields afterwards. Fill with AI fills
   the form before saving.
@@ -95,7 +100,7 @@ key moments.
   opens in the reader as soon as it's written.
 - **Story reader**: a page of a book on paper at reading width. The story in `.reading` with its
   words marked; tapping a marked word opens a glance at its knot (a medium sheet: word, listen,
-  part of speech, meaning, example, Open word), and VoiceOver gets each word as an action. Then the
+  part of speech, meaning, example, Open word; the sheet is as tall as that and no taller), and VoiceOver gets each word as an action. Then the
   translation behind a quiet disclosure, the knot mark with the date under it, and Practice. The
   player is the bottom bar: Listen (prominent), and while it plays, Slow and Stop as glass circles;
   the word being read is marked in clay. Favorite in the toolbar; Share and Delete in its menu.

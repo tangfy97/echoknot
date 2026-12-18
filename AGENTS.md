@@ -63,6 +63,9 @@ Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
   background, and reloads the widget only if it changed. The widget picks the day's word and saying
   with `DailyPick`, as Today does, with entries for the next three midnights.
   `echoknot://knot/<id>` opens a knot.
+- **Capture control** (iOS 18): `CaptureControl` in the widget extension runs `Shared/CaptureIntent.swift`
+  (`openAppWhenRun`), which opens Today with the cursor in its field; from Control Center, the
+  Lock Screen or the Action button. Not built into the share extension.
 - **iPhone search and Siri**: whenever the widget snapshot changes, its words replace the app's
   Spotlight domain (`Data/SpotlightIndex.swift`); a result opens the knot. `App/Intents.swift`:
   "Add a word" (Siri, Shortcuts, Spotlight, Action button) drops the word into the share inbox;

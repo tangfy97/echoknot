@@ -5,6 +5,23 @@ import WidgetKit
 struct EchoknotWidgets: WidgetBundle {
     var body: some Widget {
         TodayWidget()
+        if #available(iOS 18.0, *) {
+            CaptureControl()
+        }
+    }
+}
+
+/// Capture a word from the Control Center, the Lock Screen or the Action button.
+@available(iOS 18.0, *)
+struct CaptureControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "CaptureControl") {
+            ControlWidgetButton(action: CaptureIntent()) {
+                Label("Capture a word", systemImage: "plus")
+            }
+        }
+        .displayName("Capture a word")
+        .description("Opens Echoknot, ready for a word.")
     }
 }
 

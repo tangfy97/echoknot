@@ -58,6 +58,7 @@ struct VoicePickerView: View {
             .listRowBackground(Color.card)
         }
         .paperBackground()
+            .groupedMargins()
         .navigationTitle("Voice")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { if speaker.speakingID?.hasPrefix("voice-preview:") == true { speaker.stop() } }

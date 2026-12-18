@@ -15,7 +15,7 @@ settings:
     SWIFT_VERSION: "5.9"
     DEVELOPMENT_TEAM: X933P26489
     MARKETING_VERSION: "2.2"
-    CURRENT_PROJECT_VERSION: "30"
+    CURRENT_PROJECT_VERSION: "31"
 targets:
   EchoknotIOS:
     type: application
@@ -130,6 +130,8 @@ targets:
     sources:
       - path: Share
       - path: Shared
+        excludes:
+          - CaptureIntent.swift
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: Share/Share.entitlements

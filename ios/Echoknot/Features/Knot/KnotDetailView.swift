@@ -42,7 +42,7 @@ struct KnotDetailView: View {
             VStack(alignment: .leading, spacing: 28) {
                 header(knot, isFilling: isFilling)
 
-                if let example = knot.example {
+                if let example = knot.example?.nilIfEmpty {
                     section("Example") {
                         VStack(alignment: .leading, spacing: 8) {
                             // At accessibility sizes the button moves under the sentence, which keeps its width.
@@ -58,7 +58,7 @@ struct KnotDetailView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 SpeakButton(text: example, language: knot.language, id: "example:\(knot.id)")
                             }
-                            if let translation = knot.exampleTranslation {
+                            if let translation = knot.exampleTranslation?.nilIfEmpty {
                                 Text(translation)
                                     .font(.subheadline)
                                     .foregroundStyle(Color.muted)
@@ -166,30 +166,51 @@ struct KnotDetailView: View {
                         GroupTitle("Similar words")
                             .padding(.leading, Metrics.margin)
                         FlowLayout(spacing: 8) {
-                            // A word already in the wordbook is a chip that opens it; the rest are plain words.
+                            // A saved word is a filled chip that opens it; the rest are outlined
+                            // chips that add the word, which then fills like any capture.
                             ForEach(similar, id: \.self) { word in
-                                let saved = savedKnot(word, language: knot.language)
-                                let text = Text(word)
-                                    .font(.system(.body, design: .serif))
-                                    .foregroundStyle(Color.ink)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 8)
-                                if let saved {
+                                if let saved = savedKnot(word, language: knot.language) {
                                     NavigationLink(value: saved.id) {
-                                        text.background(Color.card, in: Capsule())
+                                        Text(word)
+                                            .font(.system(.body, design: .serif))
+                                            .foregroundStyle(Color.ink)
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 8)
+                                            .background(Color.card, in: Capsule())
                                     }
                                     .buttonStyle(.plain)
                                     .fixedSize()
                                 } else {
-                                    text.fixedSize()
+                                    Button {
+                                        let added = library.addKnot(Knot(word: word, language: knot.language))
+                                        ai.fillAfterCapture(knotID: added.id)
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "plus")
+                                                .font(.footnote.weight(.semibold))
+                                                .foregroundStyle(Color.clay)
+                                            Text(word)
+                                                .font(.system(.body, design: .serif))
+                                                .foregroundStyle(Color.ink)
+                                        }
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 8)
+                                        .overlay(Capsule().strokeBorder(Color.hairline))
+                                        .contentShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .fixedSize()
+                                    .accessibilityLabel(Text("Add \(word)"))
                                 }
                             }
                         }
+                        .animation(FlowMotion.change, value: similar.map { savedKnot($0, language: knot.language)?.id })
+                        .sensoryFeedback(.success, trigger: similar.compactMap { savedKnot($0, language: knot.language)?.id }.count)
                     }
                     .transition(.settle)
                 }
 
-                if let etymology = knot.details?.etymology {
+                if let etymology = knot.details?.etymology?.nilIfEmpty {
                     section("Origin") {
                         Text(etymology.typographicQuotes)
                             .foregroundStyle(Color.ink)
@@ -197,10 +218,10 @@ struct KnotDetailView: View {
                     }
                 }
 
-                if knot.context != nil || !knot.tags.isEmpty {
+                if knot.context?.nilIfEmpty != nil || !knot.tags.isEmpty {
                     section("Where you met it") {
                         VStack(alignment: .leading, spacing: 8) {
-                            if let context = knot.context {
+                            if let context = knot.context?.nilIfEmpty {
                                 Text(context)
                                     .font(.story.italic())
                                     .foregroundStyle(Color.ink)

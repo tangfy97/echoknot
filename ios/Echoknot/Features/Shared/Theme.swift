@@ -145,6 +145,14 @@ extension View {
     }
 }
 
+extension View {
+    /// Grouped lists inset their cards by the system's 16 pt; every other screen uses
+    /// Metrics.margin, so cards keep one edge from tab to tab.
+    func groupedMargins() -> some View {
+        contentMargins(.horizontal, Metrics.margin, for: .scrollContent)
+    }
+}
+
 // MARK: - Group titles
 
 /// The title above a group of content: Today's groups and every List section.

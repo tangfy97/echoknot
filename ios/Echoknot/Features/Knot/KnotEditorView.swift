@@ -131,6 +131,7 @@ struct KnotEditorView: View {
                 .listRowBackground(Color.card)
             }
             .paperBackground()
+            .groupedMargins()
             .navigationTitle(isCreating ? "New knot" : "Edit knot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

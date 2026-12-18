@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2 (31)
+
+A capture control, and a pass over every screen.
+
+- Capture a word from Control Center, the Lock Screen or the Action button: it opens Echoknot
+  with the cursor in Today's field.
+- A similar word you haven't saved is now a chip with a plus: tap it to add the word.
+- A word's page no longer shows an empty Origin (or Example, or Where you met it) card.
+- Tapping a word in a story opens a sheet just as tall as the word needs.
+- Settings' counts and chosen voice are easier to read (they were below the contrast text needs).
+- Echo and Settings share Today's margins, and Echo's word chips are set in the words' serif.
+- VoiceOver reaches Listen on the knot of the day.
+
 ## 2.2 (30)
 
 Echoknot in iPhone search and Siri.

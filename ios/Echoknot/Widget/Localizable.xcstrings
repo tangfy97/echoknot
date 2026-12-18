@@ -4,6 +4,22 @@
     "%@ · %@": {
       "shouldTranslate": false
     },
+    "Capture a word": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录一个词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄一個詞"
+          }
+        }
+      }
+    },
     "Echoknot": {
       "shouldTranslate": false
     },
@@ -35,6 +51,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今日詞結"
+          }
+        }
+      }
+    },
+    "Opens Echoknot, ready for a word.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Echoknot，直接输入单词。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開 Echoknot，直接輸入單詞。"
           }
         }
       }

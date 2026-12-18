@@ -388,6 +388,22 @@
         }
       }
     },
+    "Add %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增 %@"
+          }
+        }
+      }
+    },
     "Add a word": {
       "localizations": {
         "zh-Hans": {
@@ -2497,6 +2513,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打開詞結"
+          }
+        }
+      }
+    },
+    "Opens Echoknot, ready for a word.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Echoknot，直接输入单词。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開 Echoknot，直接輸入單詞。"
           }
         }
       }
