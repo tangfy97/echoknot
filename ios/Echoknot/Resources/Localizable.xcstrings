@@ -1522,6 +1522,22 @@
         }
       }
     },
+    "Export for Anki": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出到 Anki"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出到 Anki"
+          }
+        }
+      }
+    },
     "Favorite": {
       "localizations": {
         "zh-Hans": {
@@ -4254,6 +4270,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的詞和故事都會備份，並在所有裝置上同步。"
+          }
+        }
+      }
+    },
+    "Your words as an Anki deck, and backed up on all your devices.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把你的词结导出成 Anki 卡组，并在所有设备上备份。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把你的詞結匯出成 Anki 卡組，並在所有裝置上備份。"
           }
         }
       }

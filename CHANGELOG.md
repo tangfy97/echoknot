@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2 (27)
+
+Export for Anki.
+
+- Premium: Settings → Your data → Export for Anki saves every word that has a meaning as a CSV
+  file Anki imports into an "Echoknot" deck, with the word on the front, the meaning on the back,
+  then the example, its meaning and where you met the word. Tags carry over, with the language
+  and "echoknot". Without Premium the row opens the paywall, which lists it under Free and Premium.
+
 ## 2.2 (26)
 
 Today, the story reader and one visual signature.

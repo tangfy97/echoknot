@@ -93,6 +93,36 @@ enum LibraryTransfer {
         }
     }
 
+    /// Knots with a meaning, as a CSV file Anki imports into an "Echoknot" deck: word on the
+    /// front, meaning on the back, then example, its meaning and where the word was met.
+    static func exportAnki(knots: [Knot]) -> Data {
+        func field(_ value: String?) -> String {
+            let text = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard text.contains(where: { $0 == "," || $0 == "\"" || $0.isNewline }) else { return text }
+            return "\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        }
+        func tag(_ value: String) -> String {
+            value.trimmingCharacters(in: .whitespacesAndNewlines)
+                .components(separatedBy: .whitespaces).filter { !$0.isEmpty }.joined(separator: "_")
+        }
+
+        var lines = [
+            "#separator:Comma",
+            "#html:false",
+            "#deck:Echoknot",
+            "#columns:Word,Meaning,Example,Example meaning,Where,Tags",
+            "#tags column:6",
+        ]
+        for knot in knots where !knot.isDeleted && !knot.needsMeaning {
+            let tags = (["echoknot", knot.language.rawValue] + knot.tags.map(tag)).filter { !$0.isEmpty }
+            lines.append([
+                knot.displayWord, knot.translation, knot.example, knot.exampleTranslation, knot.context,
+                tags.joined(separator: " "),
+            ].map(field).joined(separator: ","))
+        }
+        return Data((lines.joined(separator: "\n") + "\n").utf8)
+    }
+
     // MARK: Import
 
     /// Reads an export. Records keep their ids and versions, so importing twice changes nothing.

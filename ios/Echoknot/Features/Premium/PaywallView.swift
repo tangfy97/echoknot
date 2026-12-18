@@ -411,6 +411,7 @@ private struct PaywallHero: View {
         case .moreStories: "Up to \(AILimits.premiumStories) stories a day, read in a natural voice."
         case .practice, .sentenceCheck: "Recall your words in new sentences, and write your own, corrected."
         case .backup: "Your words and stories, backed up and on all your devices."
+        case .ankiExport: "Your words as an Anki deck, and backed up on all your devices."
         }
     }
 }
@@ -543,6 +544,7 @@ private struct ComparisonTable: View {
         Row(id: "stories", systemImage: "quote.bubble", title: "Stories", free: "\(AILimits.freeStories) a day", premium: "\(AILimits.premiumStories) a day"),
         Row(id: "fills", systemImage: "sparkles", title: "Quick word fills", free: "\(AILimits.freeFills) a day", premium: "\(AILimits.premiumFills) a day"),
         Row(id: "backup", systemImage: "icloud", title: "Backup and sync", free: nil, premium: nil),
+        Row(id: "anki", systemImage: "rectangle.on.rectangle.angled", title: "Export for Anki", free: nil, premium: nil),
     ]
 
     var body: some View {

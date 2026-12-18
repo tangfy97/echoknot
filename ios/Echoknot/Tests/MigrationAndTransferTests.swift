@@ -109,4 +109,18 @@ final class MigrationAndTransferTests: XCTestCase {
         let data = LibraryTransfer.exportPDF(knots: [Knot(word: "fiets", language: .dutch, translation: "bicycle", example: "Ik fiets.")])
         XCTAssertTrue(data.starts(with: Data("%PDF".utf8)))
     }
+
+    func testAnkiExportQuotesFieldsAndSkipsWordsWithoutMeaning() throws {
+        let knots = [
+            Knot(word: "fiets", language: .dutch, translation: "bicycle, bike", example: "Ik zeg \"fiets\".", tags: ["on the way"]),
+            Knot(word: "gezellig", language: .dutch),
+            Knot(word: "huis", language: .dutch, translation: "house", deletedAt: .now),
+        ]
+        let text = try XCTUnwrap(String(data: LibraryTransfer.exportAnki(knots: knots), encoding: .utf8))
+        let lines = text.split(separator: "\n").map(String.init)
+        XCTAssertEqual(lines.filter { $0.hasPrefix("#") }.count, 5)
+        XCTAssertTrue(lines.contains("#deck:Echoknot"))
+        let rows = lines.filter { !$0.hasPrefix("#") }
+        XCTAssertEqual(rows, [#"fiets,"bicycle, bike","Ik zeg ""fiets"".",,,echoknot nl on_the_way"#])
+    }
 }

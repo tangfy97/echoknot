@@ -25,6 +25,8 @@ enum PremiumFeature: String, CaseIterable, Identifiable, Sendable {
     case sentenceCheck
     /// Backup and sync with Sign in with Apple.
     case backup
+    /// Words exported as an Anki deck file.
+    case ankiExport
 
     var id: String { rawValue }
 
@@ -33,7 +35,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable, Sendable {
         case .listen: .listen
         case .fullEntries, .moreStories: .deeper
         case .practice, .sentenceCheck: .practice
-        case .backup: .keep
+        case .backup, .ankiExport: .keep
         }
     }
 }

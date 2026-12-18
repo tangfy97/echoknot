@@ -270,6 +270,7 @@ struct SettingsView: View {
         Section(titled: "Your data") {
             Button { export(.json) } label: { row("Export as JSON", systemImage: "curlybraces") }
             Button { export(.pdf) } label: { row("Export as PDF", systemImage: "doc.richtext") }
+            Button { export(.anki) } label: { row("Export for Anki", systemImage: "rectangle.on.rectangle.angled") }
             Button { showImporter = true } label: { row("Import from a file", systemImage: "square.and.arrow.down") }
             Button { confirmDeleteEverything = true } label: {
                 Label("Delete all knots and stories", systemImage: "trash")
@@ -367,6 +368,9 @@ struct SettingsView: View {
             exportDocument = ExportDocument(kind: .json, data: data)
         case .pdf:
             exportDocument = ExportDocument(kind: .pdf, data: LibraryTransfer.exportPDF(knots: library.knots))
+        case .anki:
+            guard account.allows(.ankiExport) else { return showPaywall(.ankiExport) }
+            exportDocument = ExportDocument(kind: .anki, data: LibraryTransfer.exportAnki(knots: library.knots))
         }
     }
 
@@ -383,11 +387,11 @@ struct SettingsView: View {
     }
 }
 
-/// A JSON or PDF export for the system's save sheet.
+/// A JSON, PDF or Anki export for the system's save sheet.
 struct ExportDocument: FileDocument {
-    enum Kind { case json, pdf }
+    enum Kind { case json, pdf, anki }
 
-    static let readableContentTypes: [UTType] = [.json, .pdf]
+    static let readableContentTypes: [UTType] = [.json, .pdf, .commaSeparatedText]
 
     let kind: Kind
     let data: Data
@@ -398,11 +402,21 @@ struct ExportDocument: FileDocument {
     }
 
     init(configuration: ReadConfiguration) throws {
-        kind = configuration.contentType == .pdf ? .pdf : .json
+        kind = switch configuration.contentType {
+        case .pdf: .pdf
+        case .commaSeparatedText: .anki
+        default: .json
+        }
         data = configuration.file.regularFileContents ?? Data()
     }
 
-    var contentType: UTType { kind == .pdf ? .pdf : .json }
+    var contentType: UTType {
+        switch kind {
+        case .json: .json
+        case .pdf: .pdf
+        case .anki: .commaSeparatedText
+        }
+    }
 
     var filename: String {
         "Echoknot \(Date.now.formatted(.iso8601.year().month().day()))"

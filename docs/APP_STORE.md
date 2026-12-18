@@ -66,7 +66,8 @@ Paste into App Review Information → Notes:
 > Premium (auto-renewable, yearly with a one-week free trial, or monthly) reads words and stories
 > aloud in natural voices (Settings → Voice picks the voice; listening in the iPhone's own voice is
 > free: Echo → a story → Listen), raises the daily AI limits (full word entries: knot page →
-> "Add grammar and more") and adds backup with Sign in with Apple. Settings → Echoknot Premium
+> "Add grammar and more"), adds backup with Sign in with Apple and exports words for Anki
+> (Settings → Your data → Export for Anki). Settings → Echoknot Premium
 > opens the subscription. Hearing a single word (the speaker by it) is free.
 >
 > Account deletion: Settings → Backup → Delete account (visible once signed in with Apple). It
