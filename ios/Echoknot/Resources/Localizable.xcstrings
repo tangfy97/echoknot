@@ -81,6 +81,9 @@
         }
       }
     },
+    "%@: %@": {
+      "shouldTranslate": false
+    },
     "%lld a day": {
       "localizations": {
         "zh-Hans": {
@@ -365,6 +368,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "已開通"
+          }
+        }
+      }
+    },
+    "Add ${word}": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加 ${word}"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增 ${word}"
+          }
+        }
+      }
+    },
+    "Add a word": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加单词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增單詞"
           }
         }
       }
@@ -2306,6 +2341,22 @@
         }
       }
     },
+    "No words yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有单词。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有單詞。"
+          }
+        }
+      }
+    },
     "Normal speed": {
       "localizations": {
         "zh-Hans": {
@@ -3058,6 +3109,38 @@
         }
       }
     },
+    "Saved “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存“%@”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已儲存「%@」。"
+          }
+        }
+      }
+    },
+    "Saves a word to Echoknot.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把一个单词存进 Echoknot。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把一個單詞存進 Echoknot。"
+          }
+        }
+      }
+    },
     "See Premium": {
       "localizations": {
         "zh-Hans": {
@@ -3570,6 +3653,22 @@
         }
       }
     },
+    "Today's word and its meaning.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的词结和它的意思。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的詞結和它的意思。"
+          }
+        }
+      }
+    },
     "Translation": {
       "localizations": {
         "zh-Hans": {
@@ -3886,6 +3985,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「在哪裡遇到它」和標籤會保留。"
+          }
+        }
+      }
+    },
+    "Which word?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哪个单词？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哪個單詞？"
           }
         }
       }

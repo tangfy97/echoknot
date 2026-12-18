@@ -1,3 +1,4 @@
+import CoreSpotlight
 import SwiftUI
 
 struct RootView: View {
@@ -81,12 +82,22 @@ struct RootView: View {
             Task { await environment.account.refreshPremium() }
             environment.sync.scheduleSync()
         }
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            // A word picked in iPhone search.
+            guard let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+                  library.knot(id: id) != nil else { return }
+            tab = .today
+            todayKnotRequest = KnotRequest(id: id)
+        }
         .onOpenURL { url in
             // echoknot://knot/<id>, from a widget.
             guard url.scheme == "echoknot", url.host() == "knot", let id = url.pathComponents.dropFirst().first,
                   library.knot(id: id) != nil else { return }
             tab = .today
             todayKnotRequest = KnotRequest(id: id)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .sharedWordsWaiting).receive(on: RunLoop.main)) { _ in
+            importSharedWords()
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             environment.ai.refreshQuota()

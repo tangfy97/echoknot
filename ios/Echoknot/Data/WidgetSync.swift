@@ -18,11 +18,16 @@ extension WidgetSnapshot {
 }
 
 extension LibraryStore {
-    /// Hands the widgets the latest words; they redraw only when something changed.
+    /// Hands the widgets and iPhone search the latest words; both update only when something
+    /// changed.
     func updateWidgets() {
         let snapshot = WidgetSnapshot(knots: knots, language: preferences.learningLanguage)
-        if (try? snapshot.save()) == true {
+        let changed = (try? snapshot.save()) == true
+        if changed {
             WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.widgetKind)
+        }
+        if changed || SpotlightIndex.needsFirstBuild {
+            SpotlightIndex.replace(with: snapshot.words)
         }
     }
 }

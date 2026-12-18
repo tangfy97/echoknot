@@ -1,4 +1,5 @@
 import XCTest
+import CoreSpotlight
 @testable import Echoknot
 
 final class WidgetSnapshotTests: XCTestCase {
@@ -41,5 +42,17 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertTrue(try snapshot.save(to: url))
         XCTAssertFalse(try snapshot.save(to: url))
         XCTAssertEqual(WidgetSnapshot.load(from: url), snapshot)
+    }
+}
+
+final class SpotlightIndexTests: XCTestCase {
+    func testEachWordBecomesASearchableItemThatOpensItsKnot() {
+        let word = WidgetSnapshot.Word(id: "k1", word: "de fiets", meaning: "bicycle", createdAt: .now, term: "fiets", example: "Ik fiets.", exampleMeaning: nil)
+        let item = SpotlightIndex.items(for: [word])[0]
+        XCTAssertEqual(item.uniqueIdentifier, "k1")
+        XCTAssertEqual(item.domainIdentifier, SpotlightIndex.domain)
+        XCTAssertEqual(item.attributeSet.title, "de fiets")
+        XCTAssertEqual(item.attributeSet.contentDescription, "bicycle\nIk fiets.")
+        XCTAssertEqual(item.attributeSet.keywords, ["fiets", "bicycle"])
     }
 }

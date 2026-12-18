@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2 (30)
+
+Echoknot in iPhone search and Siri.
+
+- Saved words appear in iPhone search (swipe down on the Home Screen): search a word or its
+  meaning, tap it, and its page opens.
+- Siri and Shortcuts: "Add a word to Echoknot" saves a word, filled by AI like any other, and
+  "Echoknot knot of the day" says today's word and its meaning. Both also sit in Spotlight and
+  can go on the Action button.
+
 ## 2.2 (29)
 
 Save words from any app, and widgets that use their space.

@@ -63,6 +63,10 @@ Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
   background, and reloads the widget only if it changed. The widget picks the day's word and saying
   with `DailyPick`, as Today does, with entries for the next three midnights.
   `echoknot://knot/<id>` opens a knot.
+- **iPhone search and Siri**: whenever the widget snapshot changes, its words replace the app's
+  Spotlight domain (`Data/SpotlightIndex.swift`); a result opens the knot. `App/Intents.swift`:
+  "Add a word" (Siri, Shortcuts, Spotlight, Action button) drops the word into the share inbox;
+  "Knot of the day" answers from the snapshot. Both stay on the device.
 - **Share extension**: it can't open the library, so it appends `{word, context}` to
   `share-inbox.json` in the App Group. The app takes the inbox at launch and on every return,
   adds new words in the learning language and fills them with AI; a word already saved only gains
