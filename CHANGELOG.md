@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2 (28)
+
+A Home Screen widget.
+
+- Knot of the day on the Home Screen (small and medium) and the Lock Screen: the same word and
+  saying as Today, changing at midnight without opening the app. Tapping it opens the word.
+  Free for everyone.
+- The palette, type and knot mark moved to Shared/Palette.swift so the widget uses the app's own.
+
 ## 2.2 (27)
 
 Export for Anki.

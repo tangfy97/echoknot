@@ -12,6 +12,8 @@ struct RootView: View {
     @State private var showConsent = false
     /// Bumped to put the cursor in Today's field, as onboarding ends.
     @State private var todayFieldRequest = 0
+    /// A knot to open on Today, from a widget.
+    @State private var todayKnotRequest: KnotRequest?
     /// The open paywall, and the feature that led to it.
     @State private var paywall: PaywallRequest?
     @Environment(\.scenePhase) private var scenePhase
@@ -21,7 +23,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            TodayView(fieldRequest: todayFieldRequest)
+            TodayView(fieldRequest: todayFieldRequest, knotRequest: todayKnotRequest)
                 .tabItem { Label("Today", systemImage: "sun.max") }
                 .tag(Tab.today)
             WordbookView()
@@ -61,22 +63,39 @@ struct RootView: View {
         .tint(Color.clay)
         .task {
             await environment.start()
+            library.updateWidgets()
             // 1.x users never answered the AI question; ask once.
             if library.preferences.onboardingCompleted, library.preferences.aiConsent == .undecided {
                 showConsent = true
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
+            guard phase == .active else {
+                if phase == .background { library.updateWidgets() }
+                return
+            }
             environment.ai.refreshQuota()
             environment.ai.resumePendingFills()
             Task { await environment.account.refreshPremium() }
             environment.sync.scheduleSync()
         }
+        .onOpenURL { url in
+            // echoknot://knot/<id>, from a widget.
+            guard url.scheme == "echoknot", url.host() == "knot", let id = url.pathComponents.dropFirst().first,
+                  library.knot(id: id) != nil else { return }
+            tab = .today
+            todayKnotRequest = KnotRequest(id: id)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             environment.ai.refreshQuota()
         }
     }
+}
+
+/// A knot to open, once: a new request each time, so the same knot can be asked for twice.
+struct KnotRequest: Equatable {
+    let id: String
+    let token = UUID()
 }
 
 private struct PaywallRequest: Identifiable {

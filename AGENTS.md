@@ -7,7 +7,8 @@ The owner works in Chinese and English; code and docs are in English.
 
 1. `ios/Echoknot/project.yml` is the source of truth for the Xcode project. Edit it, then
    `xcodegen generate`. Never hand-edit the `.xcodeproj`.
-2. All custom styling lives in `Features/Shared/Theme.swift` and follows docs/DESIGN.md
+2. All custom styling lives in `Features/Shared/Theme.swift` (palette, type and the knot mark in
+   `Shared/Palette.swift`, which the widgets share) and follows docs/DESIGN.md
    (the TangSpark language shared with MaskCopy). Standard system controls otherwise.
 3. Make the UI self-explanatory: short labels, no explanation paragraphs.
 4. No AI request leaves the device unless `Preferences.aiConsent == .granted`.
@@ -29,6 +30,9 @@ Services/   EchoknotAPI (API v1 client), AIModel, AccountModel, FirebaseAuthServ
             PremiumEntitlementService, Speaker (natural voices from the server for Premium,
             else the device's voices)
 Features/   Today, Wordbook, Knot (detail, editor), Echo, Settings, Premium (paywall), Onboarding, Shared
+Shared/     In the app and the widgets: Palette (colors, fonts, knot mark), WidgetSnapshot (the
+            day's picks, the file in the App Group)
+Widget/     EchoknotWidgets: Knot of the day (small, medium, Lock Screen), tap opens the knot
 Legacy/     1.x models and storage, read only, for migration. Remove once 1.x is gone.
 Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
 ```
@@ -51,6 +55,11 @@ Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
 - **Premium**: one subscription group, yearly (free trial) and monthly; ids in `PremiumProducts`.
   Every gate goes through `AccountModel.allows(_:)`; any screen opens the one paywall with
   `@Environment(\.showPaywall)`, naming the feature that led there. Plan: docs/PREMIUM.md.
+- **Widgets**: the app writes `widget-snapshot.json` (words with a meaning, the language's
+  sayings) to App Group `group.com.tangspark.echoknot` at launch and whenever it goes to the
+  background, and reloads the widget only if it changed. The widget picks the day's word and saying
+  with `DailyPick`, as Today does, with entries for the next three midnights.
+  `echoknot://knot/<id>` opens a knot.
 - **Migration**: on first launch, 1.x `state.json` is converted into records; the 1.x files are
   erased once every knot is confirmed in SQLite.
 

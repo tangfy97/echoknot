@@ -18,8 +18,7 @@ struct Saying: Equatable, Sendable {
     /// The same saying all day, the next one tomorrow.
     static func ofTheDay(for language: LearningLanguage, on date: Date = .now, calendar: Calendar = .current) -> Saying {
         let sayings = all(for: language)
-        let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
-        return sayings[day % sayings.count]
+        return sayings[DailyPick.day(date, calendar: calendar) % sayings.count]
     }
 
     static func all(for language: LearningLanguage) -> [Saying] {

@@ -5,6 +5,8 @@ import SwiftUI
 struct TodayView: View {
     /// Each change puts the cursor in the field.
     var fieldRequest = 0
+    /// Each change opens that knot's page.
+    var knotRequest: KnotRequest?
 
     @State private var path: [String] = []
     /// The chip or card the open knot page zoomed out of, so Back shrinks it into the same place.
@@ -26,6 +28,12 @@ struct TodayView: View {
         .onChange(of: fieldRequest) {
             path = []
             entryFocused = true
+        }
+        .onChange(of: knotRequest) {
+            guard let id = knotRequest?.id else { return }
+            zoomedID = nil
+            entryFocused = false
+            path = [id]
         }
     }
 
@@ -57,13 +65,8 @@ private struct TodayPage: View {
     /// The same knot all day, a different one tomorrow. Chosen from knots saved before today,
     /// so capturing a word doesn't swap it.
     private var knotOfTheDay: Knot? {
-        let startOfToday = Calendar.current.startOfDay(for: .now)
         let ready = library.knots.filter { !$0.needsMeaning }.sorted { $0.createdAt < $1.createdAt }
-        let older = ready.filter { $0.createdAt < startOfToday }
-        let candidates = older.isEmpty ? Array(ready.prefix(1)) : older
-        guard !candidates.isEmpty else { return nil }
-        let day = Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0
-        return candidates[day % candidates.count]
+        return DailyPick.ofTheDay(ready, createdAt: \.createdAt)
     }
 
     /// Words saved today, newest first: the capture's confirmation. Wordbook keeps the rest.

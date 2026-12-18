@@ -15,7 +15,7 @@ settings:
     SWIFT_VERSION: "5.9"
     DEVELOPMENT_TEAM: X933P26489
     MARKETING_VERSION: "2.2"
-    CURRENT_PROJECT_VERSION: "27"
+    CURRENT_PROJECT_VERSION: "28"
 targets:
   EchoknotIOS:
     type: application
@@ -31,6 +31,7 @@ targets:
       - path: Features
       - path: Legacy
       - path: Resources
+      - path: Shared
       # Each natural voice saying its language's preview line (Domain/Voices.swift); a folder
       # reference, so the files keep their subdirectory in the bundle.
       - path: VoicePreviews
@@ -55,6 +56,8 @@ targets:
         product: FirebaseAppCheck
       - package: GRDB
         product: GRDB
+      - target: EchoknotWidgets
+        embed: true
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: Echoknot.entitlements
@@ -76,6 +79,11 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: LaunchBackground
+        # echoknot://knot/<id> opens a knot, from the widgets.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.tangspark.echoknot.ios
+            CFBundleURLSchemes:
+              - echoknot
         LSApplicationQueriesSchemes:
           - https
         UISupportedInterfaceOrientations:
@@ -87,6 +95,33 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+  EchoknotWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Shared
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Widget/Widget.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: com.tangspark.echoknot.ios.widgets
+        PRODUCT_NAME: EchoknotWidgets
+        INFOPLIST_FILE: Widget/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDisplayName: Echoknot
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   EchoknotIOSTests:
     type: bundle.unit-test
     platform: iOS

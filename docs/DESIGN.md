@@ -8,7 +8,7 @@ something this file doesn't cover, add the rule here in the same change.
 ## Palette
 
 Paper, ink and one warm accent (clay). Everything else is the system's. Every colour has a
-light, dark and increased-contrast value in `Theme.swift`; text pairs pass 4.5:1 in all four.
+light, dark and increased-contrast value in `Shared/Palette.swift`; text pairs pass 4.5:1 in all four.
 In dark mode a card sits a clear step above paper, and a sheet (elevated) a step above the page
 behind it, with its cards a step above again (`darkElevated`). Secondary text that the system
 would draw gray (list footers, empty states) takes `muted`: footers set it on their text, empty
