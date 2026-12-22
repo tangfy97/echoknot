@@ -88,6 +88,12 @@ key moments.
   Match words is a clay text button on the Recall title's line, or on its own when there's nothing
   to recall. Scrolling dismisses the keyboard. At accessibility sizes the field comes first and the
   saying ends the page. Onboarding ends here, with the cursor in the field.
+- **Words from a photo**: with nothing typed, the field's button is a camera (take a photo or choose
+  one); typing turns it back into send. The photo fills a full screen, to pinch and pan. When its
+  text is read, everything but the text dims, and saved words take a clay mark. A tap finds the
+  nearest word and outlines it. One card floats at the bottom: a new word in an editable serif title2 with
+  Listen and Add over its sentence, or a saved one with its meaning, which opens its page. Nothing
+  picked: a small capsule, "Tap a word". The marks are the same in light and dark, as the photo is.
 - **Match words**: a full screen from Today, five words (three at accessibility sizes) in serif on
   the left, their meanings in another order on the right, each card with a pin on its inner edge.
   Drawing from one card to another, or tapping both, ties them: a clay thread from pin to pin that

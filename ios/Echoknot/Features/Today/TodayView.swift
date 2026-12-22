@@ -577,19 +577,24 @@ struct WordEntryField: View {
                 languageMenu
             }
 
-            Button(action: submit) {
-                Image(systemName: existing == nil ? "arrow.up" : "arrow.forward")
-                    .font(.body.weight(.bold))
-                    // The circle keeps its size, so the arrow stops growing before it fills it.
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    // With the button's own inset, a 44-point circle.
-                    .frame(width: 30, height: 30)
-                    .contentTransition(.symbolEffect(.replace))
+            // With nothing typed there is nothing to send, so the same place takes a photo.
+            if word.isEmpty {
+                PhotoWordsButton(language: captureLanguage)
+            } else {
+                Button(action: submit) {
+                    Image(systemName: existing == nil ? "arrow.up" : "arrow.forward")
+                        .font(.body.weight(.bold))
+                        // The circle keeps its size, so the arrow stops growing before it fills it.
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        // With the button's own inset, a 44-point circle.
+                        .frame(width: 30, height: 30)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .primaryAction()
+                .buttonBorderShape(.circle)
+                .disabled(trimmed.isEmpty)
+                .accessibilityLabel(existing == nil ? Text("Add word") : Text("Open word"))
             }
-            .primaryAction()
-            .buttonBorderShape(.circle)
-            .disabled(trimmed.isEmpty)
-            .accessibilityLabel(existing == nil ? Text("Add word") : Text("Open word"))
         }
         .padding(.leading, 18)
         .padding(.trailing, 7)

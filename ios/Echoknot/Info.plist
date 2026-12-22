@@ -39,6 +39,8 @@
 	<array>
 		<string>https</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of a menu, a sign or a page to pick words from it. The photo stays on your iPhone.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

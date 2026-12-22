@@ -24,13 +24,15 @@ The owner works in Chinese and English; code and docs are in English.
 ```
 App/        EchoknotApp (Firebase + App Check setup), AppEnvironment, RootView (tabs)
 Domain/     Knot, Echo, Preferences, LearningLanguage (BCP-47), grammar types, AI limits; WordForms
-            (a word's forms in text), StoryWords (Echo's offer), TieGame (Match words)
+            (a word's forms in text), StoryWords (Echo's offer), TieGame (Match words),
+            PhotoText (a photo's words, their places and sentences)
 Data/       LibraryDatabase (GRDB/SQLite), LibraryStore (live arrays, write-through),
             SyncEngine + FirestoreRemote (per-record sync), LegacyMigration, LibraryTransfer
 Services/   EchoknotAPI (API v1 client), AIModel, AccountModel, FirebaseAuthService,
             PremiumEntitlementService, Speaker (natural voices from the server for Premium,
-            else the device's voices), WordbookPlayer (reads the wordbook in order)
-Features/   Today, Wordbook, Knot (detail, editor), Echo, Settings, Premium (paywall), Onboarding, Shared
+            else the device's voices), WordbookPlayer (reads the wordbook in order),
+            PhotoReader (text in a photo)
+Features/   Today, Photo, Wordbook, Knot (detail, editor), Echo, Settings, Premium (paywall), Onboarding, Shared
 Shared/     In the app and the widgets: Palette (colors, fonts, knot mark), WidgetSnapshot (the
             day's picks, the file in the App Group)
 Shared/     (also) ShareInbox, Highlight (word marks), FlowLayout
@@ -76,6 +78,10 @@ Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
   `share-inbox.json` in the App Group. The app takes the inbox at launch and on every return,
   adds new words in the learning language and fills them with AI; a word already saved only gains
   the sentence as where it was met. Only the word goes to AI, as with any capture.
+- **Words from a photo**: `PhotoReader` runs Vision's recognizer on the device (older systems don't
+  know Dutch, Norwegian or Swedish; it then reads them as other Latin text, uncorrected).
+  `PhotoText` joins lines into sentences, cuts them into words with their places and finds the ones
+  already saved. The photo is neither stored nor sent; a word added goes to AI like any capture.
 - **Migration**: on first launch, 1.x `state.json` is converted into records; the 1.x files are
   erased once every knot is confirmed in SQLite.
 

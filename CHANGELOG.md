@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2 (33)
+
+Words from a photo.
+
+- The camera in Today's field takes a photo of a menu, a sign or a page, or opens one you have. Its
+  words light up and those already in your wordbook are marked, in any of their forms.
+- Tap a word to add it. Its sentence is kept as where you met it, and its meaning comes in under the
+  photo. A misread word can be corrected first.
+- The text is read on the iPhone; the photo is neither sent nor kept.
+
 ## 2.2 (32)
 
 Four small new things, and fixes from an audit of the whole app.

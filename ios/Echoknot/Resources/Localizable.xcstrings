@@ -580,6 +580,22 @@
         }
       }
     },
+    "Allow Camera in Settings to take a photo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“设置”中允许使用相机即可拍照。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「設定」中允許使用相機即可拍照。"
+          }
+        }
+      }
+    },
     "Almost: you wrote “%@”": {
       "localizations": {
         "zh-Hans": {
@@ -928,6 +944,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "至少選擇 3 個。"
+          }
+        }
+      }
+    },
+    "Choose photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择照片"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇照片"
           }
         }
       }
@@ -1408,6 +1440,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Echoknot 可以為你寫出釋義、例句和小故事，並用自然人聲朗讀。為此，你查詢的詞會傳送到 Echoknot 的伺服器，由阿里雲的通義千問模型處理；你播放的內容由 Microsoft Azure 朗讀。"
+          }
+        }
+      }
+    },
+    "Echoknot can't use the camera": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echoknot 无法使用相机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echoknot 無法使用相機"
           }
         }
       }
@@ -2421,6 +2469,22 @@
         }
       }
     },
+    "No words found": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没找到文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒找到文字"
+          }
+        }
+      }
+    },
     "No words yet.": {
       "localizations": {
         "zh-Hans": {
@@ -2577,6 +2641,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開設定"
           }
         }
       }
@@ -2949,6 +3029,22 @@
         }
       }
     },
+    "Reading the photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在识别照片"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在辨識照片"
+          }
+        }
+      }
+    },
     "Recall": {
       "localizations": {
         "zh-Hans": {
@@ -3217,6 +3313,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "儲存單字"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已儲存"
           }
         }
       }
@@ -3589,6 +3701,38 @@
         }
       }
     },
+    "Take photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍照"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍照"
+          }
+        }
+      }
+    },
+    "Tap a word": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点一个词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一個詞"
+          }
+        }
+      }
+    },
     "Terms of use": {
       "localizations": {
         "zh-Hans": {
@@ -3713,6 +3857,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "這個詞結已刪除"
+          }
+        }
+      }
+    },
+    "This photo can't be opened": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开这张照片"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法打開這張照片"
           }
         }
       }
@@ -4193,6 +4353,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "詞結書"
+          }
+        }
+      }
+    },
+    "Words from a photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从照片取词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從照片取詞"
           }
         }
       }

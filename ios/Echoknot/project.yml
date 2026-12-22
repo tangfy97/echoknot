@@ -15,7 +15,7 @@ settings:
     SWIFT_VERSION: "5.9"
     DEVELOPMENT_TEAM: X933P26489
     MARKETING_VERSION: "2.2"
-    CURRENT_PROJECT_VERSION: "32"
+    CURRENT_PROJECT_VERSION: "33"
 targets:
   EchoknotIOS:
     type: application
@@ -86,6 +86,8 @@ targets:
           - CFBundleURLName: com.tangspark.echoknot.ios
             CFBundleURLSchemes:
               - echoknot
+        # Translated in Resources/InfoPlist.xcstrings.
+        NSCameraUsageDescription: Take a photo of a menu, a sign or a page to pick words from it. The photo stays on your iPhone.
         LSApplicationQueriesSchemes:
           - https
         UISupportedInterfaceOrientations:

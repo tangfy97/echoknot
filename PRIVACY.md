@@ -1,6 +1,6 @@
 # Echoknot privacy policy
 
-Effective date: 4 December 2026 (Echoknot 2.2)
+Effective date: 22 December 2026 (Echoknot 2.2)
 
 Echoknot keeps your words on your iPhone. A few things leave it, only for the reasons below.
 
@@ -9,6 +9,12 @@ Echoknot keeps your words on your iPhone. A few things leave it, only for the re
 Your knots (word, meaning, examples, where you met it, tags, grammar), your stories and your
 settings are stored on your iPhone, in a database protected by iOS file encryption. You can export
 them as JSON or PDF, import them again, or delete them all in Settings.
+
+## Words from a photo
+
+When you pick words from a photo, your iPhone reads its text. The photo isn't sent anywhere, and
+Echoknot doesn't keep it. A word you add is treated like any other: its sentence is kept on your
+iPhone as where you met it, and only the word goes to AI, if you allow AI.
 
 ## AI features
 

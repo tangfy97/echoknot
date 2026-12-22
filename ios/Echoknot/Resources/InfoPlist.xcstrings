@@ -1,0 +1,28 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍下菜单、路牌或书页，从中取词。照片只留在你的 iPhone 上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍下菜單、路牌或書頁，從中取詞。照片只留在你的 iPhone 上。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a photo of a menu, a sign or a page to pick words from it. The photo stays on your iPhone."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

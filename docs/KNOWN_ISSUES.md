@@ -31,6 +31,9 @@ Open problems, with what would close them. Remove an entry in the change that fi
 - 2.1: story listening with each language's voice on a device (VoiceOver alongside, interruptions
   by calls).
 - On a physical iPhone: App Attest tokens, VoiceOver, frame pacing.
+- 2.2 (33): words from a photo on a device: taking the picture, real photos (glare, curved pages,
+  handwriting), and Dutch, Norwegian and Swedish on systems whose recognizer doesn't know them.
+- The website's privacy section needs the "Words from a photo" paragraph of PRIVACY.md.
 - 2.2: natural voices on a device: word marking through a whole story, slow speed, interruptions,
   and the paywall preview for a free user (the simulator walkthrough covered the picker, consent and
   a sentence read by Azure).

@@ -105,6 +105,10 @@ final class ViewSmokeTests: XCTestCase {
 
     func testWordCard() { render(WordCardView(knot: environment().library.knots[0]), environment: environment()) }
 
+    func testPhotoWords() {
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 400)).image { _ in }
+        render(PhotoWordsView(photo: photo, language: .dutch), environment: environment())
+    }
     func testSettings() { render(SettingsView(), environment: environment()) }
     func testPaywall() {
         for feature in [nil] + PremiumFeature.allCases.map(Optional.some) {
