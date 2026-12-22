@@ -22,7 +22,7 @@ final class Speaker: NSObject {
     private(set) var isPreparing = false
 
     /// Slower speech for listening along. Kept on this device.
-    var isSlow: Bool = UserDefaults.standard.bool(forKey: "speaker.slow") {
+    private(set) var isSlow: Bool = UserDefaults.standard.bool(forKey: "speaker.slow") {
         didSet { UserDefaults.standard.set(isSlow, forKey: "speaker.slow") }
     }
 
@@ -40,6 +40,12 @@ final class Speaker: NSObject {
     @ObservationIgnored private var marks: [SpokenAudio.Mark] = []
     @ObservationIgnored private var markTimer: Timer?
     @ObservationIgnored private var loading: Task<Void, Never>?
+    /// What the device's voice is reading, to go on from the same word at another speed.
+    @ObservationIgnored private var deviceReading: (text: String, language: LearningLanguage, offset: Int, utterance: ObjectIdentifier)?
+    /// Waits for the reading to end: true if it was read through.
+    @ObservationIgnored private var waiter: CheckedContinuation<Bool, Never>?
+    /// Reading was going when a call or alarm cut in, so it goes on afterwards.
+    @ObservationIgnored private var wasInterrupted = false
 
     override init() {
         super.init()
@@ -47,6 +53,7 @@ final class Speaker: NSObject {
         // Spoken audio that plays in silent mode. The synthesizer and the player activate the
         // session themselves when they start.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        observeAudioSession()
     }
 
     func isSpeaking(_ id: String) -> Bool { speakingID == id }
@@ -81,8 +88,6 @@ final class Speaker: NSObject {
         speakingID = id
         spokenRange = nil
         isPaused = false
-        let slow = rate.map { $0 < AVSpeechUtteranceDefaultSpeechRate } ?? isSlow
-
         guard let voice = (trying ?? voiceInUse(for: language)).naturalVoice else {
             speakWithDevice(text, language: language, rate: rate)
             return
@@ -98,7 +103,7 @@ final class Speaker: NSObject {
             let spoken = try? await source.reading(of: reading.sent, voice: voice)
             guard let self, !Task.isCancelled, self.speakingID == id else { return }
             self.isPreparing = false
-            if let spoken, self.play(spoken.audio, marks: spoken.marks.compactMap(reading.range(in: text)), slow: slow) { return }
+            if let spoken, self.play(spoken.audio, marks: spoken.marks.compactMap(reading.range(in: text)), slow: rate.map { $0 < AVSpeechUtteranceDefaultSpeechRate } ?? self.isSlow) { return }
             self.fallBack(text, language: language, rate: rate, voice: trying == nil ? nil : voice)
         }
     }
@@ -118,15 +123,70 @@ final class Speaker: NSObject {
         }
         if isPreparing {
             stop()
-        } else if let player {
-            if isPaused { player.play() } else { player.pause() }
-            isPaused.toggle()
         } else if isPaused {
-            synthesizer.continueSpeaking()
-            isPaused = false
+            resume()
         } else {
-            synthesizer.pauseSpeaking(at: .word)
-            isPaused = true
+            pause()
+        }
+    }
+
+    private func pause() {
+        guard speakingID != nil, !isPreparing, !isPaused else { return }
+        if let player { player.pause() } else { synthesizer.pauseSpeaking(at: .word) }
+        isPaused = true
+    }
+
+    private func resume() {
+        guard speakingID != nil, isPaused else { return }
+        if let player { player.play() } else { synthesizer.continueSpeaking() }
+        isPaused = false
+    }
+
+    /// Changes the reading speed, going on from the word being read.
+    func changeSpeed(slow: Bool) {
+        isSlow = slow
+        if let player {
+            player.rate = slow ? Self.slowPlayback : 1
+        } else if let reading = deviceReading, !isPreparing, let id = speakingID {
+            // An utterance keeps its rate, so the rest of the text becomes a new one.
+            let text = reading.text as NSString
+            let start = min(spokenRange?.location ?? reading.offset, text.length)
+            synthesizer.stopSpeaking(at: .immediate)
+            speakingID = id
+            isPaused = false
+            speakWithDevice(reading.text, language: reading.language, rate: nil, from: start)
+        }
+    }
+
+    /// Reads `text` and returns once it ends: true if it was read through, false if something
+    /// stopped it or took its place.
+    func read(_ text: String, language: LearningLanguage, id: String, trying: VoiceChoice? = nil) async -> Bool {
+        speak(text, language: language, id: id, trying: trying)
+        return await withCheckedContinuation { waiter = $0 }
+    }
+
+    /// A call pauses the reading, and it goes on afterwards; unplugged headphones pause it, as any
+    /// player does.
+    private func observeAudioSession() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
+            let options = AVAudioSession.InterruptionOptions(rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if type == .began {
+                    self.wasInterrupted = self.speakingID != nil && !self.isPaused
+                    self.pause()
+                } else if self.wasInterrupted {
+                    self.wasInterrupted = false
+                    if options.contains(.shouldResume) { self.resume() }
+                }
+            }
+        }
+        center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+            let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init)
+            guard reason == .oldDeviceUnavailable else { return }
+            MainActor.assumeIsolated { self?.pause() }
         }
     }
 
@@ -163,7 +223,7 @@ final class Speaker: NSObject {
         finish()
     }
 
-    private func finish() {
+    private func finish(readThrough: Bool = false) {
         markTimer?.invalidate()
         markTimer = nil
         marks = []
@@ -172,14 +232,27 @@ final class Speaker: NSObject {
         spokenRange = nil
         isPaused = false
         isPreparing = false
-        // Off the main thread: deactivating can block for a moment.
-        Task.detached { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        deviceReading = nil
+        wasInterrupted = false
+        // Other apps' sound comes back once nothing more is read; right after a word, the next one
+        // may be starting.
+        release?.cancel()
+        release = Task {
+            try? await Task.sleep(for: .seconds(0.8))
+            guard !Task.isCancelled, speakingID == nil else { return }
+            // Off the main thread: deactivating can block for a moment.
+            Task.detached { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        }
+        waiter?.resume(returning: readThrough)
+        waiter = nil
     }
+    @ObservationIgnored private var release: Task<Void, Never>?
 
     // MARK: Engines
 
-    private func speakWithDevice(_ text: String, language: LearningLanguage, rate: Float?) {
-        let utterance = AVSpeechUtterance(string: text)
+    private func speakWithDevice(_ text: String, language: LearningLanguage, rate: Float?, from offset: Int = 0) {
+        let utterance = AVSpeechUtterance(string: (text as NSString).substring(from: offset))
+        deviceReading = (text, language, offset, ObjectIdentifier(utterance))
         utterance.voice = Self.deviceVoice(for: language)
         utterance.rate = rate ?? (isSlow ? Self.slowRate : AVSpeechUtteranceDefaultSpeechRate)
         utterance.postUtteranceDelay = 0.1
@@ -228,13 +301,18 @@ final class Speaker: NSObject {
 
 extension Speaker: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.spokenRange = characterRange }
+        let spoken = ObjectIdentifier(utterance)
+        Task { @MainActor in
+            guard let reading = self.deviceReading, reading.utterance == spoken else { return }
+            self.spokenRange = NSRange(location: characterRange.location + reading.offset, length: characterRange.length)
+        }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        let spoken = ObjectIdentifier(utterance)
         Task { @MainActor in
             // A new utterance may already have started; only the last one ends playback.
-            if !synthesizer.isSpeaking, self.player == nil, !self.isPreparing { self.finish() }
+            if self.deviceReading?.utterance == spoken { self.finish(readThrough: true) }
         }
     }
 }
@@ -242,7 +320,7 @@ extension Speaker: AVSpeechSynthesizerDelegate {
 extension Speaker: AVAudioPlayerDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in
-            if self.player === player { self.finish() }
+            if self.player === player { self.finish(readThrough: true) }
         }
     }
 }

@@ -78,6 +78,7 @@ struct SentenceCheckSection: View {
                 sentence = String(new.prefix(Self.maximumLength))
             }
         }
+        .accessibilityLabel(Text("Your sentence"))
         .inputField(focused: focused)
 
         Button(action: check) {
@@ -220,7 +221,7 @@ struct SentenceCheckSection: View {
             return
         }
         guard ai.isAllowed else {
-            requestAIConsent()
+            requestAIConsent(check)
             return
         }
         guard ai.checksLeft > 0 else {

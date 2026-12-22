@@ -32,6 +32,8 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
         var term: String?
         var example: String?
         var exampleMeaning: String?
+        /// The word and its other forms, when it has any, to mark in the example.
+        var forms: [String]?
     }
 
     struct Line: Codable, Equatable, Sendable {

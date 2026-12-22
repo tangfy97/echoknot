@@ -10,7 +10,8 @@ final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(Color.paper)
-        Task { @MainActor in
+        Task { @MainActor [weak self] in
+            guard let self else { return }
             let text = await sharedText()
             let host = UIHostingController(rootView: ShareView(text: SharedText(text)) { [weak self] capture in
                 self?.finish(with: capture)

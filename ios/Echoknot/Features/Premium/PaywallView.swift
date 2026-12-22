@@ -650,7 +650,8 @@ private struct PracticePicture: View {
         let sample = Sample.of(library.preferences.learningLanguage)
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text(AttributedString(sample.practiceBefore) + Self.marked(sample.practiceAnswer) + AttributedString(sample.practiceAfter))
+                (Text(verbatim: sample.practiceBefore) + Highlight.word(sample.practiceAnswer) + Text(verbatim: sample.practiceAfter))
+                    .markedWords()
                     .font(.story)
                     .foregroundStyle(Color.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -667,13 +668,6 @@ private struct PracticePicture: View {
                     .foregroundStyle(Color.muted)
             }
         }
-    }
-
-    private static func marked(_ word: String) -> AttributedString {
-        var text = AttributedString(word)
-        text.backgroundColor = Color.highlight
-        text.foregroundColor = Color.highlightInk
-        return text
     }
 
     private static func change(_ sample: Sample) -> AttributedString {

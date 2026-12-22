@@ -24,6 +24,10 @@ struct WordbookView: View {
     @State private var language: LearningLanguage?
     @State private var partOfSpeech: WordPartOfSpeech?
     @State private var knotToDelete: Knot?
+    @State private var player = WordbookPlayer()
+    @Environment(\.scenePhase) private var scenePhase
+    /// The day titles read "Today" and "Yesterday", so they turn with the day.
+    @Environment(\.today) private var today
 
     private var languagesInUse: [LearningLanguage] {
         LearningLanguage.allCases.filter { language in library.knots.contains { $0.language == language } }
@@ -61,7 +65,7 @@ struct WordbookView: View {
             let byDay = Dictionary(grouping: filtered) { calendar.startOfDay(for: $0.createdAt) }
             return byDay.keys.sorted(by: >).map { day in
                 let title: String
-                if calendar.isDateInToday(day) {
+                if calendar.isDate(day, inSameDayAs: today) {
                     title = String(localized: "Today")
                 } else if calendar.isDateInYesterday(day) {
                     title = String(localized: "Yesterday")
@@ -92,12 +96,25 @@ struct WordbookView: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { filterMenu }
+                    if groups.contains(where: { $0.knots.contains { !$0.needsMeaning } }) {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button {
+                                if player.isPlaying { player.stop() } else { player.start(groups.flatMap(\.knots)) }
+                            } label: {
+                                Label(player.isPlaying ? "Stop" : "Listen", systemImage: player.isPlaying ? "stop.fill" : "play.fill")
+                                    .contentTransition(.symbolEffect(.replace))
+                            }
+                        }
+                    }
                     ToolbarItem(placement: .primaryAction) {
                         Button(action: openCapture) {
                             Label("Capture a word", systemImage: "plus")
                         }
                     }
                 }
+                // Leaving the list stops the reading.
+                .onChange(of: scenePhase) { _, phase in if phase == .background { player.stop() } }
+                .onDisappear { player.stop() }
                 .confirmationDialog(
                     knotToDelete.map { String(localized: "Delete “\($0.word)”?") } ?? "",
                     isPresented: Binding(get: { knotToDelete != nil }, set: { if !$0 { knotToDelete = nil } }),
@@ -126,42 +143,49 @@ struct WordbookView: View {
         } else {
             // A book's index, not a stack of cards: rows sit on paper, divided by hairlines, under
             // sticky day or letter titles.
-            List {
-                ForEach(groups) { group in
-                    Section {
-                        ForEach(group.knots) { knot in
-                            NavigationLink(value: knot.id) {
-                                IndexRow(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id))
-                            }
-                            .listRowBackground(Color.paper)
-                            .listRowInsets(EdgeInsets(top: 12, leading: Metrics.margin, bottom: 12, trailing: Metrics.margin))
-                            .listRowSeparatorTint(Color.hairline)
-                            .swipeActions {
-                                Button(role: .destructive) {
-                                    knotToDelete = knot
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
+            ScrollViewReader { proxy in
+                List {
+                    ForEach(groups) { group in
+                        Section {
+                            ForEach(group.knots) { knot in
+                                NavigationLink(value: knot.id) {
+                                    IndexRow(knot: knot, isFilling: ai.fillingKnotIDs.contains(knot.id), isReading: player.currentID == knot.id)
+                                }
+                                .id(knot.id)
+                                .listRowBackground(player.currentID == knot.id ? Color.card : Color.paper)
+                                .listRowInsets(EdgeInsets(top: 12, leading: Metrics.margin, bottom: 12, trailing: Metrics.margin))
+                                .listRowSeparatorTint(Color.hairline)
+                                .swipeActions {
+                                    Button(role: .destructive) {
+                                        knotToDelete = knot
+                                    } label: {
+                                        Label("Delete", systemImage: "trash")
+                                    }
                                 }
                             }
+                        } header: {
+                            GroupTitle(verbatim: group.title)
+                                .padding(.horizontal, Metrics.margin)
+                                .padding(.vertical, 6)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color.paper)
+                                .listRowInsets(EdgeInsets())
                         }
-                    } header: {
-                        GroupTitle(verbatim: group.title)
-                            .padding(.horizontal, Metrics.margin)
-                            .padding(.vertical, 6)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.paper)
-                            .listRowInsets(EdgeInsets())
+                        .listSectionSeparator(.hidden)
                     }
-                    .listSectionSeparator(.hidden)
+                }
+                .listStyle(.plain)
+                .paperBackground()
+                // Rows move to their new places when the order or filter changes; typing only fades.
+                .animation(FlowMotion.change, value: sort)
+                .animation(FlowMotion.change, value: language)
+                .animation(FlowMotion.change, value: partOfSpeech)
+                .animation(FlowMotion.keystroke, value: query)
+                .onChange(of: player.currentID) { _, id in
+                    guard let id else { return }
+                    withAnimation(FlowMotion.change) { proxy.scrollTo(id, anchor: .center) }
                 }
             }
-            .listStyle(.plain)
-            .paperBackground()
-            // Rows move to their new places when the order or filter changes; typing only fades.
-            .animation(FlowMotion.change, value: sort)
-            .animation(FlowMotion.change, value: language)
-            .animation(FlowMotion.change, value: partOfSpeech)
-            .animation(FlowMotion.keystroke, value: query)
             .searchable(text: $query, prompt: Text("Word, meaning or tag"))
             .overlay {
                 if filtered.isEmpty {
@@ -213,6 +237,8 @@ struct WordbookView: View {
 private struct IndexRow: View {
     let knot: Knot
     let isFilling: Bool
+    /// Being read aloud, on the way through the list.
+    let isReading: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -241,7 +267,7 @@ private struct IndexRow: View {
     private var word: some View {
         Text(knot.displayWord)
             .font(.system(.body, design: .serif).weight(.semibold))
-            .foregroundStyle(Color.ink)
+            .foregroundStyle(isReading ? Color.clay : Color.ink)
             .fixedSize(horizontal: false, vertical: true)
     }
 

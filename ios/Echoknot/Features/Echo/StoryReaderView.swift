@@ -35,8 +35,8 @@ struct StoryReaderView: View {
         let isPlaying = speaker.isSpeaking(echo.id)
         return ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                let links = links(echo)
-                Highlight.text(echo.story, terms: echo.words, spoken: isPlaying ? speaker.spokenRange : nil, links: links)
+                let links = echo.linkedForms(in: library)
+                Highlight.text(echo.story, terms: echo.words + links.keys, spoken: isPlaying ? speaker.spokenRange : nil, links: links)
                     .markedWords(frames: wordFrames) { glance = GlancedKnot(id: $0) }
                     .font(.reading)
                     .foregroundStyle(Color.ink)
@@ -50,8 +50,8 @@ struct StoryReaderView: View {
                     })
                     // VoiceOver reads the story as one passage; each marked word is an action on it.
                     .accessibilityActions {
-                        ForEach(links.sorted { $0.key < $1.key }, id: \.value) { word, id in
-                            Button(word) { glance = GlancedKnot(id: id) }
+                        ForEach(Array(Set(links.values)).compactMap(library.knot(id:)).sorted { $0.word < $1.word }) { knot in
+                            Button(knot.displayWord) { glance = GlancedKnot(id: knot.id) }
                         }
                     }
 
@@ -95,9 +95,6 @@ struct StoryReaderView: View {
                 .padding(.top, 8)
 
                 PracticeRow(echo: echo)
-                    .padding(.horizontal, Metrics.margin)
-                    .padding(.vertical, 14)
-                    .contentGroup()
             }
             .animation(FlowMotion.change, value: offersNaturalVoice)
             .padding(.horizontal, Metrics.margin + 4)
@@ -147,15 +144,6 @@ struct StoryReaderView: View {
         }
         .onDisappear { if speaker.isSpeaking(echo.id) { speaker.stop() } }
     }
-
-    /// Each marked word links to the knot the story was written from.
-    private func links(_ echo: Echo) -> [String: String] {
-        var links: [String: String] = [:]
-        for (word, id) in zip(echo.words, echo.knotIDs) where library.knot(id: id) != nil {
-            links[word.trimmingCharacters(in: .whitespacesAndNewlines)] = id
-        }
-        return links
-    }
 }
 
 private struct GlancedKnot: Identifiable {
@@ -188,8 +176,7 @@ private struct PlayerBar: View {
                 if isPlaying {
                     Group {
                         Button {
-                            speaker.isSlow.toggle()
-                            speaker.speak(echo.story, language: echo.language, id: echo.id)
+                            speaker.changeSpeed(slow: !speaker.isSlow)
                         } label: {
                             Label(speaker.isSlow ? "Normal speed" : "Slow", systemImage: speaker.isSlow ? "hare" : "tortoise")
                         }
@@ -218,9 +205,13 @@ private struct KnotGlance: View {
     @Environment(LibraryStore.self) private var library
     /// The glance's own height, so the sheet opens just as tall as the word needs.
     @State private var fittedHeight: CGFloat?
+    @State private var detent: PresentationDetent = .medium
+    @State private var path: [String] = []
+
+    private var fitted: PresentationDetent { fittedHeight.map { .height($0) } ?? .medium }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if let knot = library.knot(id: knotID) {
                     ScrollView {
@@ -231,7 +222,7 @@ private struct KnotGlance: View {
                                         .font(.knotTitle)
                                         .foregroundStyle(Color.ink)
                                         .fixedSize(horizontal: false, vertical: true)
-                                    SpeakButton(text: knot.word, language: knot.language, id: "glance:\(knot.id)")
+                                    SpeakButton(text: knot.displayWord, language: knot.language, id: "glance:\(knot.id)")
                                 }
                                 if let partOfSpeech = knot.partOfSpeech {
                                     PartOfSpeechLabel(partOfSpeech: partOfSpeech)
@@ -243,7 +234,7 @@ private struct KnotGlance: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             if let example = knot.example?.nilIfEmpty {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Highlight.text(example, terms: [knot.word])
+                                    Highlight.text(example, terms: knot.textForms)
                                         .markedWords()
                                         .font(.story)
                                         .foregroundStyle(Color.ink)
@@ -256,9 +247,7 @@ private struct KnotGlance: View {
                                 }
                                 .padding(.top, 8)
                             }
-                            NavigationLink {
-                                KnotDetailView(knotID: knot.id)
-                            } label: {
+                            NavigationLink(value: knot.id) {
                                 Text("Open word")
                                     .frame(maxWidth: .infinity)
                             }
@@ -278,8 +267,13 @@ private struct KnotGlance: View {
             }
             .paperBackground()
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: String.self) { KnotDetailView(knotID: $0) }
         }
-        .presentationDetents(fittedHeight.map { [.height($0), .large] } ?? [.medium, .large])
+        .hostsRequests()
+        // The word's whole page needs the whole sheet; back at the glance, it fits the glance.
+        .onChange(of: path.isEmpty) { _, isGlance in detent = isGlance ? fitted : .large }
+        .onChange(of: fitted) { _, fitted in if path.isEmpty { detent = fitted } }
+        .presentationDetents([fitted, .large], selection: $detent)
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.paper)
     }

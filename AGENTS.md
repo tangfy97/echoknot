@@ -23,12 +23,13 @@ The owner works in Chinese and English; code and docs are in English.
 
 ```
 App/        EchoknotApp (Firebase + App Check setup), AppEnvironment, RootView (tabs)
-Domain/     Knot, Echo, Preferences, LearningLanguage (BCP-47), grammar types, AI limits
+Domain/     Knot, Echo, Preferences, LearningLanguage (BCP-47), grammar types, AI limits; WordForms
+            (a word's forms in text), StoryWords (Echo's offer), TieGame (Match words)
 Data/       LibraryDatabase (GRDB/SQLite), LibraryStore (live arrays, write-through),
             SyncEngine + FirestoreRemote (per-record sync), LegacyMigration, LibraryTransfer
 Services/   EchoknotAPI (API v1 client), AIModel, AccountModel, FirebaseAuthService,
             PremiumEntitlementService, Speaker (natural voices from the server for Premium,
-            else the device's voices)
+            else the device's voices), WordbookPlayer (reads the wordbook in order)
 Features/   Today, Wordbook, Knot (detail, editor), Echo, Settings, Premium (paywall), Onboarding, Shared
 Shared/     In the app and the widgets: Palette (colors, fonts, knot mark), WidgetSnapshot (the
             day's picks, the file in the App Group)
@@ -57,7 +58,8 @@ Tests/      Unit and view smoke tests; FakeRemote stands in for Firestore
   match `VOICES` in tang-spark.no `netlify/echoknot/speech.mjs`.
 - **Premium**: one subscription group, yearly (free trial) and monthly; ids in `PremiumProducts`.
   Every gate goes through `AccountModel.allows(_:)`; any screen opens the one paywall with
-  `@Environment(\.showPaywall)`, naming the feature that led there. Plan: docs/PREMIUM.md.
+  `@Environment(\.showPaywall)`, naming the feature that led there; a sheet whose content can ask
+  carries `.hostsRequests()`. Plan: docs/PREMIUM.md.
 - **Widgets**: the app writes `widget-snapshot.json` (words with a meaning, the language's
   sayings) to App Group `group.com.tangspark.echoknot` at launch and whenever it goes to the
   background, and reloads the widget only if it changed. The widget picks the day's word and saying

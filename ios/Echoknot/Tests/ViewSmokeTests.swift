@@ -97,6 +97,14 @@ final class ViewSmokeTests: XCTestCase {
         render(WordPickerView(selection: .constant([env.library.knots[0].id]), maximum: 8), environment: env)
     }
 
+    func testMatchWords() {
+        let env = environment()
+        render(TieGameView(), environment: env)
+        render(TieGameView(), environment: environment(seed: false))
+    }
+
+    func testWordCard() { render(WordCardView(knot: environment().library.knots[0]), environment: environment()) }
+
     func testSettings() { render(SettingsView(), environment: environment()) }
     func testPaywall() {
         for feature in [nil] + PremiumFeature.allCases.map(Optional.some) {

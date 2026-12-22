@@ -2,9 +2,6 @@ import SwiftUI
 
 /// Pick a few knots, get a short story that uses them.
 struct EchoView: View {
-    static let minimumWords = 3
-    static let maximumWords = 8
-
     @Environment(LibraryStore.self) private var library
     @Environment(AIModel.self) private var ai
     @Environment(\.openCapture) private var openCapture
@@ -13,11 +10,14 @@ struct EchoView: View {
     @Environment(\.showPaywall) private var showPaywall
 
     @State private var chosenIDs: [String] = []
+    /// The learner changed the offered words, so new captures leave them alone.
+    @State private var isOwnChoice = false
     @State private var showPicker = false
     @State private var isWriting = false
     @State private var errorMessage: String?
     @State private var showLimitAlert = false
     @State private var echoToDelete: Echo?
+    @State private var shuffles = 0
     /// The story being read; a new story opens here as soon as it's written.
     @State private var path: [Echo.ID] = []
 
@@ -26,15 +26,17 @@ struct EchoView: View {
     /// The language of the chosen words, or the learning language when none are chosen.
     private var language: LearningLanguage { chosen.first?.language ?? library.preferences.learningLanguage }
 
-    private var candidates: [Knot] { library.knots.filter { $0.language == language } }
+    /// Whether there are words to swap in.
+    private var canShuffle: Bool {
+        library.knots.lazy.filter { $0.language == language && !$0.needsMeaning }.count > max(chosen.count, StoryWords.offered)
+    }
 
     private var latest: Echo? { library.echoes.first }
 
     /// A story needs 3 knots with a meaning in one language (the words chosen for it by default);
     /// until some language has that, there's nothing to do here.
     private var hasEnoughWords: Bool {
-        Dictionary(grouping: library.knots.filter { !$0.needsMeaning }, by: \.language).values
-            .contains { $0.count >= Self.minimumWords }
+        StoryWords.language(knots: library.knots, learning: library.preferences.learningLanguage) != nil
     }
 
     var body: some View {
@@ -63,12 +65,15 @@ struct EchoView: View {
             .navigationDestination(for: Echo.ID.self) { id in
                 StoryReaderView(echoID: id)
             }
-            .onAppear(perform: chooseDefaultWords)
-            .onChange(of: library.knots.map(\.id)) { _, ids in
-                chosenIDs.removeAll { !ids.contains($0) }
+            .onAppear(perform: offerWords)
+            // Captures, meanings arriving and deletions all change what can be offered.
+            .onChange(of: library.knots.filter { !$0.needsMeaning }.map(\.id)) { offerWords() }
+            .onChange(of: library.preferences.learningLanguage) {
+                isOwnChoice = false
+                offerWords()
             }
             .sheet(isPresented: $showPicker) {
-                WordPickerView(selection: $chosenIDs, maximum: Self.maximumWords)
+                WordPickerView(selection: Binding(get: { chosenIDs }, set: { choose($0) }), maximum: StoryWords.maximum)
             }
             .alert("No stories left today", isPresented: $showLimitAlert) {
                 if !account.hasPremium {
@@ -96,7 +101,7 @@ struct EchoView: View {
                 FlowLayout(spacing: 8) {
                     ForEach(chosen) { knot in
                         WordChip(word: knot.displayWord) {
-                            chosenIDs.removeAll { $0 == knot.id }
+                            choose(chosenIDs.filter { $0 != knot.id })
                         }
                     }
                     Button {
@@ -108,16 +113,29 @@ struct EchoView: View {
                     }
                     .secondaryAction()
                     .buttonBorderShape(.capsule)
+                    if canShuffle {
+                        Button {
+                            choose(StoryWords.shuffle(chosenIDs, knots: library.knots, echoes: library.echoes, in: language))
+                            shuffles += 1
+                        } label: {
+                            Label("Other words", systemImage: "shuffle")
+                                .labelStyle(.iconOnly)
+                                .font(.subheadline.weight(.medium))
+                        }
+                        .secondaryAction()
+                        .buttonBorderShape(.capsule)
+                    }
                 }
+                .sensoryFeedback(.selection, trigger: shuffles)
                 // The other words close the gap a removed one leaves.
                 .animation(FlowMotion.change, value: chosenIDs)
                 .padding(.vertical, 6)
                 .listRowBackground(Color.card)
             } header: {
-                GroupTitle("\(chosen.count) of \(Self.maximumWords) words")
+                GroupTitle("\(chosen.count) of \(StoryWords.maximum) words")
                     .contentTransition(.numericText(value: Double(chosen.count)))
             } footer: {
-                if chosen.count < Self.minimumWords {
+                if chosen.count < StoryWords.minimum {
                     Text("Choose at least 3.")
                         .foregroundStyle(Color.muted)
                 }
@@ -160,7 +178,7 @@ struct EchoView: View {
             }
         }
         .paperBackground()
-            .groupedMargins()
+        .groupedMargins()
         // A new story takes the latest card; the one it replaces moves down into Earlier stories.
         .animation(FlowMotion.change, value: library.echoes.map(\.id))
         .floatingBar {
@@ -178,7 +196,7 @@ struct EchoView: View {
                                 .transition(.opacity)
                         }
                     }
-                    .disabled(isWriting || chosen.count < Self.minimumWords)
+                    .disabled(isWriting || chosen.count < StoryWords.minimum)
                     .animation(FlowMotion.change, value: isWriting)
                 }
                 if ai.isAllowed, ai.storiesLeft <= 3 {
@@ -200,17 +218,25 @@ struct EchoView: View {
         }
     }
 
-    private func chooseDefaultWords() {
-        guard chosenIDs.isEmpty else { return }
-        chosenIDs = library.knots
-            .filter { $0.language == library.preferences.learningLanguage && !$0.needsMeaning }
-            .prefix(5)
-            .map(\.id)
+    /// The learner's own choice of words.
+    private func choose(_ ids: [String]) {
+        chosenIDs = ids
+        isOwnChoice = true
+    }
+
+    /// Offers words for the next story, unless the learner chose their own; those only lose words
+    /// that were deleted.
+    private func offerWords() {
+        if isOwnChoice {
+            chosenIDs.removeAll { library.knot(id: $0) == nil }
+        } else {
+            chosenIDs = StoryWords.pick(knots: library.knots, echoes: library.echoes, learning: library.preferences.learningLanguage)
+        }
     }
 
     private func write() {
         guard ai.isAllowed else {
-            requestAIConsent()
+            requestAIConsent(write)
             return
         }
         guard ai.storiesLeft > 0 else {
@@ -223,6 +249,9 @@ struct EchoView: View {
             do {
                 let echo = try await ai.writeStory(from: chosen)
                 path = [echo.id]
+                // The next story starts from other words.
+                isOwnChoice = false
+                offerWords()
             } catch {
                 if case .quotaExceeded = error as? AIRequestError {
                     showLimitAlert = true
@@ -286,9 +315,12 @@ struct PracticeRow: View {
                     .foregroundStyle(Color.muted)
                     .accessibilityHidden(true)
             }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.vertical, 14)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contentGroup()
         .accessibilityValue(account.allows(.practice) ? Text(verbatim: "") : Text("Premium"))
         .sheet(isPresented: $isPracticing) {
             PracticeView(echo: echo)
@@ -301,7 +333,7 @@ struct PracticeRow: View {
             return
         }
         guard ai.isAllowed else {
-            requestAIConsent()
+            requestAIConsent { isPracticing = true }
             return
         }
         isPracticing = true
@@ -312,12 +344,13 @@ struct PracticeRow: View {
 private struct EchoRow: View {
     let echo: Echo
     var isLatest = false
+    @Environment(LibraryStore.self) private var library
 
     var body: some View {
         VStack(alignment: .leading, spacing: isLatest ? 10 : 4) {
             Group {
                 if isLatest {
-                    Highlight.text(echo.story, terms: echo.words)
+                    Highlight.text(echo.story, terms: echo.textForms(in: library))
                         .markedWords()
                         .lineSpacing(5)
                         .lineLimit(6)
@@ -399,6 +432,12 @@ struct WordPickerView: View {
             .paperBackground()
             .groupedMargins()
             .searchable(text: $query)
+            .overlay {
+                if knots.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                        .emptyStateStyle()
+                }
+            }
             .navigationTitle("\(selection.count) of \(maximum)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -418,7 +457,9 @@ struct WordPickerView: View {
             }
             .onAppear {
                 initialSelection = selection
-                language = selection.compactMap { library.knot(id: $0)?.language }.first ?? library.preferences.learningLanguage
+                let learning = library.preferences.learningLanguage
+                language = selection.compactMap { library.knot(id: $0)?.language }.first
+                    ?? (languagesInUse.contains(learning) ? learning : languagesInUse.first ?? learning)
             }
             .onChange(of: language) { _, newLanguage in
                 // A story is in one language.

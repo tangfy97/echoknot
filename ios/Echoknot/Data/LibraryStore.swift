@@ -47,6 +47,16 @@ final class LibraryStore {
         return knotsByID[id].flatMap { $0.isDeleted ? nil : $0 }
     }
 
+    /// The knot `word` already is, however it's cased and with or without its article ("Fiets",
+    /// "de fiets"). Accents count: schon and schön, ano and año are different words.
+    func knot(matching word: String, language: LearningLanguage) -> Knot? {
+        let word = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !word.isEmpty else { return nil }
+        func isSame(_ other: String) -> Bool { other.compare(word, options: .caseInsensitive) == .orderedSame }
+        return knots.first { $0.language == language && isSame($0.word) }
+            ?? knots.first { $0.language == language && isSame($0.displayWord) }
+    }
+
     // MARK: Knots
 
     @discardableResult

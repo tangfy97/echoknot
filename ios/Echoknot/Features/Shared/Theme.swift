@@ -233,7 +233,9 @@ struct LabeledField<Field: View>: View {
                 .font(.footnote)
                 .foregroundStyle(Color.muted)
                 .accessibilityHidden(true)
+            // Named here: an empty prompt leaves the field without a name for VoiceOver.
             field
+                .accessibilityLabel(title)
         }
         .padding(.vertical, 2)
     }
@@ -359,9 +361,6 @@ struct QuietDisclosureStyle: DisclosureGroupStyle {
         }
     }
 }
-
-// MARK: - The knot mark
-
 
 // MARK: - Marked words
 

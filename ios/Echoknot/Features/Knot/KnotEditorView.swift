@@ -49,6 +49,9 @@ struct KnotEditorView: View {
 
     private var trimmedWord: String { draft.word.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    /// The knot this word already is, so a capture never makes a twin.
+    private var twin: Knot? { isCreating ? library.knot(matching: trimmedWord, language: draft.language) : nil }
+
     private var hasChanges: Bool { draft != original || tagsText != originalTags }
 
     var body: some View {
@@ -67,8 +70,13 @@ struct KnotEditorView: View {
                     }
                     if isCreating {
                         Picker("Language", selection: $draft.language) {
-                            ForEach(LearningLanguage.allCases) { Text($0.displayName).tag($0) }
+                            ForEach(LearningLanguage.choices(including: draft.language)) { Text($0.displayName).tag($0) }
                         }
+                    }
+                } footer: {
+                    if let twin {
+                        Text("Already saved: \(twin.displayWord), \(twin.needsMeaning ? "…" : twin.translation)")
+                            .foregroundStyle(Color.muted)
                     }
                 }
                 .listRowBackground(Color.card)
@@ -116,6 +124,7 @@ struct KnotEditorView: View {
 
                 Section(titled: "Where you met it") {
                     TextField("Where you met it", text: optional(\.context), prompt: Text("A podcast, a menu, a friend…"), axis: .vertical)
+                        .accessibilityLabel(Text("Where you met it"))
                     LabeledField("Tags") {
                         TextField("Tags", text: $tagsText, prompt: Text("Separated by commas"))
                             .textInputAutocapitalization(.never)
@@ -146,7 +155,7 @@ struct KnotEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
-                        .disabled(trimmedWord.isEmpty)
+                        .disabled(trimmedWord.isEmpty || twin != nil)
                 }
             }
             // A swipe down would drop the edits without asking; Cancel asks.
@@ -183,7 +192,7 @@ struct KnotEditorView: View {
 
     private func fillWithAI() {
         guard ai.isAllowed else {
-            requestAIConsent()
+            requestAIConsent(fillWithAI)
             return
         }
         isFilling = true
@@ -200,7 +209,7 @@ struct KnotEditorView: View {
     }
 
     private func save() {
-        guard !trimmedWord.isEmpty else { return }
+        guard !trimmedWord.isEmpty, twin == nil else { return }
         var knot = draft
         knot.word = trimmedWord
         knot.translation = knot.translation.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -50,7 +50,7 @@ struct KnotDetailView: View {
                                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
                                 : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
                             layout {
-                                Highlight.text(example, terms: [knot.word])
+                                Highlight.text(example, terms: knot.textForms)
                                     .markedWords()
                                     .font(.system(.title3, design: .serif))
                                     .foregroundStyle(Color.ink)
@@ -169,7 +169,7 @@ struct KnotDetailView: View {
                             // A saved word is a filled chip that opens it; the rest are outlined
                             // chips that add the word, which then fills like any capture.
                             ForEach(similar, id: \.self) { word in
-                                if let saved = savedKnot(word, language: knot.language) {
+                                if let saved = library.knot(matching: word, language: knot.language) {
                                     NavigationLink(value: saved.id) {
                                         Text(word)
                                             .font(.system(.body, design: .serif))
@@ -204,8 +204,8 @@ struct KnotDetailView: View {
                                 }
                             }
                         }
-                        .animation(FlowMotion.change, value: similar.map { savedKnot($0, language: knot.language)?.id })
-                        .sensoryFeedback(.success, trigger: similar.compactMap { savedKnot($0, language: knot.language)?.id }.count)
+                        .animation(FlowMotion.change, value: similar.map { library.knot(matching: $0, language: knot.language)?.id })
+                        .sensoryFeedback(.success, trigger: similar.compactMap { library.knot(matching: $0, language: knot.language)?.id }.count)
                     }
                     .transition(.settle)
                 }
@@ -255,6 +255,14 @@ struct KnotDetailView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { isEditing = true }
             }
+            if !knot.needsMeaning {
+                ToolbarItem(placement: .secondaryAction) {
+                    let card = WordCard(knot: knot)
+                    ShareLink(item: card, preview: SharePreview(knot.displayWord, image: card)) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
             ToolbarItem(placement: .secondaryAction) {
                 Button {
                     if knot.needsMeaning { fill(knot, detail: .full, overwrite: false) } else { confirmRefill = true }
@@ -273,6 +281,7 @@ struct KnotDetailView: View {
         }
         .sheet(isPresented: $isEditing) {
             KnotEditorView(mode: .edit(knot))
+                .hostsRequests()
         }
         .confirmationDialog("Delete “\(knot.word)”?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete knot", role: .destructive) {
@@ -335,7 +344,7 @@ struct KnotDetailView: View {
             }
             HStack(spacing: 8) {
                 if let partOfSpeech = knot.partOfSpeech {
-                    PartOfSpeechLabel(partOfSpeech: partOfSpeech)
+                    PartOfSpeechLabel(partOfSpeech: partOfSpeech, font: .subheadline)
                     Text(verbatim: "·").accessibilityHidden(true)
                 }
                 Text(knot.language.displayName)
@@ -374,16 +383,9 @@ struct KnotDetailView: View {
         return synonyms.filter { !shown.contains($0.lowercased()) }
     }
 
-    /// The knot a similar word already is, in the same language.
-    private func savedKnot(_ word: String, language: LearningLanguage) -> Knot? {
-        library.knots.first {
-            $0.language == language && $0.word.compare(word, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-        }
-    }
-
     private func fill(_ knot: Knot, detail: AIDetail, overwrite: Bool) {
         guard ai.isAllowed else {
-            requestAIConsent()
+            requestAIConsent { fill(knot, detail: detail, overwrite: overwrite) }
             return
         }
         if detail == .full, !account.hasPremium, ai.fullEntriesLeft == 0 {

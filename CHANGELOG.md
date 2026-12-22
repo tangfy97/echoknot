@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.2 (32)
+
+Four small new things, and fixes from an audit of the whole app.
+
+New:
+
+- Match words (Today): tie each word to its meaning by drawing a thread, or tap both. Five of your
+  words a round, other words the next. Nothing is scored or scheduled.
+- Share a word as a picture: the word, its meaning and its sentence on a page of the wordbook
+  (a word's page → More → Share).
+- Listen to the wordbook: Play in Wordbook reads the list aloud, each word, a pause to recall it,
+  then its meaning. It follows the filter and order shown and goes on from where it stopped.
+- Echo swaps in other words with one tap, those not yet in a story first, and offers fresh words
+  after each story.
+
+Fixed:
+
+- Fill with AI in the capture sheet did nothing when AI was off, and a paywall opened from a word
+  inside a story closed that word. Each sheet now answers for itself, and allowing AI goes on with
+  what you asked for.
+- Open word, from a word in a story, opened the page in a sliver; it now takes the whole sheet, and
+  its similar words open too.
+- Stories and examples mark a word's other forms: "nodigt … uit" for uitnodigen, "vergeet" for
+  vergeten. Chinese and Japanese words are marked at all; they never were.
+- schon and schön, ano and año are different words: both can be saved, and a shared one is no longer
+  lost. Typing "de fiets" finds fiets. AI's spelling never turns a word into one you already have,
+  and the capture sheet says when a word is already saved.
+- Words saved while AI was off are filled as soon as it's allowed.
+- Slow and Normal speed go on from the same word instead of starting the story again. A call pauses
+  the reading, as do unplugged headphones.
+- Today turns at midnight, and its meanings hide again.
+- Echo offers words from a language that has enough of them, and picks up new words.
+- Listen says a noun with its article everywhere.
+- The capture control keeps a word being typed in the capture sheet.
+- VoiceOver names every form field. The whole Practice row is tappable. Export is off while there's
+  nothing to export.
+
 ## 2.2 (31)
 
 A capture control, and a pass over every screen.

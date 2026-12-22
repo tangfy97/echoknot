@@ -45,13 +45,19 @@ such as steppers draw their fills from it.
 - A field whose value is longer than a word stacks under its title (`FieldBlock`); word forms sit
   beside their title, in serif `ink`.
 
+## Sheets that ask
+
+A page behind a sheet can't present until that sheet is gone. So every sheet whose content can open
+the paywall or the AI question carries `.hostsRequests()` (`Features/Shared/Requests.swift`), and
+`requestAIConsent` takes what to do once AI is allowed.
+
 ## The knot mark
 
 The app's signature is the icon's two linked rings, drawn in code (`KnotMark`): the word in ink,
 its echo in clay, over at the top crossing and under at the bottom, with paper gaps. It is used
 sparingly, only where a book would put an ornament: the empty states that ask for words (in place
 of a symbol), `KnotRule` (hairline, mark, hairline) as a section break on Today, and the end of a
-story. Never as a bullet, button or badge, and never more than once on a screen.
+story or a match round. Never as a bullet, button or badge, and never more than once on a screen.
 
 ## Type
 
@@ -79,11 +85,21 @@ key moments.
   earlier words, those saved 1, 3, 7, 14, 30… days ago first (spaced, from save dates alone), each
   with when it was saved and its meaning blurred. The first tap reveals, the next opens the knot;
   VoiceOver hears neither hidden text and gets "Show meaning" as the hint. 28 pt between groups.
-  Scrolling dismisses the keyboard. At accessibility sizes the field comes first and the
+  Match words is a clay text button on the Recall title's line, or on its own when there's nothing
+  to recall. Scrolling dismisses the keyboard. At accessibility sizes the field comes first and the
   saying ends the page. Onboarding ends here, with the cursor in the field.
+- **Match words**: a full screen from Today, five words (three at accessibility sizes) in serif on
+  the left, their meanings in another order on the right, each card with a pin on its inner edge.
+  Drawing from one card to another, or tapping both, ties them: a clay thread from pin to pin that
+  passes over earlier ones with a gap of paper, as the rings of the knot mark do, and both cards
+  turn `highlight`. A wrong try is a dotted `muted` thread that fades. When all are tied, the knot
+  mark and Another round. No score, timer, streak or schedule.
+- **Word card** (Share on a word's page): a 4:5 picture, always light and at the default text size:
+  word, meaning, the example with the word marked, the knot mark and the name at the foot.
 - **Wordbook**: a plain list on paper, like a book's index: one line per word (serif word, meaning
   at the end of the line, cut short; stacked at accessibility sizes), hairline separators, sticky
-  day or letter titles (no year for this year's days). Search, a sort-and-filter menu and Capture.
+  day or letter titles (no year for this year's days). Search, a sort-and-filter menu, Listen and Capture. While Listen
+  reads the list, the row being read turns `card` with its word in clay and stays centred.
 - **Knot**: one column, most useful first. The word, its meaning (title2) and part of speech ·
   language sit on paper as the page title. Then titled cards: Example (serif title3, translation
   under it), Forms (a two-column grid, name in footnote over the form in serif; one column at
@@ -95,12 +111,12 @@ key moments.
   asks for the rest. Edit in the toolbar; Refill and Delete in its menu.
 - **Capture**: a form; Save (or Return) saves, AI fills empty fields afterwards. Fill with AI fills
   the form before saving.
-- **Echo**: the chosen words as capsules, then the latest story (its opening, words marked) and
+- **Echo**: the chosen words as capsules, with Change and a shuffle that swaps in others, then the latest story (its opening, words marked) and
   earlier stories; each opens the reader. Write a story is the bottom action, and the new story
   opens in the reader as soon as it's written.
 - **Story reader**: a page of a book on paper at reading width. The story in `.reading` with its
   words marked; tapping a marked word opens a glance at its knot (a medium sheet: word, listen,
-  part of speech, meaning, example, Open word; the sheet is as tall as that and no taller), and VoiceOver gets each word as an action. Then the
+  part of speech, meaning, example, Open word; the sheet is as tall as that and no taller, and full height once the word's page is open), and VoiceOver gets each word as an action. Then the
   translation behind a quiet disclosure, the knot mark with the date under it, and Practice. The
   player is the bottom bar: Listen (prominent), and while it plays, Slow and Stop as glass circles;
   the word being read is marked in clay. Favorite in the toolbar; Share and Delete in its menu.

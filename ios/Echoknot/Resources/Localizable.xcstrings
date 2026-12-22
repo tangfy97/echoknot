@@ -596,6 +596,38 @@
         }
       }
     },
+    "Already saved: %@, %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存：%@，%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已儲存：%@，%@"
+          }
+        }
+      }
+    },
+    "Another round": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再来一轮"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再來一輪"
+          }
+        }
+      }
+    },
     "Answer": {
       "localizations": {
         "zh-Hans": {
@@ -2101,6 +2133,38 @@
         }
       }
     },
+    "Match words": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连线配对"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線配對"
+          }
+        }
+      }
+    },
+    "Matched": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已配对"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已配對"
+          }
+        }
+      }
+    },
     "Meaning": {
       "localizations": {
         "zh-Hans": {
@@ -2389,6 +2453,22 @@
         }
       }
     },
+    "Not a match": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不匹配"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不相符"
+          }
+        }
+      }
+    },
     "Not included": {
       "localizations": {
         "zh-Hans": {
@@ -2561,6 +2641,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "其他"
+          }
+        }
+      }
+    },
+    "Other words": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换一批词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "換一批詞"
           }
         }
       }
@@ -3557,18 +3653,18 @@
         }
       }
     },
-    "This deletes your cloud backup and signs you out. Knots on this iPhone stay.": {
+    "This deletes your cloud backup and signs you out. Knots on this device stay.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这会删除你的云端备份并退出登录。这台 iPhone 上的词结会保留。"
+            "value": "这会删除你的云端备份并退出登录。这台设备 上的词结会保留。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這會刪除你的雲端備份並登出。這台 iPhone 上的詞結會保留。"
+            "value": "這會刪除你的雲端備份並登出。這台裝置 上的詞結會保留。"
           }
         }
       }
@@ -3621,34 +3717,34 @@
         }
       }
     },
-    "This removes them from this iPhone and from your backup. It can't be undone.": {
+    "This removes them from this device and from your backup. It can't be undone.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这会从这台 iPhone 和你的备份中删除它们，且无法撤销。"
+            "value": "这会从这台设备 和你的备份中删除它们，且无法撤销。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這會從這台 iPhone 和你的備份中刪除它們，且無法復原。"
+            "value": "這會從這台裝置 和你的備份中刪除它們，且無法復原。"
           }
         }
       }
     },
-    "This removes them from this iPhone. It can't be undone.": {
+    "This removes them from this device. It can't be undone.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这会从这台 iPhone 中删除它们，且无法撤销。"
+            "value": "这会从这台设备 中删除它们，且无法撤销。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這會從這台 iPhone 中刪除它們，且無法復原。"
+            "value": "這會從這台裝置 中刪除它們，且無法復原。"
           }
         }
       }

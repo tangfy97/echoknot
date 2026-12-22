@@ -88,7 +88,9 @@ final class AIModel {
         let result = try await lookUp(word: knot.word, language: knot.language, detail: detail)
         // The knot may have changed or been deleted while the request ran.
         guard var current = library.knot(id: knotID) else { return }
-        current.apply(result, overwrite: overwrite, adoptLemma: knot.needsMeaning && current.word == knot.word)
+        // "fietsen" becomes "fiets", unless fiets is already a knot of its own.
+        let twin = result.lemma.flatMap { library.knot(matching: $0, language: current.language) }
+        current.apply(result, overwrite: overwrite, adoptLemma: knot.needsMeaning && current.word == knot.word && (twin == nil || twin?.id == knotID))
         library.updateKnot(current)
     }
 

@@ -95,7 +95,7 @@ struct TodayWidgetView: View {
     private var example: (text: AttributedString, meaning: String?)? {
         guard let word = entry.word, let example = word.example else { return nil }
         // Widgets don't draw a run's background, so the word is marked in clay and bold instead.
-        var text = Highlight.attributed(example, terms: [word.term ?? word.word])
+        var text = Highlight.attributed(example, terms: word.forms ?? [word.term ?? word.word])
         for run in text.runs where run.backgroundColor != nil {
             text[run.range].backgroundColor = nil
             text[run.range].foregroundColor = .clay

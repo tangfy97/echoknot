@@ -58,7 +58,7 @@ struct VoicePickerView: View {
             .listRowBackground(Color.card)
         }
         .paperBackground()
-            .groupedMargins()
+        .groupedMargins()
         .navigationTitle("Voice")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { if speaker.speakingID?.hasPrefix("voice-preview:") == true { speaker.stop() } }
@@ -75,7 +75,7 @@ struct VoicePickerView: View {
         // Without Premium only this device's voice reads, so nothing is saved.
         guard premium else { return }
         withAnimation(FlowMotion.keystroke) { speaker.setChoice(choice, for: language) }
-        if choice != .device, !ai.isAllowed { requestAIConsent() }
+        if choice != .device, !ai.isAllowed { requestAIConsent {} }
     }
 }
 

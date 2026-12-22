@@ -57,21 +57,31 @@ private struct TodayPage: View {
     @Namespace private var capture
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.today) private var today
     /// Knots whose meaning the learner has shown today.
     @State private var revealed: Set<String> = []
+    @State private var isMatching = false
 
-    private var streak: Int { Streak.days(for: library.knots) }
+    /// Enough words in one language to tie to their meanings.
+    private var canMatch: Bool {
+        StoryWords.language(knots: library.knots, learning: library.preferences.learningLanguage) != nil
+    }
+
+    /// What the day's picks are made with: now, or the day the app says it is once that has moved on.
+    private var now: Date { max(today, .now) }
+    private var streak: Int { Streak.days(for: library.knots, now: now) }
 
     /// The same knot all day, a different one tomorrow. Chosen from knots saved before today,
     /// so capturing a word doesn't swap it.
     private var knotOfTheDay: Knot? {
         let ready = library.knots.filter { !$0.needsMeaning }.sorted { $0.createdAt < $1.createdAt }
-        return DailyPick.ofTheDay(ready, createdAt: \.createdAt)
+        return DailyPick.ofTheDay(ready, createdAt: \.createdAt, on: now)
     }
 
     /// Words saved today, newest first: the capture's confirmation. Wordbook keeps the rest.
     private var savedToday: [Knot] {
-        library.knots.filter { Calendar.current.isDateInToday($0.createdAt) && $0.id != knotOfTheDay?.id }
+        let picked = knotOfTheDay?.id
+        return library.knots.filter { Calendar.current.isDate($0.createdAt, inSameDayAs: now) && $0.id != picked }
     }
 
     /// Up to three earlier words to recall: those saved 1, 3, 7, 14, 30… days ago come first, as
@@ -79,9 +89,10 @@ private struct TodayPage: View {
     /// for the day, worked out from save dates alone.
     private var recall: [Knot] {
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
-        let day = calendar.ordinality(of: .day, in: .era, for: .now) ?? 0
-        let older = library.knots.filter { !$0.needsMeaning && $0.id != knotOfTheDay?.id && $0.createdAt < today }
+        let today = calendar.startOfDay(for: now)
+        let day = DailyPick.day(now, calendar: calendar)
+        let picked = knotOfTheDay?.id
+        let older = library.knots.filter { !$0.needsMeaning && $0.id != picked && $0.createdAt < today }
         func age(_ knot: Knot) -> Int {
             calendar.dateComponents([.day], from: calendar.startOfDay(for: knot.createdAt), to: today).day ?? 0
         }
@@ -133,8 +144,15 @@ private struct TodayPage: View {
                     }
                     if !recall.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            GroupTitle("Recall")
-                                .padding(.leading, Metrics.margin)
+                            HStack {
+                                GroupTitle("Recall")
+                                if canMatch {
+                                    Spacer(minLength: 12)
+                                    // The same words another way, so it sits with their title.
+                                    matchButton
+                                }
+                            }
+                            .padding(.horizontal, Metrics.margin)
                             VStack(spacing: 0) {
                                 ForEach(Array(recall.enumerated()), id: \.element.id) { index, knot in
                                     if index > 0 {
@@ -147,6 +165,10 @@ private struct TodayPage: View {
                             }
                             .contentGroup()
                         }
+                    } else if canMatch {
+                        // Everything was saved today: nothing to recall yet, but enough to match.
+                        matchButton
+                            .padding(.horizontal, Metrics.margin)
                     }
                     if dynamicTypeSize.isAccessibilitySize {
                         TodayHeader(language: library.preferences.learningLanguage, streak: streak)
@@ -168,7 +190,19 @@ private struct TodayPage: View {
         .scrollDismissesKeyboard(.immediately)
         .background { TodayBackground() }
         .toolbar(.hidden, for: .navigationBar)
-        .sensoryFeedback(.selection, trigger: revealed)
+        .sensoryFeedback(.selection, trigger: revealed) { old, new in new.count > old.count }
+        .fullScreenCover(isPresented: $isMatching) { TieGameView() }
+        // A new day hides the meanings again.
+        .onChange(of: today) { revealed = [] }
+    }
+
+    private var matchButton: some View {
+        Button { isMatching = true } label: {
+            Label("Match words", systemImage: "link")
+                .font(.subheadline.weight(.semibold))
+                .tapTarget()
+        }
+        .buttonStyle(.borderless)
     }
 
     /// The first tap shows a hidden meaning, once the learner has tried to recall it; the next
@@ -348,7 +382,7 @@ private struct DayKnotCard: View {
                     .foregroundStyle(Color.ink)
                 if let example = knot.example?.nilIfEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        Highlight.text(example, terms: [knot.word])
+                        Highlight.text(example, terms: knot.textForms)
                             .markedWords()
                             .font(.story)
                             .foregroundStyle(Color.ink)
@@ -372,7 +406,7 @@ private struct DayKnotCard: View {
         .accessibilityHint(isRevealed ? Text(verbatim: "") : Text("Show meaning"))
         .contentGroup()
         .overlay(alignment: .topTrailing) {
-            SpeakButton(text: knot.word, language: knot.language, id: "today:\(knot.id)")
+            SpeakButton(text: knot.displayWord, language: knot.language, id: "today:\(knot.id)")
                 .padding(.top, 12)
                 .padding(.trailing, 8)
         }
@@ -467,7 +501,7 @@ struct WordEntryField: View {
         guard !trimmed.isEmpty else { return [] }
         let found = library.knots.filter {
             $0.language == captureLanguage
-                && ($0.word.localizedStandardContains(trimmed) || $0.translation.localizedStandardContains(trimmed))
+                && ($0.displayWord.localizedStandardContains(trimmed) || $0.translation.localizedStandardContains(trimmed))
         }
         return Array(found.sorted { lhs, rhs in
             let l = lhs.word.lowercased().hasPrefix(trimmed.lowercased())
@@ -478,9 +512,7 @@ struct WordEntryField: View {
 
     /// A knot that already is this word, so Return opens it instead of adding a twin.
     private var existing: Knot? {
-        library.knots.first {
-            $0.language == captureLanguage && $0.word.compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-        }
+        library.knot(matching: trimmed, language: captureLanguage)
     }
 
     var body: some View {
@@ -510,6 +542,8 @@ struct WordEntryField: View {
         }
         .animation(FlowMotion.keystroke, value: matches.map(\.id))
         .sensoryFeedback(.success, trigger: saves)
+        // A language picked here lasts until the learner changes what they're learning.
+        .onChange(of: library.preferences.learningLanguage) { language = nil }
     }
 
     private var field: some View {
@@ -570,7 +604,7 @@ struct WordEntryField: View {
     private var languageMenu: some View {
         Menu {
             Picker("Language", selection: Binding(get: { captureLanguage }, set: { language = $0 })) {
-                ForEach(LearningLanguage.allCases) { Text($0.displayName).tag($0) }
+                ForEach(LearningLanguage.choices(including: captureLanguage)) { Text($0.displayName).tag($0) }
             }
         } label: {
             HStack(spacing: 2) {

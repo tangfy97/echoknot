@@ -61,15 +61,15 @@ struct SettingsView: View {
                 Button("Delete everything", role: .destructive) { library.deleteEverything() }
             } message: {
                 Text(account.syncUserID == nil
-                     ? "This removes them from this iPhone. It can't be undone."
-                     : "This removes them from this iPhone and from your backup. It can't be undone.")
+                     ? "This removes them from this device. It can't be undone."
+                     : "This removes them from this device and from your backup. It can't be undone.")
             }
             .confirmationDialog("Delete your Echoknot account?", isPresented: $confirmDeleteAccount, titleVisibility: .visible) {
                 Button("Delete account", role: .destructive) {
                     Task { await account.deleteAccount() }
                 }
             } message: {
-                Text("This deletes your cloud backup and signs you out. Knots on this iPhone stay.")
+                Text("This deletes your cloud backup and signs you out. Knots on this device stay.")
             }
         }
     }
@@ -129,7 +129,7 @@ struct SettingsView: View {
                 get: { ai.isAllowed },
                 set: { allowed in
                     if allowed {
-                        requestAIConsent()
+                        requestAIConsent {}
                     } else {
                         library.updatePreferences { $0.aiConsent = .declined }
                     }
@@ -201,7 +201,7 @@ struct SettingsView: View {
                         if !dynamicTypeSize.isAccessibilitySize {
                             trialTag
                         }
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "chevron.forward")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Color.muted)
                             .accessibilityHidden(true)
@@ -274,14 +274,18 @@ struct SettingsView: View {
     private var dataSection: some View {
         Section(titled: "Your data") {
             Button { export(.json) } label: { row("Export as JSON", systemImage: "curlybraces") }
+                .disabled(library.knots.isEmpty)
             Button { export(.pdf) } label: { row("Export as PDF", systemImage: "doc.richtext") }
+                .disabled(library.knots.isEmpty)
             Button { export(.anki) } label: { row("Export for Anki", systemImage: "rectangle.on.rectangle.angled") }
+                .disabled(library.knots.isEmpty)
             Button { showImporter = true } label: { row("Import from a file", systemImage: "square.and.arrow.down") }
             Button { confirmDeleteEverything = true } label: {
                 Label("Delete all knots and stories", systemImage: "trash")
                     .labelStyle(IconColumnLabelStyle(iconColor: .destructive))
                     .foregroundStyle(Color.destructive)
             }
+            .disabled(library.knots.isEmpty && library.echoes.isEmpty)
         }
         .listRowBackground(Color.card)
     }

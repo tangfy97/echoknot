@@ -67,7 +67,7 @@ struct PracticeView: View {
             }
         }
         .paperBackground()
-            .groupedMargins()
+        .groupedMargins()
         .scrollDismissesKeyboard(.interactively)
         .floatingBar {
             ActionBar {
@@ -92,6 +92,7 @@ struct PracticeView: View {
         let grade = PracticeGrade.grade(typed, answer: item.answer)
         return VStack(alignment: .leading, spacing: 12) {
             sentence(item, typed: typed)
+                .markedWords()
                 .font(.system(.title3, design: .serif))
                 .foregroundStyle(Color.ink)
                 .lineSpacing(3)
@@ -121,6 +122,7 @@ struct PracticeView: View {
                 .onSubmit {
                     if index + 1 < items.count { focused = index + 1 } else { check() }
                 }
+                .accessibilityLabel(Text("Answer"))
                 .inputField(focused: focused == index)
             }
         }
@@ -133,11 +135,8 @@ struct PracticeView: View {
         let (before, after) = item.parts
         let trimmed = typed.trimmingCharacters(in: .whitespaces)
         let filler = checked ? item.answer : (trimmed.isEmpty ? "\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}" : trimmed)
-        var blank = AttributedString(filler)
-        blank.backgroundColor = Color.highlight
-        blank.foregroundColor = Color.highlightInk
-        if checked { blank.font = .system(.title3, design: .serif).weight(.semibold) }
-        return Text(AttributedString(before) + blank + AttributedString(after))
+        let blank = Highlight.word(filler).fontWeight(checked ? .semibold : nil)
+        return Text(verbatim: before) + blank + Text(verbatim: after)
     }
 
     @ViewBuilder

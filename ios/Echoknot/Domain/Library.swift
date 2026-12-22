@@ -89,6 +89,12 @@ enum LearningLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
         case .simplifiedChinese, .traditionalChinese: allCases.filter { $0 != .chinese }
         }
     }
+
+    /// The languages to offer where `current` is chosen now, so a menu always holds its own value.
+    static func choices(including current: LearningLanguage) -> [LearningLanguage] {
+        let offered = choices()
+        return allCases.filter { offered.contains($0) || $0 == current }
+    }
 }
 
 /// The language explanations and translations are written in. Follows the app's language.
@@ -180,8 +186,6 @@ struct Knot: Identifiable, Codable, Equatable, Sendable {
         return article.hasSuffix("'") ? "\(article)\(word)" : "\(article) \(word)"
     }
 
-    /// Fills empty fields from an AI result. Fields the learner wrote stay as they are
-    /// unless `overwrite` is set (the explicit "Refill with AI").
     /// Whether AI has written the full entry: grammar forms or notes, phrases, similar words or origin.
     var hasFullEntry: Bool {
         (grammar?.hasDetail ?? false) || !(details?.isEmpty ?? true)

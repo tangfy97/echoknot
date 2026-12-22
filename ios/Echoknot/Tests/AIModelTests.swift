@@ -58,6 +58,21 @@ final class AIModelTests: XCTestCase {
         XCTAssertTrue(library.knot(id: knot.id)?.needsMeaning == true)
     }
 
+    func testFillingNeverMakesATwin() async throws {
+        let library = makeLibrary(now: SteppingClock().next)
+        library.updatePreferences { $0.aiConsent = .granted }
+        let model = makeModel(library: library, enrich: { _, _, _, _, _ in
+            (EnrichResult(lemma: "fiets", translation: "bicycle", sampleUsage: "Ik fiets."), nil)
+        })
+        let first = library.addKnot(Knot(word: "Fiets", language: .dutch))
+        try await model.fill(knotID: first.id, detail: .basic, overwrite: false)
+        XCTAssertEqual(library.knot(id: first.id)?.word, "fiets")
+        let second = library.addKnot(Knot(word: "fietsen", language: .dutch))
+        try await model.fill(knotID: second.id, detail: .basic, overwrite: false)
+        XCTAssertEqual(library.knot(id: second.id)?.word, "fietsen")
+        XCTAssertEqual(library.knot(id: second.id)?.translation, "bicycle")
+    }
+
     func testFillAfterCaptureFillsAnEmptyKnot() async {
         let library = makeLibrary(now: SteppingClock().next)
         library.updatePreferences { $0.aiConsent = .granted }

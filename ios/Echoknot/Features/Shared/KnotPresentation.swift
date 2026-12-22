@@ -100,7 +100,7 @@ extension Highlight {
     static func text(_ text: String, terms: [String], spoken: NSRange? = nil, links: [String: String] = [:]) -> Text {
         guard #available(iOS 18.0, *) else {
             var attributed = attributed(text, terms: terms, spoken: spoken)
-            for (range, term) in termRanges(in: text, terms: terms) {
+            for (range, term) in ranges(in: text, terms: terms) {
                 guard let id = links[term], let lower = AttributedString.Index(range.lowerBound, within: attributed),
                       let upper = AttributedString.Index(range.upperBound, within: attributed) else { continue }
                 attributed[lower..<upper].link = knotURL(id)
@@ -108,7 +108,7 @@ extension Highlight {
             return Text(attributed)
         }
         // Cut the text into plain and marked pieces; the spoken word wins where they overlap.
-        var marks: [(range: Range<String.Index>, mark: WordMark, link: String?)] = termRanges(in: text, terms: terms)
+        var marks: [(range: Range<String.Index>, mark: WordMark, link: String?)] = ranges(in: text, terms: terms)
             .map { ($0.range, .knot, links[$0.term]) }
         if let spoken, let range = Range(spoken, in: text) {
             marks = marks.flatMap { piece -> [(range: Range<String.Index>, mark: WordMark, link: String?)] in
@@ -143,21 +143,15 @@ extension Highlight {
         return result
     }
 
-    /// Where each term (and its short inflections) appears in `text`, longest terms first.
-    private static func termRanges(in text: String, terms: [String]) -> [(range: Range<String.Index>, term: String)] {
-        let sortedTerms = Set(terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
-            .filter { !$0.isEmpty }
-            .sorted { $0.count > $1.count }
-        var found: [(range: Range<String.Index>, term: String)] = []
-        for term in sortedTerms {
-            let pattern = "(?<![\\p{L}\\p{M}])\(NSRegularExpression.escapedPattern(for: term))[\\p{L}\\p{M}'’-]{0,4}(?![\\p{L}\\p{M}])"
-            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
-            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-                guard let range = Range(match.range, in: text), !found.contains(where: { $0.range.overlaps(range) }) else { continue }
-                found.append((range, term))
-            }
+    /// One word, marked wherever it stands: a blank and its answer. Draw it with `.markedWords()`.
+    static func word(_ word: String) -> Text {
+        if #available(iOS 18.0, *) {
+            return Text(verbatim: word).foregroundStyle(Color.highlightInk).customAttribute(WordMark.knot)
         }
-        return found
+        var marked = AttributedString(word)
+        marked.backgroundColor = Color.highlight
+        marked.foregroundColor = Color.highlightInk
+        return Text(marked)
     }
 
     /// The link a marked word in a story carries.
@@ -199,10 +193,11 @@ enum Streak {
 
 struct PartOfSpeechLabel: View {
     let partOfSpeech: WordPartOfSpeech
+    var font: Font = .caption
 
     var body: some View {
         Text(partOfSpeech.label)
-            .font(.caption.weight(.medium))
+            .font(font.weight(.medium))
             .foregroundStyle(Color.partOfSpeech(partOfSpeech))
     }
 }
@@ -314,7 +309,11 @@ private struct OpenCaptureKey: EnvironmentKey {
 }
 
 private struct RequestAIConsentKey: EnvironmentKey {
-    static let defaultValue: () -> Void = {}
+    static let defaultValue: (@escaping () -> Void) -> Void = { _ in }
+}
+
+private struct TodayKey: EnvironmentKey {
+    static var defaultValue: Date { Calendar.current.startOfDay(for: .now) }
 }
 
 private struct ShowPaywallKey: EnvironmentKey {
@@ -334,8 +333,15 @@ extension EnvironmentValues {
         set { self[ShowPaywallKey.self] = newValue }
     }
 
-    /// Shows the AI consent sheet.
-    var requestAIConsent: () -> Void {
+    /// The day it is, from midnight to midnight. Changes while the app is open, so a page that shows
+    /// the day's words turns with it.
+    var today: Date {
+        get { self[TodayKey.self] }
+        set { self[TodayKey.self] = newValue }
+    }
+
+    /// Shows the AI consent sheet, then does what was asked for if AI was allowed.
+    var requestAIConsent: (@escaping () -> Void) -> Void {
         get { self[RequestAIConsentKey.self] }
         set { self[RequestAIConsentKey.self] = newValue }
     }

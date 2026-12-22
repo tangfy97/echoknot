@@ -10,7 +10,8 @@ extension WidgetSnapshot {
             .map {
                 Word(
                     id: $0.id, word: $0.displayWord, meaning: $0.translation, createdAt: $0.createdAt.truncatedToMillis,
-                    term: $0.word, example: $0.example?.nilIfEmpty, exampleMeaning: $0.exampleTranslation?.nilIfEmpty
+                    term: $0.word, example: $0.example?.nilIfEmpty, exampleMeaning: $0.exampleTranslation?.nilIfEmpty,
+                    forms: $0.textForms.count > 1 ? $0.textForms : nil
                 )
             }
         sayings = Saying.all(for: language).map { Line(text: $0.text, meaning: $0.meaning(for: locale)) }
@@ -41,7 +42,7 @@ extension LibraryStore {
         for capture in captures {
             let word = capture.word.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !word.isEmpty else { continue }
-            if var existing = knots.first(where: { !$0.isDeleted && $0.language == language && $0.word.compare(word, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) {
+            if var existing = knot(matching: word, language: language) {
                 // Already saved: keep the sentence as where it was met, if there was none.
                 if existing.context?.nilIfEmpty == nil, let context = capture.context?.nilIfEmpty {
                     existing.context = context
